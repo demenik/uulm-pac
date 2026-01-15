@@ -8,7 +8,7 @@ Die KI ermöglicht die Teilnahme automatisch gesteuerter, nicht-menschlicher Spi
 ## Zielsetzung 
 Ziel der KI ist es, Partien auch ohne ausreichend menschliche Spieler*innen zu ermöglichen und ein spannendes Mehrspieler-Erlebnis durch automatisierte Entscheidungen bereitzustellen.
 
-## Hauptfunktion 
+## Hauptfunktionen 
 - Automatische Teilnahme an Spielpartien als spielender Client 
 - Analyse des aktuellen Spielzustands 
 - Treffen von Entscheidungen in den einzelnen Spielphasen 
