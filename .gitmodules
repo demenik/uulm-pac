@@ -1,0 +1,4 @@
+[submodule "standard-repo"]
+	path = standard-repo
+	url = https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/standard.git
+	branch = Elektro-Abgabe

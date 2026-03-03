@@ -1,1 +1,3 @@
-{}
+{
+  "$schema": "../standard-repo/configurations/match-schema.json"
+}
