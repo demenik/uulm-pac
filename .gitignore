@@ -1,1 +1,13 @@
+**/bin/
+**/obj/
+
+*.user
+*.userosscache
+.vs/
+.vscode/
+.idea/
+
 .direnv/
+
+.DS_Store
+Thumbs.db
