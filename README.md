@@ -29,7 +29,7 @@ Der Server benötigt eine Board- und eine Partie-Konfiguration. Die JSON-Dateien
 über ein Docker-Volume in `/config` gemountet werden:
 
 - `/config/board.json` ([Beispiel](standard-repo/configurations/board-example.json))
-- `/config/game.json` ([Beispiel](standard-repo/configurations/game-example.json))
+- `/config/match.json` ([Beispiel](standard-repo/configurations/match-example.json))
 
 ### Starten mit Docker Compose (Empfohlen)
 
