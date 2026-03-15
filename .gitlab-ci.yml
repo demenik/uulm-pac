@@ -1,0 +1,41 @@
+stages:
+  - lint
+  - test
+  - build
+variables:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+lint:
+  stage: lint
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  # This job checks the C# code against formatting rules. It uses 'dotnet format'
+  # and will fail the pipeline if there are any unformatted files
+  script:
+    - dotnet format --verify-no-changes
+test:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  # This job restores all dependencies, compiles the solution, and runs the automated
+  # unit tests. It outputs detailed results to the console to help debug any failing tests
+  script:
+    - dotnet test --logger "console;verbosity=detailed"
+build_docker:
+  stage: build
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  # This job builds a Docker image using Kaniko.
+  # It dynamically assigns the 'latest' tag
+  # for the main branch and the 'dev' tag for the dev branch
+  script:
+    - mkdir -p /kaniko/.docker
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - |
+      if [ "$CI_COMMIT_BRANCH" == "main" ]; then
+        IMAGE_TAG="latest"
+      elif [ "$CI_COMMIT_BRANCH" == "dev" ]; then
+        IMAGE_TAG="dev"
+      fi
+    - >-
+      /kaniko/executor  --context "$CI_PROJECT_DIR"  --dockerfile "$CI_PROJECT_DIR/Dockerfile"  --destination "$CI_REGISTRY_IMAGE:$IMAGE_TAG"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
