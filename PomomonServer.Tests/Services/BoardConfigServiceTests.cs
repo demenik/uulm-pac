@@ -70,5 +70,22 @@ namespace Pomomon.Tests
             var exception = Assert.Throws<Exception>(() => _service.LoadBoardConfigFromJson(json));
             Assert.Contains("Duplicate tile", exception.Message);
         }
+
+        [Fact]
+        public void LoadBoardConfig_DisconnectedGraph()
+        {
+            string json =
+                @"
+            {
+              ""tiles"": [
+                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""NORMAL"" },
+                { ""x"": 5, ""y"": 5, ""terrain"": ""FOREST"", ""type"": ""NORMAL"" }
+              ],
+              ""waterRoutes"": []
+            }";
+
+            var exception = Assert.Throws<Exception>(() => _service.LoadBoardConfigFromJson(json));
+            Assert.Contains("isolated tiles", exception.Message);
+        }
     }
 }
