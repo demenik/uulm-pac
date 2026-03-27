@@ -1,0 +1,125 @@
+using System.Text.Json;
+using PomomonServer.Models;
+
+namespace PomomonServer.Services
+{
+    public class BoardConfigService
+    {
+        public Dictionary<(int x, int y), Tile> Tiles { get; private set; } = new();
+        public Dictionary<(int x, int y), List<(int x, int y)>> GraphEdges { get; private set; } =
+            new();
+
+        // Wrapper to load config from file path
+        public void LoadBoardConfig(string configPath)
+        {
+            string jsonString = File.ReadAllText(configPath);
+            LoadBoardConfigFromJson(jsonString);
+        }
+
+        // Load board config from string
+        public void LoadBoardConfigFromJson(string configString)
+        {
+            Tiles.Clear();
+            GraphEdges.Clear();
+
+            var config = JsonSerializer.Deserialize<BoardConfig>(configString);
+            if (config == null || config.Tiles == null || config.Tiles.Count == 0)
+            {
+                throw new InvalidDataException("The board config is empty or invalid.");
+            }
+
+            foreach (var tile in config.Tiles)
+            {
+                var coord = (tile.X, tile.Y);
+                if (Tiles.ContainsKey(coord))
+                {
+                    throw new Exception(
+                        $"Board validation failed: Duplicate tile found at coordinate {coord}."
+                    );
+                }
+
+                Tiles[coord] = tile;
+                GraphEdges[coord] = new List<(int x, int y)>();
+            }
+
+            BuildGraphEdges(config);
+            ValidateReachability();
+        }
+
+        private void BuildGraphEdges(BoardConfig config)
+        {
+            var directions = new (int dx, int dy)[] { (0, 1), (1, 0), (0, -1), (-1, 0) };
+
+            foreach (var coord in Tiles.Keys)
+            {
+                foreach (var dir in directions)
+                {
+                    var neighbor = (coord.x + dir.dx, coord.y + dir.dy);
+                    if (Tiles.ContainsKey(neighbor))
+                    {
+                        GraphEdges[coord].Add(neighbor);
+                    }
+                }
+            }
+
+            foreach (var route in config.WaterRoutes)
+            {
+                if (route.Count < 2)
+                {
+                    throw new Exception(
+                        "Board validation failed: A water route must contain at least 2 coordinates."
+                    );
+                }
+
+                var startCord = (route.First().X, route.First().Y);
+                var endCord = (route.Last().X, route.Last().Y);
+
+                if (Tiles.ContainsKey(startCord) && Tiles.ContainsKey(endCord))
+                {
+                    GraphEdges[startCord].Add(endCord);
+                    GraphEdges[endCord].Add(startCord);
+                }
+                else
+                {
+                    throw new Exception(
+                        $"Board validation failed: The board contains an invalid water route. Start node: {startCord}, end node: {endCord}"
+                    );
+                }
+            }
+        }
+
+        private void ValidateReachability()
+        {
+            if (Tiles.Count == 0)
+                return;
+
+            var startNode = Tiles.Keys.First();
+            var visited = new HashSet<(int x, int y)>();
+            var queue = new Queue<(int x, int y)>();
+
+            queue.Enqueue(startNode);
+            visited.Add(startNode);
+
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+
+                foreach (var neighbor in GraphEdges[current])
+                {
+                    if (!visited.Contains(neighbor))
+                    {
+                        visited.Add(neighbor);
+                        queue.Enqueue(neighbor);
+                    }
+                }
+            }
+
+            if (visited.Count != Tiles.Count)
+            {
+                throw new Exception(
+                    $"Board validation failed: The board contains isolated tiles! Reachable: {visited.Count}, totol: {Tiles.Count}."
+                );
+            }
+        }
+    }
+}
