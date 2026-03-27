@@ -43,5 +43,16 @@ namespace Pomomon.Tests
             Assert.Contains((3, 0), _service.GraphEdges[(0, 1)]);
             Assert.Contains((0, 1), _service.GraphEdges[(3, 0)]);
         }
+
+        [Fact]
+        public void LoadBoardConfig_EmptyTiles()
+        {
+            string json = @"{ ""tiles"": [], ""waterRoutes"": [] }";
+
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                _service.LoadBoardConfigFromJson(json)
+            );
+            Assert.Contains("empty or invalid", exception.Message);
+        }
     }
 }
