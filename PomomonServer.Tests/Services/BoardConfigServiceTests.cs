@@ -106,5 +106,23 @@ namespace Pomomon.Tests
             var exception = Assert.Throws<Exception>(() => _service.LoadBoardConfigFromJson(json));
             Assert.Contains("invalid water route", exception.Message);
         }
+
+        [Fact]
+        public void LoadBoardConfig_ShortWaterRoute()
+        {
+            string json =
+                @"
+            {
+              ""tiles"": [
+                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""NORMAL"" }
+              ],
+              ""waterRoutes"": [
+                [ { ""x"": 0, ""y"": 0 } ]
+              ]
+            }";
+
+            var exception = Assert.Throws<Exception>(() => _service.LoadBoardConfigFromJson(json));
+            Assert.Contains("at least 2 coordinates", exception.Message);
+        }
     }
 }
