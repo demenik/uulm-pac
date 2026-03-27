@@ -54,5 +54,21 @@ namespace Pomomon.Tests
             );
             Assert.Contains("empty or invalid", exception.Message);
         }
+
+        [Fact]
+        public void LoadBoardConfig_DuplicateCoordinates()
+        {
+            string json =
+                @"
+            {
+              ""tiles"": [
+                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" },
+                { ""x"": 0, ""y"": 0, ""terrain"": ""FOREST"", ""type"": ""NORMAL"" }
+              ]
+            }";
+
+            var exception = Assert.Throws<Exception>(() => _service.LoadBoardConfigFromJson(json));
+            Assert.Contains("Duplicate tile", exception.Message);
+        }
     }
 }
