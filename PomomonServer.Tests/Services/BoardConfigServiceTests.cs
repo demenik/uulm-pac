@@ -1,0 +1,47 @@
+using PomomonServer.Services;
+using Xunit;
+
+namespace Pomomon.Tests
+{
+    public class BoardConfigServiceTests
+    {
+        private readonly BoardConfigService _service;
+
+        public BoardConfigServiceTests()
+        {
+            _service = new BoardConfigService();
+        }
+
+        // Tests a valid board config
+        [Fact]
+        public void LoadBoardConfig_ValidConfig()
+        {
+            string json =
+                @"
+            {
+              ""tiles"": [
+                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" },
+                { ""x"": 0, ""y"": 1, ""terrain"": ""FOREST"", ""type"": ""NORMAL"" },
+                { ""x"": 3, ""y"": 0, ""terrain"": ""GLACIER"", ""type"": ""NORMAL"" }
+              ],
+              ""waterRoutes"": [
+                [ { ""x"": 0, ""y"": 1 }, { ""x"": 1, ""y"": 1 }, { ""x"": 3, ""y"": 0 } ]
+              ]
+            }";
+
+            // Check for no errors
+            var exception = Record.Exception(() => _service.LoadBoardConfigFromJson(json));
+            Assert.Null(exception);
+
+            // Check for total 3 tiles
+            Assert.Equal(3, _service.Tiles.Count);
+
+            // Check for normal tile neighbor
+            Assert.Contains((0, 0), _service.GraphEdges[(0, 1)]);
+
+            // Check if water route is correct
+            Assert.Contains((3, 0), _service.GraphEdges[(0, 1)]);
+            Assert.Contains((0, 1), _service.GraphEdges[(3, 0)]);
+        }
+    }
+}
