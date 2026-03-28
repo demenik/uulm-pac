@@ -80,7 +80,7 @@ namespace Pomomon.Tests
                 @"
             {
               ""tiles"": [
-                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""NORMAL"" },
+                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" },
                 { ""x"": 5, ""y"": 5, ""terrain"": ""FOREST"", ""type"": ""NORMAL"" }
               ],
               ""waterRoutes"": []
@@ -99,7 +99,7 @@ namespace Pomomon.Tests
                 @"
             {
               ""tiles"": [
-                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""NORMAL"" },
+                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" },
                 { ""x"": 0, ""y"": 1, ""terrain"": ""FOREST"", ""type"": ""NORMAL"" }
               ],
               ""waterRoutes"": [
@@ -120,7 +120,7 @@ namespace Pomomon.Tests
                 @"
             {
               ""tiles"": [
-                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""NORMAL"" }
+                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" }
               ],
               ""waterRoutes"": [
                 [ { ""x"": 0, ""y"": 0 } ]

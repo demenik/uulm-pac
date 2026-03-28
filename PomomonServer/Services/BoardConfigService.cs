@@ -30,6 +30,8 @@ namespace PomomonServer.Services
                 ValidateAndAddTile(tile);
             }
 
+            ValidateStartFieldExists();
+
             BuildGraphEdges(config);
             ValidateReachability();
         }
@@ -54,6 +56,16 @@ namespace PomomonServer.Services
 
             Tiles[coord] = tile;
             GraphEdges[coord] = new List<(int x, int y)>();
+        }
+
+        private void ValidateStartFieldExists()
+        {
+            if (!Tiles.Values.Any(t => t.Type == TileType.STARTFIELD))
+            {
+                throw new InvalidDataException(
+                    "Board validation failed: The board must contain at least one STARTFIELD."
+                );
+            }
         }
 
         private void BuildGraphEdges(BoardConfig config)
