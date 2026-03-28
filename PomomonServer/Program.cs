@@ -1,3 +1,7 @@
+using System.Net.WebSockets;
+using System.Text;
+using PomomonServer.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder
@@ -5,8 +9,29 @@ builder
     .AddJsonFile("/config/match.json", optional: true, reloadOnChange: true)
     .AddEnvironmentVariables();
 
+builder.Services.AddSingleton<WebSocketHandler>();
+
 var app = builder.Build();
 
-app.MapGet("/", () => "Hello World!");
+app.UseWebSockets();
+
+app.Map(
+    "/ws",
+    async (HttpContext context, WebSocketHandler webSocketHandler) =>
+    {
+        if (context.WebSockets.IsWebSocketRequest)
+        {
+            using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
+
+            string connectionId = webSocketHandler.AddConnection(webSocket);
+
+            await webSocketHandler.HandleWebSocketAsync(connectionId, webSocket);
+        }
+        else
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        }
+    }
+);
 
 app.Run();
