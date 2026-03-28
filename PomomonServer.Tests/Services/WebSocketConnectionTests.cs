@@ -92,6 +92,24 @@ namespace PomomonServer.Tests.Services
             Assert.Contains(socket.SentMessages, m => m == $"Received JSON: {fullMessage}");
         }
 
+        [Fact]
+        public async Task HandleWebSocketAsync_MessageExceedsSizeLimit_ClosesConnection()
+        {
+            // Arrange
+            var handler = new WebSocketHandler();
+            var socket = new FakeWebSocket();
+            string connectionId = handler.AddConnection(socket);
+
+            var buffer = new string('A', (1024 * 1024 * 5) + 1);
+            socket.AddReceiveFragment(buffer, false);
+
+            // Act
+            await handler.HandleWebSocketAsync(connectionId, socket);
+
+            // Assert
+            Assert.Equal(WebSocketState.Closed, socket.State);
+        }
+
         private class FakeWebSocket : WebSocket
         {
             private readonly List<string> _sentMessages = new();
