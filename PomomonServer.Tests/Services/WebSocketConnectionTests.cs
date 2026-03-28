@@ -53,18 +53,40 @@ namespace PomomonServer.Tests.Services
             var socket = new FakeWebSocket();
             string connectionId = handler.AddConnection(socket);
             
-            // Simuliere einen Fehler während des Empfangens
+            // Simulate an error during reception
             socket.AddReceiveError(WebSocketError.ConnectionClosedPrematurely);
 
             // Act
             await handler.HandleWebSocketAsync(connectionId, socket);
 
             // Assert
-            // Wir prüfen indirekt über SendMessageToAllAsync (oder eine interne Methode), ob die Verbindung weg ist.
-            // Da wir keinen Zugriff auf das private _connections Dictionary haben, 
-            // könnten wir versuchen, eine Nachricht an alle zu senden und schauen, ob unser Fake noch gerufen wird.
-            // Aber der wichtigste Beweis ist, dass die Methode ohne unhandled Exception beendet wird.
             Assert.Equal(WebSocketState.Closed, socket.State);
+        }
+
+        [Fact]
+        public async Task HandleWebSocketAsync_FragmentedMessage_ReconstructsFullMessage()
+        {
+            // Arrange
+            var handler = new WebSocketHandler();
+            var socket = new FakeWebSocket();
+            string connectionId = handler.AddConnection(socket);
+
+            // A message in three parts (fragments)
+            var part1 = "{\"player\": \"A";
+            var part2 = "sh\", \"action\": \"";
+            var part3 = "join\"}";
+            var fullMessage = part1 + part2 + part3;
+
+            socket.AddReceiveFragment(part1, false);
+            socket.AddReceiveFragment(part2, false);
+            socket.AddReceiveFragment(part3, true); // End of message
+            socket.AddCloseMessage();
+
+            // Act
+            await handler.HandleWebSocketAsync(connectionId, socket);
+
+            // Assert
+            Assert.Contains(socket.SentMessages, m => m == $"Received JSON: {fullMessage}");
         }
 
         private class FakeWebSocket : WebSocket
@@ -79,6 +101,12 @@ namespace PomomonServer.Tests.Services
             {
                 var bytes = Encoding.UTF8.GetBytes(message);
                 _receiveQueue.Enqueue(new ReceiveData { Buffer = bytes, Result = new WebSocketReceiveResult(bytes.Length, WebSocketMessageType.Text, true) });
+            }
+
+            public void AddReceiveFragment(string fragment, bool isEndOfMessage)
+            {
+                var bytes = Encoding.UTF8.GetBytes(fragment);
+                _receiveQueue.Enqueue(new ReceiveData { Buffer = bytes, Result = new WebSocketReceiveResult(bytes.Length, WebSocketMessageType.Text, isEndOfMessage) });
             }
 
             public void AddReceiveError(WebSocketError error)
