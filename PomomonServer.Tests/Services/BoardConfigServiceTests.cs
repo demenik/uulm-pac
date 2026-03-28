@@ -132,5 +132,24 @@ namespace Pomomon.Tests
             );
             Assert.Contains("at least 2 coordinates", exception.Message);
         }
+
+        [Fact]
+        public void LoadBoardConfig_NoStartField_ThrowsInvalidDataException()
+        {
+            string json =
+                @"
+            {
+              ""tiles"": [
+                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""NORMAL"" },
+                { ""x"": 0, ""y"": 1, ""terrain"": ""FOREST"", ""type"": ""NORMAL"" }
+              ],
+              ""waterRoutes"": []
+            }";
+
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                _service.LoadBoardConfigFromJson(json)
+            );
+            Assert.Contains("at least one STARTFIELD", exception.Message);
+        }
     }
 }
