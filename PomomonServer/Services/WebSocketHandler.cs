@@ -91,6 +91,7 @@ namespace PomomonServer.Services
         {
             // 4 KB buffer for reading message segments
             var buffer = new byte[1024 * 4];
+            using var ms = new MemoryStream();
 
             try
             {
@@ -98,7 +99,7 @@ namespace PomomonServer.Services
                 while (webSocket.State == WebSocketState.Open)
                 {
                     // MemoryStream to accumulate fragments of a single message
-                    using var ms = new MemoryStream();
+                    ms.SetLength(0);
                     WebSocketReceiveResult receiveResult;
 
                     // Inner loop: Read segments until EndOfMessage is true
