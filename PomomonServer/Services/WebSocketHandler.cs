@@ -7,7 +7,6 @@ namespace PomomonServer.Services
 {
     public class WebSocketHandler
     {
-        // Thread-safe dictionary for managing all active WebSocket connections
         private ConcurrentDictionary<string, WebSocket> _connections =
             new ConcurrentDictionary<string, WebSocket>();
 
@@ -89,7 +88,6 @@ namespace PomomonServer.Services
                         CancellationToken.None
                     );
 
-                    // Process text messages only if no close signal has been received
                     if (
                         receiveResult.MessageType == WebSocketMessageType.Text
                         && !receiveResult.CloseStatus.HasValue
@@ -98,11 +96,9 @@ namespace PomomonServer.Services
                         var message = Encoding.UTF8.GetString(buffer, 0, receiveResult.Count);
                         Console.WriteLine($"Received from {connectionId}: {message}");
 
-                        // Interpret the message as a JSON string
                         try
                         {
                             using JsonDocument doc = JsonDocument.Parse(message);
-                            // Process the JSON message - currently just echoing it back
                             await SendMessageAsync(connectionId, $"Received JSON: {message}");
                         }
                         catch (JsonException)
@@ -122,21 +118,18 @@ namespace PomomonServer.Services
                     || ex.WebSocketErrorCode == WebSocketError.InvalidState
                 )
             {
-                // Reliably catch connection aborts and invalid states
                 Console.WriteLine(
                     $"Connection {connectionId} closed prematurely or in an invalid state: {ex.Message}"
                 );
             }
             catch (Exception ex)
             {
-                // Catch all other unexpected errors
                 Console.WriteLine(
                     $"Error handling WebSocket connection {connectionId}: {ex.Message}"
                 );
             }
             finally
             {
-                // Ensure the connection is always cleaned up at the end
                 await RemoveConnectionAsync(connectionId);
             }
         }
