@@ -34,6 +34,4 @@ app.Map(
     }
 );
 
-app.MapGet("/", () => "Hello World!");
-
 app.Run();
