@@ -26,6 +26,25 @@ namespace PomomonServer.Tests.Services
             Assert.Contains(socket.SentMessages, m => m == $"Received JSON: {jsonMessage}");
         }
 
+        [Fact]
+        public async Task HandleWebSocketAsync_InvalidJson_ReturnsErrorMessage()
+        {
+            // Arrange
+            var handler = new WebSocketHandler();
+            var socket = new FakeWebSocket();
+            string connectionId = handler.AddConnection(socket);
+            
+            var invalidMessage = "This is not JSON";
+            socket.AddReceiveMessage(invalidMessage);
+            socket.AddCloseMessage();
+
+            // Act
+            await handler.HandleWebSocketAsync(connectionId, socket);
+
+            // Assert
+            Assert.Contains(socket.SentMessages, m => m == $"Error: Received non-JSON message: {invalidMessage}");
+        }
+
         private class FakeWebSocket : WebSocket
         {
             private readonly List<string> _sentMessages = new();
