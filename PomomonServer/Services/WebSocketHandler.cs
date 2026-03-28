@@ -152,7 +152,12 @@ namespace PomomonServer.Services
                             Console.WriteLine(
                                 $"Protocol violation by {connectionId}: Non-JSON message."
                             );
-                            await RemoveConnectionAsync(connectionId);
+
+                            await webSocket.CloseAsync(
+                                WebSocketCloseStatus.PolicyViolation,
+                                "Invalid JSON",
+                                CancellationToken.None
+                            );
                             break;
                         }
                     }
