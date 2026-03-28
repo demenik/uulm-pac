@@ -61,8 +61,10 @@ namespace PomomonServer.Tests.Services
 
             // Act
             await handler.HandleWebSocketAsync(connectionId, socket);
+            await handler.SendMessageToAllAsync("Test Broadcast");
 
             // Assert
+            Assert.DoesNotContain(socket.SentMessages, m => m == "Test Broadcast");
             Assert.Equal(WebSocketState.Closed, socket.State);
         }
 
