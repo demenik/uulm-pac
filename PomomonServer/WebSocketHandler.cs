@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using PomomonServer.Models;
+using Microsoft.Extensions.Options;
 
 public enum ClientRole
 {
@@ -19,15 +21,22 @@ public class ClientConnection
 
 public class WebSocketHandler
 {
+    private readonly IOptionsMonitor<BoardConfig> _boardConfig;
+
     // Thread-safe dictionary for managing all active WebSocket connections
     private ConcurrentDictionary<string, ClientConnection> _connections =
         new ConcurrentDictionary<string, ClientConnection>();
+
+    public WebSocketHandler(IOptionsMonitor<BoardConfig> boardConfig)
+    {
+        _boardConfig = boardConfig;
+    }
 
     // Registers a new connection, generates a unique ID, and stores it
     public async Task<string?> AddConnectionAsync(WebSocket webSocket, ClientRole role)
     {
         // Limit players (Player and AI). 
-        // !!! TODO: This should be based on the number of starting areas defined in the editor.
+        // TODO: This should be based on the number of starting areas defined in the editor.
         // Since the editor is not yet implemented, we use a fixed limit of 4 players for now.
         if (role == ClientRole.Player || role == ClientRole.AI)
         {
@@ -80,11 +89,18 @@ public class WebSocketHandler
                 || webSocket.State == WebSocketState.CloseReceived
             )
             {
-                await webSocket.CloseAsync(
-                    WebSocketCloseStatus.NormalClosure,
-                    "Closed by the WebSocketHandler",
-                    CancellationToken.None
-                );
+                try
+                {
+                    await webSocket.CloseAsync(
+                        WebSocketCloseStatus.NormalClosure,
+                        "Closed by the WebSocketHandler",
+                        CancellationToken.None
+                    );
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Warning: Failed to close WebSocket: {ex.Message}");
+                }
             }
             webSocket.Dispose();
             Console.WriteLine($"WebSocket connection closed: {connectionId}");
