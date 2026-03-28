@@ -24,7 +24,7 @@ public class WebSocketHandler
         new ConcurrentDictionary<string, ClientConnection>();
 
     // Registers a new connection, generates a unique ID, and stores it
-    public string? AddConnection(WebSocket webSocket, ClientRole role)
+    public async Task<string?> AddConnectionAsync(WebSocket webSocket, ClientRole role)
     {
         // Limit players (Player and AI). 
         // !!! TODO: This should be based on the number of starting areas defined in the editor.
@@ -55,6 +55,15 @@ public class WebSocketHandler
 
         _connections.TryAdd(connectionId, connection);
         Console.WriteLine($"WebSocket connection established: {connectionId} as {role}");
+
+        // Notify all clients about the new member in JSON format
+        await SendMessageToAllAsync(JsonSerializer.Serialize(new
+        {
+            @event = "client_joined",
+            role = role.ToString(),
+            connectionId = connectionId
+        }));
+
         return connectionId;
     }
 
@@ -79,6 +88,14 @@ public class WebSocketHandler
             }
             webSocket.Dispose();
             Console.WriteLine($"WebSocket connection closed: {connectionId}");
+
+            // Notify all clients about the departure in JSON format
+            await SendMessageToAllAsync(JsonSerializer.Serialize(new
+            {
+                @event = "client_left",
+                role = connection.Role.ToString(),
+                connectionId = connectionId
+            }));
         }
     }
 
@@ -142,13 +159,25 @@ public class WebSocketHandler
                     {
                         using JsonDocument doc = JsonDocument.Parse(message);
                         // Process the JSON message - currently just echoing it back
-                        await SendMessageAsync(connectionId, $"Received JSON: {message}");
+                        await SendMessageAsync(
+                            connectionId,
+                            JsonSerializer.Serialize(new
+                            {
+                                @event = "echo",
+                                received = message
+                            })
+                        );
                     }
                     catch (JsonException)
                     {
                         await SendMessageAsync(
                             connectionId,
-                            $"Error: Received non-JSON message: {message}"
+                            JsonSerializer.Serialize(new
+                            {
+                                @event = "error",
+                                message = "Received non-JSON message",
+                                received = message
+                            })
                         );
                     }
                 }
