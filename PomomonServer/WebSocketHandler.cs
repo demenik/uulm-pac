@@ -3,27 +3,49 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 
+public enum ClientRole
+{
+    Player,
+    Spectator,
+    AI
+}
+
+public class ClientConnection
+{
+    public required string Id { get; init; }
+    public required WebSocket Socket { get; init; }
+    public required ClientRole Role { get; init; }
+}
+
 public class WebSocketHandler
 {
     // Thread-safe dictionary for managing all active WebSocket connections
-    private ConcurrentDictionary<string, WebSocket> _connections =
-        new ConcurrentDictionary<string, WebSocket>();
+    private ConcurrentDictionary<string, ClientConnection> _connections =
+        new ConcurrentDictionary<string, ClientConnection>();
 
     // Registers a new connection, generates a unique ID, and stores it
-    public string AddConnection(WebSocket webSocket)
+    public string AddConnection(WebSocket webSocket, ClientRole role)
     {
         string connectionId = Guid.NewGuid().ToString();
-        _connections.TryAdd(connectionId, webSocket);
-        Console.WriteLine($"WebSocket connection established: {connectionId}");
+        var connection = new ClientConnection
+        {
+            Id = connectionId,
+            Socket = webSocket,
+            Role = role
+        };
+
+        _connections.TryAdd(connectionId, connection);
+        Console.WriteLine($"WebSocket connection established: {connectionId} as {role}");
         return connectionId;
     }
 
     // Removes a connection by its ID and properly closes the socket
     public async Task RemoveConnectionAsync(string connectionId)
     {
-        _connections.TryRemove(connectionId, out var webSocket);
-        if (webSocket != null)
+        _connections.TryRemove(connectionId, out var connection);
+        if (connection != null)
         {
+            var webSocket = connection.Socket;
             // Close the socket only if it has not been fully closed yet
             if (
                 webSocket.State == WebSocketState.Open
@@ -45,12 +67,12 @@ public class WebSocketHandler
     public async Task SendMessageAsync(string connectionId, string message)
     {
         if (
-            _connections.TryGetValue(connectionId, out var webSocket)
-            && webSocket.State == WebSocketState.Open
+            _connections.TryGetValue(connectionId, out var connection)
+            && connection.Socket.State == WebSocketState.Open
         )
         {
             var buffer = Encoding.UTF8.GetBytes(message);
-            await webSocket.SendAsync(
+            await connection.Socket.SendAsync(
                 new ArraySegment<byte>(buffer, 0, buffer.Length),
                 WebSocketMessageType.Text,
                 true,
@@ -64,7 +86,7 @@ public class WebSocketHandler
     {
         foreach (var pair in _connections)
         {
-            if (pair.Value.State == WebSocketState.Open)
+            if (pair.Value.Socket.State == WebSocketState.Open)
             {
                 await SendMessageAsync(pair.Key, message);
             }

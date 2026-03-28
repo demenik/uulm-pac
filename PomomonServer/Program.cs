@@ -26,11 +26,21 @@ app.Map(
         {
             var webSocketHandler = context.RequestServices.GetRequiredService<WebSocketHandler>();
 
+            // Read the role from query parameters
+            var roleStr = context.Request.Query["role"].ToString().ToLower();
+            ClientRole role = roleStr switch
+            {
+                "player" or "spieler" => ClientRole.Player,
+                "ai" or "ki" => ClientRole.AI,
+                "spectator" or "zuschauer" => ClientRole.Spectator,
+                _ => ClientRole.Spectator
+            };
+
             // Accept the WebSocket connection
             using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
 
             // Add the new connection to the handler
-            string connectionId = webSocketHandler.AddConnection(webSocket);
+            string connectionId = webSocketHandler.AddConnection(webSocket, role);
 
             // Hand over further processing to the handler
             await webSocketHandler.HandleWebSocketAsync(connectionId, webSocket);
