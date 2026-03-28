@@ -26,31 +26,11 @@ app.Map(
         {
             var webSocketHandler = context.RequestServices.GetRequiredService<WebSocketHandler>();
 
-            // Read the role from query parameters
-            var roleStr = context.Request.Query["role"].ToString().ToLower();
-            ClientRole role = roleStr switch
-            {
-                "player" or "spieler" => ClientRole.Player,
-                "ai" or "ki" => ClientRole.AI,
-                "spectator" or "zuschauer" => ClientRole.Spectator,
-                _ => ClientRole.Spectator
-            };
-
             // Accept the WebSocket connection
             using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
 
             // Add the new connection to the handler
-            string? connectionId = await webSocketHandler.AddConnectionAsync(webSocket, role);
-
-            if (connectionId == null)
-            {
-                await webSocket.CloseAsync(
-                    WebSocketCloseStatus.PolicyViolation,
-                    "Max players reached",
-                    CancellationToken.None
-                );
-                return;
-            }
+            string connectionId = webSocketHandler.AddConnection(webSocket);
 
             // Hand over further processing to the handler
             await webSocketHandler.HandleWebSocketAsync(connectionId, webSocket);
@@ -66,5 +46,3 @@ app.Map(
 app.MapGet("/", () => "Hello World!");
 
 app.Run();
-
-public partial class Program { }
