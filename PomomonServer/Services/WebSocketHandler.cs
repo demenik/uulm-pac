@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Linq;
 
 namespace PomomonServer.Services
 {
@@ -63,13 +64,11 @@ namespace PomomonServer.Services
         // Sends a text message (UTF-8) to all currently connected clients
         public async Task SendMessageToAllAsync(string message)
         {
-            foreach (var pair in _connections)
-            {
-                if (pair.Value.State == WebSocketState.Open)
-                {
-                    await SendMessageAsync(pair.Key, message);
-                }
-            }
+            var tasks = _connections
+                .Where(pair => pair.Value.State == WebSocketState.Open)
+                .Select(pair => SendMessageAsync(pair.Key, message));
+
+            await Task.WhenAll(tasks);
         }
 
         // Main loop for receiving messages for a specific connection
