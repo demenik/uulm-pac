@@ -26,20 +26,30 @@ namespace PomomonServer.Services
             _connections.TryRemove(connectionId, out var webSocket);
             if (webSocket != null)
             {
-                // Close the socket only if it has not been fully closed yet
-                if (
-                    webSocket.State == WebSocketState.Open
-                    || webSocket.State == WebSocketState.CloseReceived
-                )
+                try
                 {
-                    await webSocket.CloseAsync(
-                        WebSocketCloseStatus.NormalClosure,
-                        "Closed by the WebSocketHandler",
-                        CancellationToken.None
-                    );
+                    // Close the socket only if it has not been fully closed yet
+                    if (
+                        webSocket.State == WebSocketState.Open
+                        || webSocket.State == WebSocketState.CloseReceived
+                    )
+                    {
+                        await webSocket.CloseAsync(
+                            WebSocketCloseStatus.NormalClosure,
+                            "Closed by the WebSocketHandler",
+                            CancellationToken.None
+                        );
+                    }
                 }
-                webSocket.Dispose();
-                Console.WriteLine($"WebSocket connection closed: {connectionId}");
+                catch (WebSocketException)
+                {
+                    // Ignore exceptions during closure to ensure we proceed to dispose
+                }
+                finally
+                {
+                    webSocket.Dispose();
+                    Console.WriteLine($"WebSocket connection closed: {connectionId}");
+                }
             }
         }
 
