@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
+using System.Linq;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
-using System.Linq;
 
 namespace PomomonServer.Services
 {
@@ -53,6 +53,17 @@ namespace PomomonServer.Services
             }
         }
 
+        private async Task SendMessageInternalAsync(WebSocket webSocket, string message)
+        {
+            var buffer = Encoding.UTF8.GetBytes(message);
+            await webSocket.SendAsync(
+                new ArraySegment<byte>(buffer, 0, buffer.Length),
+                WebSocketMessageType.Text,
+                true,
+                CancellationToken.None
+            );
+        }
+
         // Sends a text message (UTF-8) to a specific client
         public async Task SendMessageAsync(string connectionId, string message)
         {
@@ -61,13 +72,7 @@ namespace PomomonServer.Services
                 && webSocket.State == WebSocketState.Open
             )
             {
-                var buffer = Encoding.UTF8.GetBytes(message);
-                await webSocket.SendAsync(
-                    new ArraySegment<byte>(buffer, 0, buffer.Length),
-                    WebSocketMessageType.Text,
-                    true,
-                    CancellationToken.None
-                );
+                await SendMessageInternalAsync(webSocket, message);
             }
         }
 
@@ -76,7 +81,7 @@ namespace PomomonServer.Services
         {
             var tasks = _connections
                 .Where(pair => pair.Value.State == WebSocketState.Open)
-                .Select(pair => SendMessageAsync(pair.Key, message));
+                .Select(pair => SendMessageInternalAsync(pair.Value, message));
 
             await Task.WhenAll(tasks);
         }
@@ -117,9 +122,10 @@ namespace PomomonServer.Services
                         // Safety check: Prevent memory exhaustion if a message is too large
                         if (ms.Length > 1024 * 1024 * 5) // Example: 5 MB limit
                         {
-                            throw new InvalidOperationException("Message size exceeded the allowed limit.");
+                            throw new InvalidOperationException(
+                                "Message size exceeded the allowed limit."
+                            );
                         }
-
                     } while (!receiveResult.EndOfMessage);
 
                     // Process the complete message once all fragments are received
@@ -138,9 +144,14 @@ namespace PomomonServer.Services
                         }
                         catch (JsonException)
                         {
-                            await SendMessageAsync(connectionId, $"Error: Received non-JSON message: {message}");
+                            await SendMessageAsync(
+                                connectionId,
+                                $"Error: Received non-JSON message: {message}"
+                            );
 
-                            Console.WriteLine($"Protocol violation by {connectionId}: Non-JSON message.");
+                            Console.WriteLine(
+                                $"Protocol violation by {connectionId}: Non-JSON message."
+                            );
                             await RemoveConnectionAsync(connectionId);
                             break;
                         }
