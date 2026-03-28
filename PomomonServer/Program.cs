@@ -17,12 +17,10 @@ app.UseWebSockets();
 
 app.Map(
     "/ws",
-    async context =>
+    async (HttpContext context, WebSocketHandler webSocketHandler) =>
     {
         if (context.WebSockets.IsWebSocketRequest)
         {
-            var webSocketHandler = context.RequestServices.GetRequiredService<WebSocketHandler>();
-
             using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
 
             string connectionId = webSocketHandler.AddConnection(webSocket);
