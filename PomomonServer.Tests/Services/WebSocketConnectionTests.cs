@@ -14,7 +14,7 @@ namespace PomomonServer.Tests.Services
             var handler = new WebSocketHandler();
             var socket = new FakeWebSocket();
             string connectionId = handler.AddConnection(socket);
-            
+
             var jsonMessage = "{\"player\": \"Ash\", \"action\": \"join\"}";
             socket.AddReceiveMessage(jsonMessage);
             socket.AddCloseMessage(); // To exit the loop
@@ -33,7 +33,7 @@ namespace PomomonServer.Tests.Services
             var handler = new WebSocketHandler();
             var socket = new FakeWebSocket();
             string connectionId = handler.AddConnection(socket);
-            
+
             var invalidMessage = "This is not JSON";
             socket.AddReceiveMessage(invalidMessage);
             socket.AddCloseMessage();
@@ -42,7 +42,10 @@ namespace PomomonServer.Tests.Services
             await handler.HandleWebSocketAsync(connectionId, socket);
 
             // Assert
-            Assert.Contains(socket.SentMessages, m => m == $"Error: Received non-JSON message: {invalidMessage}");
+            Assert.Contains(
+                socket.SentMessages,
+                m => m == $"Error: Received non-JSON message: {invalidMessage}"
+            );
         }
 
         [Fact]
@@ -52,7 +55,7 @@ namespace PomomonServer.Tests.Services
             var handler = new WebSocketHandler();
             var socket = new FakeWebSocket();
             string connectionId = handler.AddConnection(socket);
-            
+
             // Simulate an error during reception
             socket.AddReceiveError(WebSocketError.ConnectionClosedPrematurely);
 
@@ -100,13 +103,33 @@ namespace PomomonServer.Tests.Services
             public void AddReceiveMessage(string message)
             {
                 var bytes = Encoding.UTF8.GetBytes(message);
-                _receiveQueue.Enqueue(new ReceiveData { Buffer = bytes, Result = new WebSocketReceiveResult(bytes.Length, WebSocketMessageType.Text, true) });
+                _receiveQueue.Enqueue(
+                    new ReceiveData
+                    {
+                        Buffer = bytes,
+                        Result = new WebSocketReceiveResult(
+                            bytes.Length,
+                            WebSocketMessageType.Text,
+                            true
+                        ),
+                    }
+                );
             }
 
             public void AddReceiveFragment(string fragment, bool isEndOfMessage)
             {
                 var bytes = Encoding.UTF8.GetBytes(fragment);
-                _receiveQueue.Enqueue(new ReceiveData { Buffer = bytes, Result = new WebSocketReceiveResult(bytes.Length, WebSocketMessageType.Text, isEndOfMessage) });
+                _receiveQueue.Enqueue(
+                    new ReceiveData
+                    {
+                        Buffer = bytes,
+                        Result = new WebSocketReceiveResult(
+                            bytes.Length,
+                            WebSocketMessageType.Text,
+                            isEndOfMessage
+                        ),
+                    }
+                );
             }
 
             public void AddReceiveError(WebSocketError error)
@@ -116,7 +139,15 @@ namespace PomomonServer.Tests.Services
 
             public void AddCloseMessage()
             {
-                _receiveQueue.Enqueue(new WebSocketReceiveResult(0, WebSocketMessageType.Close, true, WebSocketCloseStatus.NormalClosure, "Closing"));
+                _receiveQueue.Enqueue(
+                    new WebSocketReceiveResult(
+                        0,
+                        WebSocketMessageType.Close,
+                        true,
+                        WebSocketCloseStatus.NormalClosure,
+                        "Closing"
+                    )
+                );
             }
 
             public override WebSocketState State => _state;
@@ -124,18 +155,28 @@ namespace PomomonServer.Tests.Services
             public override string? CloseStatusDescription => null;
             public override WebSocketCloseStatus? CloseStatus => null;
 
-            public override Task SendAsync(ArraySegment<byte> buffer, WebSocketMessageType messageType, bool endOfMessage, CancellationToken cancellationToken)
+            public override Task SendAsync(
+                ArraySegment<byte> buffer,
+                WebSocketMessageType messageType,
+                bool endOfMessage,
+                CancellationToken cancellationToken
+            )
             {
                 var message = Encoding.UTF8.GetString(buffer.Array!, buffer.Offset, buffer.Count);
                 _sentMessages.Add(message);
                 return Task.CompletedTask;
             }
 
-            public override Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> buffer, CancellationToken cancellationToken)
+            public override Task<WebSocketReceiveResult> ReceiveAsync(
+                ArraySegment<byte> buffer,
+                CancellationToken cancellationToken
+            )
             {
                 if (_receiveQueue.Count == 0)
                 {
-                    return Task.FromResult(new WebSocketReceiveResult(0, WebSocketMessageType.Close, true));
+                    return Task.FromResult(
+                        new WebSocketReceiveResult(0, WebSocketMessageType.Close, true)
+                    );
                 }
 
                 var next = _receiveQueue.Dequeue();
@@ -166,14 +207,24 @@ namespace PomomonServer.Tests.Services
                 public WebSocketReceiveResult Result { get; set; } = null!;
             }
 
-            public override Task CloseAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken)
+            public override Task CloseAsync(
+                WebSocketCloseStatus closeStatus,
+                string? statusDescription,
+                CancellationToken cancellationToken
+            )
             {
                 _state = WebSocketState.Closed;
                 return Task.CompletedTask;
             }
 
-            public override Task CloseOutputAsync(WebSocketCloseStatus closeStatus, string? statusDescription, CancellationToken cancellationToken) => Task.CompletedTask;
+            public override Task CloseOutputAsync(
+                WebSocketCloseStatus closeStatus,
+                string? statusDescription,
+                CancellationToken cancellationToken
+            ) => Task.CompletedTask;
+
             public override void Abort() { }
+
             public override void Dispose() { }
         }
     }
