@@ -75,26 +75,52 @@ namespace PomomonServer.Services
         // Main loop for receiving messages for a specific connection
         public async Task HandleWebSocketAsync(string connectionId, WebSocket webSocket)
         {
+            // 4 KB buffer for reading message segments
             var buffer = new byte[1024 * 4];
-            WebSocketReceiveResult? receiveResult = null;
 
             try
             {
-                // Loop runs as long as the connection is open and no close has been requested
-                do
+                // Continuous loop as long as the client is connected
+                while (webSocket.State == WebSocketState.Open)
                 {
-                    receiveResult = await webSocket.ReceiveAsync(
-                        new ArraySegment<byte>(buffer),
-                        CancellationToken.None
-                    );
+                    // MemoryStream to accumulate fragments of a single message
+                    using var ms = new MemoryStream();
+                    WebSocketReceiveResult receiveResult;
 
-                    if (
-                        receiveResult.MessageType == WebSocketMessageType.Text
-                        && !receiveResult.CloseStatus.HasValue
-                    )
+                    // Inner loop: Read segments until EndOfMessage is true
+                    do
                     {
-                        var message = Encoding.UTF8.GetString(buffer, 0, receiveResult.Count);
-                        Console.WriteLine($"Received from {connectionId}: {message}");
+                        receiveResult = await webSocket.ReceiveAsync(
+                            new ArraySegment<byte>(buffer),
+                            CancellationToken.None
+                        );
+
+                        // Handle closure request from client
+                        if (receiveResult.MessageType == WebSocketMessageType.Close)
+                        {
+                            await RemoveConnectionAsync(connectionId);
+                            return;
+                        }
+
+                        // Write the current segment into the memory buffer
+                        ms.Write(buffer, 0, receiveResult.Count);
+
+                        // Safety check: Prevent memory exhaustion if a message is too large
+                        if (ms.Length > 1024 * 1024 * 5) // Example: 5 MB limit
+                        {
+                            throw new InvalidOperationException("Message size exceeded the allowed limit.");
+                        }
+
+                    } while (!receiveResult.EndOfMessage);
+
+                    // Process the complete message once all fragments are received
+                    if (receiveResult.MessageType == WebSocketMessageType.Text)
+                    {
+                        ms.Seek(0, SeekOrigin.Begin);
+                        using var reader = new StreamReader(ms, Encoding.UTF8);
+                        string message = await reader.ReadToEndAsync();
+
+                        Console.WriteLine($"Received full message from {connectionId}: {message}");
 
                         try
                         {
@@ -103,30 +129,22 @@ namespace PomomonServer.Services
                         }
                         catch (JsonException)
                         {
-                            await SendMessageAsync(
-                                connectionId,
-                                $"Error: Received non-JSON message: {message}"
-                            );
+                            await SendMessageAsync(connectionId, $"Error: Received non-JSON message: {message}");
+
+                            Console.WriteLine($"Protocol violation by {connectionId}: Non-JSON message.");
+                            await RemoveConnectionAsync(connectionId);
+                            break;
                         }
                     }
-                } while (
-                    !receiveResult.CloseStatus.HasValue && webSocket.State == WebSocketState.Open
-                );
+                }
             }
             catch (WebSocketException ex)
-                when (ex.WebSocketErrorCode == WebSocketError.ConnectionClosedPrematurely
-                    || ex.WebSocketErrorCode == WebSocketError.InvalidState
-                )
             {
-                Console.WriteLine(
-                    $"Connection {connectionId} closed prematurely or in an invalid state: {ex.Message}"
-                );
+                Console.WriteLine($"Network error with {connectionId}: {ex.Message}");
             }
             catch (Exception ex)
             {
-                Console.WriteLine(
-                    $"Error handling WebSocket connection {connectionId}: {ex.Message}"
-                );
+                Console.WriteLine($"General error handling {connectionId}: {ex.Message}");
             }
             finally
             {
