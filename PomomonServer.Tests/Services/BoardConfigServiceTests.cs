@@ -67,7 +67,9 @@ namespace Pomomon.Tests
               ]
             }";
 
-            var exception = Assert.Throws<Exception>(() => _service.LoadBoardConfigFromJson(json));
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                _service.LoadBoardConfigFromJson(json)
+            );
             Assert.Contains("Duplicate tile", exception.Message);
         }
 
@@ -84,7 +86,9 @@ namespace Pomomon.Tests
               ""waterRoutes"": []
             }";
 
-            var exception = Assert.Throws<Exception>(() => _service.LoadBoardConfigFromJson(json));
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                _service.LoadBoardConfigFromJson(json)
+            );
             Assert.Contains("isolated tiles", exception.Message);
         }
 
@@ -103,7 +107,9 @@ namespace Pomomon.Tests
               ]
             }";
 
-            var exception = Assert.Throws<Exception>(() => _service.LoadBoardConfigFromJson(json));
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                _service.LoadBoardConfigFromJson(json)
+            );
             Assert.Contains("invalid water route", exception.Message);
         }
 
@@ -121,7 +127,9 @@ namespace Pomomon.Tests
               ]
             }";
 
-            var exception = Assert.Throws<Exception>(() => _service.LoadBoardConfigFromJson(json));
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                _service.LoadBoardConfigFromJson(json)
+            );
             Assert.Contains("at least 2 coordinates", exception.Message);
         }
     }

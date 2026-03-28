@@ -47,7 +47,7 @@ namespace PomomonServer.Services
             var coord = (tile.X, tile.Y);
             if (Tiles.ContainsKey(coord))
             {
-                throw new Exception(
+                throw new InvalidDataException(
                     $"Board validation failed: Duplicate tile found at coordinate {coord}."
                 );
             }
@@ -76,7 +76,7 @@ namespace PomomonServer.Services
             {
                 if (route.Count < 2)
                 {
-                    throw new Exception(
+                    throw new InvalidDataException(
                         "Board validation failed: A water route must contain at least 2 coordinates."
                     );
                 }
@@ -91,7 +91,7 @@ namespace PomomonServer.Services
                 }
                 else
                 {
-                    throw new Exception(
+                    throw new InvalidDataException(
                         $"Board validation failed: The board contains an invalid water route. Start node: {startCord}, end node: {endCord}"
                     );
                 }
@@ -126,7 +126,7 @@ namespace PomomonServer.Services
 
             if (visited.Count != Tiles.Count)
             {
-                throw new Exception(
+                throw new InvalidDataException(
                     $"Board validation failed: The board contains isolated tiles! Reachable: {visited.Count}, total: {Tiles.Count}."
                 );
             }
