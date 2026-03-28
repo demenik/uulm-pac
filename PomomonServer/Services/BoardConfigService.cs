@@ -117,7 +117,7 @@ namespace PomomonServer.Services
             if (visited.Count != Tiles.Count)
             {
                 throw new Exception(
-                    $"Board validation failed: The board contains isolated tiles! Reachable: {visited.Count}, totol: {Tiles.Count}."
+                    $"Board validation failed: The board contains isolated tiles! Reachable: {visited.Count}, total: {Tiles.Count}."
                 );
             }
         }
