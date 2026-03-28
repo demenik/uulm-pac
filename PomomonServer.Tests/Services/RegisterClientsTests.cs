@@ -9,11 +9,11 @@ using Xunit;
 
 namespace PomomonServer.Tests;
 
-public class WebSocketTests : IClassFixture<WebApplicationFactory<Program>>
+public class RegisterClientsTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly WebApplicationFactory<Program> _factory;
 
-    public WebSocketTests(WebApplicationFactory<Program> factory)
+    public RegisterClientsTests(WebApplicationFactory<Program> factory)
     {
         _factory = factory;
     }

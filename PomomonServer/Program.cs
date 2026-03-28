@@ -29,11 +29,46 @@ app.Map(
             // Accept the WebSocket connection
             using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
 
-            // Add the new connection to the handler
-            string connectionId = webSocketHandler.AddConnection(webSocket);
+            // Extract the role from the query parameter
+            var roleString = context.Request.Query["role"].ToString();
+            ClientRole role = ClientRole.Spectator; // Default
+            if (Enum.TryParse<ClientRole>(roleString, true, out var parsedRole))
+            {
+                role = parsedRole;
+            }
+            else if (roleString.ToLower() == "spieler") // Handling German term if needed
+            {
+                role = ClientRole.Player;
+            }
+            else if (roleString.ToLower() == "zuschauer") // Handling German term if needed
+            {
+                role = ClientRole.Spectator;
+            }
+            else if (roleString.ToLower() == "ki") // Handling German term if needed
+            {
+                role = ClientRole.AI;
+            }
 
-            // Hand over further processing to the handler
-            await webSocketHandler.HandleWebSocketAsync(connectionId, webSocket);
+            // Add the new connection to the handler
+            string? connectionId = await webSocketHandler.AddConnectionAsync(webSocket, role);
+
+            if (connectionId != null)
+            {
+                // Hand over further processing to the handler
+                await webSocketHandler.HandleWebSocketAsync(connectionId, webSocket);
+            }
+            else
+            {
+                // If the connection was rejected (e.g. too many players), we should close it
+                if (webSocket.State == WebSocketState.Open)
+                {
+                    await webSocket.CloseAsync(
+                        WebSocketCloseStatus.PolicyViolation, 
+                        "Max players reached", 
+                        CancellationToken.None
+                    );
+                }
+            }
         }
         else
         {
