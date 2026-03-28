@@ -40,7 +40,17 @@ app.Map(
             using var webSocket = await context.WebSockets.AcceptWebSocketAsync();
 
             // Add the new connection to the handler
-            string connectionId = webSocketHandler.AddConnection(webSocket, role);
+            string? connectionId = webSocketHandler.AddConnection(webSocket, role);
+
+            if (connectionId == null)
+            {
+                await webSocket.CloseAsync(
+                    WebSocketCloseStatus.PolicyViolation,
+                    "Max players reached",
+                    CancellationToken.None
+                );
+                return;
+            }
 
             // Hand over further processing to the handler
             await webSocketHandler.HandleWebSocketAsync(connectionId, webSocket);

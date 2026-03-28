@@ -24,8 +24,27 @@ public class WebSocketHandler
         new ConcurrentDictionary<string, ClientConnection>();
 
     // Registers a new connection, generates a unique ID, and stores it
-    public string AddConnection(WebSocket webSocket, ClientRole role)
+    public string? AddConnection(WebSocket webSocket, ClientRole role)
     {
+        // Limit players (Player and AI). 
+        // !!! TODO: This should be based on the number of starting areas defined in the editor.
+        // Since the editor is not yet implemented, we use a fixed limit of 4 players for now.
+        if (role == ClientRole.Player || role == ClientRole.AI)
+        {
+            const int maxPlayers = 4;
+            int currentPlayerCount = _connections.Values.Count(c =>
+                c.Role == ClientRole.Player || c.Role == ClientRole.AI
+            );
+
+            if (currentPlayerCount >= maxPlayers)
+            {
+                Console.WriteLine(
+                    $"Connection rejected: Max players ({maxPlayers}) reached (Editor placeholder)."
+                );
+                return null;
+            }
+        }
+
         string connectionId = Guid.NewGuid().ToString();
         var connection = new ClientConnection
         {
