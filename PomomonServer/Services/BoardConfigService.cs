@@ -23,27 +23,37 @@ namespace PomomonServer.Services
             GraphEdges.Clear();
 
             var config = JsonSerializer.Deserialize<BoardConfig>(configString);
-            if (config == null || config.Tiles == null || config.Tiles.Count == 0)
-            {
-                throw new InvalidDataException("The board config is empty or invalid.");
-            }
+            ValidateBaseConfig(config);
 
             foreach (var tile in config.Tiles)
             {
-                var coord = (tile.X, tile.Y);
-                if (Tiles.ContainsKey(coord))
-                {
-                    throw new Exception(
-                        $"Board validation failed: Duplicate tile found at coordinate {coord}."
-                    );
-                }
-
-                Tiles[coord] = tile;
-                GraphEdges[coord] = new List<(int x, int y)>();
+                ValidateAndAddTile(tile);
             }
 
             BuildGraphEdges(config);
             ValidateReachability();
+        }
+
+        private void ValidateBaseConfig(BoardConfig? config)
+        {
+            if (config == null || config.Tiles == null || config.Tiles.Count == 0)
+            {
+                throw new InvalidDataException("The board config is empty or invalid");
+            }
+        }
+
+        private void ValidateAndAddTile(Tile tile)
+        {
+            var coord = (tile.X, tile.Y);
+            if (Tiles.ContainsKey(coord))
+            {
+                throw new Exception(
+                    $"Board validation failed: Duplicate tile found at coordinate {coord}."
+                );
+            }
+
+            Tiles[coord] = tile;
+            GraphEdges[coord] = new List<(int x, int y)>();
         }
 
         private void BuildGraphEdges(BoardConfig config)
