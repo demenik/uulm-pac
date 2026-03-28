@@ -81,8 +81,8 @@ namespace PomomonServer.Services
                     );
                 }
 
-                var startCord = (route.First().X, route.First().Y);
-                var endCord = (route.Last().X, route.Last().Y);
+                var startCord = (route[0].X, route[0].Y);
+                var endCord = (route[^1].X, route[^1].Y);
 
                 if (Tiles.ContainsKey(startCord) && Tiles.ContainsKey(endCord))
                 {
