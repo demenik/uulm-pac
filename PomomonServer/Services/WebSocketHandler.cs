@@ -2,14 +2,14 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
-using PomomonServer.Models;
 using Microsoft.Extensions.Options;
+using PomomonServer.Models;
 
 public enum ClientRole
 {
     Player,
     Spectator,
-    AI
+    AI,
 }
 
 public class ClientConnection
@@ -35,7 +35,7 @@ public class WebSocketHandler
     // Registers a new connection, generates a unique ID, and stores it
     public async Task<string?> AddConnectionAsync(WebSocket webSocket, ClientRole role)
     {
-        // Limit players (Player and AI). 
+        // Limit players (Player and AI).
         // !! TODO: This should be based on the number of starting areas defined in the editor.
         // Since the editor is not yet implemented, we use a fixed limit of 4 players for now.
         if (role == ClientRole.Player || role == ClientRole.AI)
@@ -59,19 +59,23 @@ public class WebSocketHandler
         {
             Id = connectionId,
             Socket = webSocket,
-            Role = role
+            Role = role,
         };
 
         _connections.TryAdd(connectionId, connection);
         Console.WriteLine($"WebSocket connection established: {connectionId} as {role}");
 
         // Notify all clients about the new member in JSON format
-        await SendMessageToAllAsync(JsonSerializer.Serialize(new
-        {
-            @event = "client_joined",
-            role = role.ToString(),
-            connectionId = connectionId
-        }));
+        await SendMessageToAllAsync(
+            JsonSerializer.Serialize(
+                new
+                {
+                    @event = "client_joined",
+                    role = role.ToString(),
+                    connectionId = connectionId,
+                }
+            )
+        );
 
         return connectionId;
     }
@@ -106,12 +110,16 @@ public class WebSocketHandler
             Console.WriteLine($"WebSocket connection closed: {connectionId}");
 
             // Notify all clients about the departure in JSON format
-            await SendMessageToAllAsync(JsonSerializer.Serialize(new
-            {
-                @event = "client_left",
-                role = connection.Role.ToString(),
-                connectionId = connectionId
-            }));
+            await SendMessageToAllAsync(
+                JsonSerializer.Serialize(
+                    new
+                    {
+                        @event = "client_left",
+                        role = connection.Role.ToString(),
+                        connectionId = connectionId,
+                    }
+                )
+            );
         }
     }
 
@@ -170,30 +178,27 @@ public class WebSocketHandler
                     var message = Encoding.UTF8.GetString(buffer, 0, receiveResult.Count);
                     Console.WriteLine($"Received from {connectionId}: {message}");
 
-                    
                     try
                     {
                         using JsonDocument doc = JsonDocument.Parse(message);
-                        // Process the JSON message 
+                        // Process the JSON message
                         await SendMessageAsync(
                             connectionId,
-                            JsonSerializer.Serialize(new
-                            {
-                                @event = "echo",
-                                received = message
-                            })
+                            JsonSerializer.Serialize(new { @event = "echo", received = message })
                         );
                     }
                     catch (JsonException)
                     {
                         await SendMessageAsync(
                             connectionId,
-                            JsonSerializer.Serialize(new
-                            {
-                                @event = "error",
-                                message = "Received non-JSON message",
-                                received = message
-                            })
+                            JsonSerializer.Serialize(
+                                new
+                                {
+                                    @event = "error",
+                                    message = "Received non-JSON message",
+                                    received = message,
+                                }
+                            )
                         );
                     }
                 }
@@ -204,19 +209,16 @@ public class WebSocketHandler
                 || ex.WebSocketErrorCode == WebSocketError.InvalidState
             )
         {
-            
             Console.WriteLine(
                 $"Connection {connectionId} closed prematurely or in an invalid state: {ex.Message}"
             );
         }
         catch (Exception ex)
         {
-            
             Console.WriteLine($"Error handling WebSocket connection {connectionId}: {ex.Message}");
         }
         finally
         {
-            
             await RemoveConnectionAsync(connectionId);
         }
     }

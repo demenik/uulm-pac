@@ -63,8 +63,8 @@ app.Map(
                 if (webSocket.State == WebSocketState.Open)
                 {
                     await webSocket.CloseAsync(
-                        WebSocketCloseStatus.PolicyViolation, 
-                        "Max players reached", 
+                        WebSocketCloseStatus.PolicyViolation,
+                        "Max players reached",
                         CancellationToken.None
                     );
                 }

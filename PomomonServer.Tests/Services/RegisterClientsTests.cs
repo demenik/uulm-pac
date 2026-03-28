@@ -3,8 +3,8 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Options;
-using PomomonServer.Models;
 using Moq;
+using PomomonServer.Models;
 using Xunit;
 
 namespace PomomonServer.Tests;
@@ -26,11 +26,14 @@ public class RegisterClientsTests : IClassFixture<WebApplicationFactory<Program>
         var uri = new Uri(_factory.Server.BaseAddress, "/ws?role=spieler");
 
         using var webSocket = await client.ConnectAsync(uri, CancellationToken.None);
-        
+
         var buffer = new byte[1024 * 4];
-        var result = await webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+        var result = await webSocket.ReceiveAsync(
+            new ArraySegment<byte>(buffer),
+            CancellationToken.None
+        );
         var message = Encoding.UTF8.GetString(buffer, 0, result.Count);
-        
+
         using var doc = JsonDocument.Parse(message);
         Assert.Equal("client_joined", doc.RootElement.GetProperty("event").GetString());
         Assert.Equal("Player", doc.RootElement.GetProperty("role").GetString());
@@ -44,7 +47,7 @@ public class RegisterClientsTests : IClassFixture<WebApplicationFactory<Program>
         // Arrange
         var mockOptions = new Mock<IOptionsMonitor<BoardConfig>>();
         mockOptions.Setup(o => o.CurrentValue).Returns(new BoardConfig());
-        
+
         var handler = new WebSocketHandler(mockOptions.Object);
         var mockSocket = new Mock<WebSocket>();
 
