@@ -64,7 +64,8 @@ namespace Pomomon.Tests
               ""tiles"": [
                 { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" },
                 { ""x"": 0, ""y"": 0, ""terrain"": ""FOREST"", ""type"": ""NORMAL"" }
-              ]
+              ],
+              ""waterRoutes"": []
             }";
 
             var exception = Assert.Throws<InvalidDataException>(() =>

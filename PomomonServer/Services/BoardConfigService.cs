@@ -42,7 +42,7 @@ namespace PomomonServer.Services
             GraphEdges.Clear();
 
             var config = JsonSerializer.Deserialize<BoardConfig>(configString);
-            if (config == null)
+            if (config == null || config.Tiles.Count <= 0)
             {
                 throw new InvalidDataException("The board config is empty or invalid");
             }
