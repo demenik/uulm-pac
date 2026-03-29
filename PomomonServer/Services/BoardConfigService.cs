@@ -3,20 +3,39 @@ using PomomonServer.Models;
 
 namespace PomomonServer.Services
 {
+    /// <summary>
+    /// Service for loading, parsing, and validating board configurations.
+    /// It also builds a graph representation of the map for reachability checks.
+    /// </summary>
     public class BoardConfigService
     {
+        /// <summary>
+        /// Dictionary of all tiles indexed by their (x, y) coordinates.
+        /// </summary>
         public Dictionary<(int x, int y), Tile> Tiles { get; private set; } = new();
+
+        /// <summary>
+        /// Adjacency list representing the connections between tiles (land and water).
+        /// </summary>
         public Dictionary<(int x, int y), List<(int x, int y)>> GraphEdges { get; private set; } =
             new();
 
-        // Wrapper to load config from file path
+        /// <summary>
+        /// Loads the board configuration from a JSON file.
+        /// </summary>
+        /// <param name="configPath">Path to the board configuration file.</param>
         public void LoadBoardConfig(string configPath)
         {
             string jsonString = File.ReadAllText(configPath);
             LoadBoardConfigFromJson(jsonString);
         }
 
-        // Load board config from string
+        /// <summary>
+        /// Deserializes and validates a board configuration from a JSON string.
+        /// Clears existing data before processing.
+        /// </summary>
+        /// <param name="configString">The JSON string containing board data.</param>
+        /// <exception cref="InvalidDataException">Thrown if validation fails (duplicates, isolation, etc.).</exception>
         public void LoadBoardConfigFromJson(string configString)
         {
             Tiles.Clear();
@@ -36,6 +55,10 @@ namespace PomomonServer.Services
             ValidateReachability();
         }
 
+        /// <summary>
+        /// Validates that the deserialized object is not null and contains at least one tile.
+        /// </summary>
+        /// <exception cref="InvalidDataException">Thrown if the config is empty or invalid.</exception>
         private void ValidateBaseConfig(BoardConfig? config)
         {
             if (config == null || config.Tiles == null || config.Tiles.Count == 0)
@@ -44,6 +67,10 @@ namespace PomomonServer.Services
             }
         }
 
+        /// <summary>
+        /// Checks for duplicate coordinates and adds the tile to the internal collection.
+        /// </summary>
+        /// <exception cref="InvalidDataException">Thrown if two tiles have the same coordinate.</exception>
         private void ValidateAndAddTile(Tile tile)
         {
             var coord = (tile.X, tile.Y);
@@ -58,6 +85,10 @@ namespace PomomonServer.Services
             GraphEdges[coord] = new List<(int x, int y)>();
         }
 
+        /// <summary>
+        /// Ensures the board has at least one starting field for the players.
+        /// </summary>
+        /// <exception cref="InvalidDataException">Thrown if the config contains no tile with type 'STARTFIELD'.</exception>
         private void ValidateStartFieldExists()
         {
             if (!Tiles.Values.Any(t => t.Type == TileType.STARTFIELD))
@@ -68,6 +99,10 @@ namespace PomomonServer.Services
             }
         }
 
+        /// <summary>
+        /// Establishes graph edges based on 4-way land adjacency and specified water routes.
+        /// </summary>
+        /// <exception cref="InvalidDataException">Thrown if the config contains invalid water routes.</exception>
         private void BuildGraphEdges(BoardConfig config)
         {
             var directions = new (int dx, int dy)[] { (0, 1), (1, 0), (0, -1), (-1, 0) };
@@ -110,6 +145,10 @@ namespace PomomonServer.Services
             }
         }
 
+        /// <summary>
+        /// Uses a Breadth-First Search (BFS) to ensure all tiles are reachable from the first tile.
+        /// </summary>
+        /// <exception cref="InvalidDataException">Thrown if the graph is disconnected.</exception>
         private void ValidateReachability()
         {
             if (Tiles.Count == 0)
