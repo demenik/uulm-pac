@@ -42,9 +42,12 @@ namespace PomomonServer.Services
             GraphEdges.Clear();
 
             var config = JsonSerializer.Deserialize<BoardConfig>(configString);
-            ValidateBaseConfig(config);
+            if (config == null)
+            {
+                throw new InvalidDataException("The board config is empty or invalid");
+            }
 
-            foreach (var tile in config.Tiles)
+            foreach (var tile in config!.Tiles)
             {
                 ValidateAndAddTile(tile);
             }
@@ -53,18 +56,6 @@ namespace PomomonServer.Services
 
             BuildGraphEdges(config);
             ValidateReachability();
-        }
-
-        /// <summary>
-        /// Validates that the deserialized object is not null and contains at least one tile.
-        /// </summary>
-        /// <exception cref="InvalidDataException">Thrown if the config is empty or invalid.</exception>
-        private void ValidateBaseConfig(BoardConfig? config)
-        {
-            if (config == null || config.Tiles == null || config.Tiles.Count == 0)
-            {
-                throw new InvalidDataException("The board config is empty or invalid");
-            }
         }
 
         /// <summary>
