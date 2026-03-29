@@ -45,4 +45,11 @@ namespace PomomonServer.Models
         ARENA,
         BERRYFARM,
     }
+
+    public enum PomType
+    {
+        WATER,
+        PLANT,
+        FIRE,
+    }
 }
