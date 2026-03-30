@@ -48,6 +48,9 @@ public class ClientConnection
     public required ClientRole Role { get; init; }
 }
 
+/// <summary>
+/// Manages WebSocket connections, including registration, message broadcasting, and lifecycle handling.
+/// </summary>
 public class WebSocketHandler
 {
     private readonly IOptionsMonitor<BoardConfig> _boardConfig;
