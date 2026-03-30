@@ -11,6 +11,11 @@ lint:
   # and will fail the pipeline if there are any unformatted files
   script:
     - dotnet format --verify-no-changes
+check_docs:
+  stage: lint
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet build -warnaserror:CS1591,CS1570,CS1571,CS1572
 test:
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
