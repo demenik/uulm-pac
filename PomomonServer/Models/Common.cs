@@ -55,6 +55,7 @@ namespace PomomonServer.Models
     /// <summary>
     /// Defines the possible terrain categories for tiles.
     /// </summary>
+#pragma warning disable CS1591
     public enum TerrainType
     {
         SAVANNA,
@@ -64,10 +65,12 @@ namespace PomomonServer.Models
         VOLCANICSOIL,
         SWAMP,
     }
+#pragma warning restore CS1591
 
     /// <summary>
     /// Defines the functional roles a tile can take in the game.
     /// </summary>
+#pragma warning disable CS1591
     public enum TileType
     {
         NORMAL,
@@ -75,6 +78,7 @@ namespace PomomonServer.Models
         ARENA,
         BERRYFARM,
     }
+#pragma warning restore CS1591
 
     public enum PomType
     {

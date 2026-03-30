@@ -6,12 +6,23 @@ using System.Text.Json;
 
 namespace PomomonServer.Services
 {
+    /// <summary>
+    /// Manages active WebSocket connections, handles message reception/transmission,
+    /// and ensures proper resource cleanup and protocol adherence.
+    /// </summary>
     public class WebSocketHandler
     {
+        /// <summary>
+        /// Thread-safe dictionary to store active WebSocket connections indexed by a unique ID.
+        /// </summary>
         private ConcurrentDictionary<string, WebSocket> _connections =
             new ConcurrentDictionary<string, WebSocket>();
 
-        // Registers a new connection, generates a unique ID, and stores it
+        /// <summary>
+        /// Registers a new WebSocket connection, generates a unique identifier, and adds it to the connection pool.
+        /// </summary>
+        /// <param name="webSocket">The established WebSocket connection to register.</param>
+        /// <returns>A unique connection ID (GUID) as a string.</returns>
         public string AddConnection(WebSocket webSocket)
         {
             string connectionId = Guid.NewGuid().ToString();
@@ -20,7 +31,11 @@ namespace PomomonServer.Services
             return connectionId;
         }
 
-        // Removes a connection by its ID and properly closes the socket
+        /// <summary>
+        /// Gracefully closes a specific WebSocket connection and removes it from the internal pool.
+        /// </summary>
+        /// <param name="connectionId">The unique ID of the connection to remove.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
         public async Task RemoveConnectionAsync(string connectionId)
         {
             _connections.TryRemove(connectionId, out var webSocket);
@@ -53,6 +68,12 @@ namespace PomomonServer.Services
             }
         }
 
+        /// <summary>
+        /// Internal helper to convert a string message to bytes and send it over the wire.
+        /// </summary>
+        /// <param name="webSocket">The target WebSocket instance.</param>
+        /// <param name="message">The text message to send.</param>
+        /// <returns>A task representing the asynchronous send operation.</returns>
         private async Task SendMessageInternalAsync(WebSocket webSocket, string message)
         {
             var buffer = Encoding.UTF8.GetBytes(message);
@@ -64,7 +85,12 @@ namespace PomomonServer.Services
             );
         }
 
-        // Sends a text message (UTF-8) to a specific client
+        /// <summary>
+        /// Sends a UTF-8 encoded text message to a specific client identified by its connection ID.
+        /// </summary>
+        /// <param name="connectionId">The unique ID of the recipient.</param>
+        /// <param name="message">The text message to transmit.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
         public async Task SendMessageAsync(string connectionId, string message)
         {
             if (
@@ -76,7 +102,11 @@ namespace PomomonServer.Services
             }
         }
 
-        // Sends a text message (UTF-8) to all currently connected clients
+        /// <summary>
+        /// Broadcasts a UTF-8 encoded text message to all currently connected and open clients.
+        /// </summary>
+        /// <param name="message">The text message to broadcast.</param>
+        /// <returns>A task representing the parallel transmission of the message to all clients.</returns>
         public async Task SendMessageToAllAsync(string message)
         {
             var tasks = _connections
@@ -86,7 +116,14 @@ namespace PomomonServer.Services
             await Task.WhenAll(tasks);
         }
 
-        // Main loop for receiving messages for a specific connection
+        /// <summary>
+        /// The main execution loop for an active WebSocket connection.
+        /// Handles message reassembly from fragments, JSON validation, and connection monitoring.
+        /// </summary>
+        /// <param name="connectionId">The unique ID of the connection being handled.</param>
+        /// <param name="webSocket">The WebSocket instance for the connection.</param>
+        /// <returns>A task that completes when the connection is closed or an error occurs.</returns>
+        /// <exception cref="InvalidOperationException">Thrown if an incoming message exceeds the internal safety limit.</exception>
         public async Task HandleWebSocketAsync(string connectionId, WebSocket webSocket)
         {
             // 4 KB buffer for reading message segments
