@@ -66,7 +66,7 @@ public class WebSocketHandler
     public WebSocketHandler(IOptionsMonitor<BoardConfig> boardConfig)
     {
         _boardConfig = boardConfig;
-    } 
+    }
 
     /// <summary>
     /// Registers a new connection, generates a unique ID, and stores it.
