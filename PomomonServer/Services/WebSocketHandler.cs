@@ -5,17 +5,45 @@ using System.Text.Json;
 using Microsoft.Extensions.Options;
 using PomomonServer.Models;
 
+/// <summary>
+/// Specifies the role of a connected client.
+/// </summary>
 public enum ClientRole
 {
+    /// <summary>
+    /// A player who can participate in the game.
+    /// </summary>
     Player,
+
+    /// <summary>
+    /// A spectator who can only watch the game.
+    /// </summary>
     Spectator,
+
+    /// <summary>
+    /// An AI-controlled player.
+    /// </summary>
     AI,
 }
 
+/// <summary>
+/// Represents an active client connection.
+/// </summary>
 public class ClientConnection
 {
+    /// <summary>
+    /// Gets the unique identifier of the connection.
+    /// </summary>
     public required string Id { get; init; }
+
+    /// <summary>
+    /// Gets the underlying WebSocket instance.
+    /// </summary>
     public required WebSocket Socket { get; init; }
+
+    /// <summary>
+    /// Gets the role assigned to this client.
+    /// </summary>
     public required ClientRole Role { get; init; }
 }
 
@@ -27,12 +55,21 @@ public class WebSocketHandler
     private ConcurrentDictionary<string, ClientConnection> _connections =
         new ConcurrentDictionary<string, ClientConnection>();
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WebSocketHandler"/> class.
+    /// </summary>
+    /// <param name="boardConfig">The board configuration monitor.</param>
     public WebSocketHandler(IOptionsMonitor<BoardConfig> boardConfig)
     {
         _boardConfig = boardConfig;
     }
 
-    // Registers a new connection, generates a unique ID, and stores it
+    /// <summary>
+    /// Registers a new connection, generates a unique ID, and stores it.
+    /// </summary>
+    /// <param name="webSocket">The WebSocket connection to add.</param>
+    /// <param name="role">The role of the connecting client.</param>
+    /// <returns>A unique connection ID if the connection was accepted; otherwise, <c>null</c>.</returns>
     public async Task<string?> AddConnectionAsync(WebSocket webSocket, ClientRole role)
     {
         // Limit players (Player and AI).
@@ -80,7 +117,11 @@ public class WebSocketHandler
         return connectionId;
     }
 
-    // Removes a connection by its ID and properly closes the socket
+    /// <summary>
+    /// Removes a connection by its ID and properly closes the socket.
+    /// </summary>
+    /// <param name="connectionId">The unique ID of the connection to remove.</param>
+    /// <returns>A task that represents the asynchronous removal operation.</returns>
     public async Task RemoveConnectionAsync(string connectionId)
     {
         _connections.TryRemove(connectionId, out var connection);
@@ -123,7 +164,12 @@ public class WebSocketHandler
         }
     }
 
-    // Sends a text message (UTF-8) to a specific client
+    /// <summary>
+    /// Sends a text message (UTF-8) to a specific client.
+    /// </summary>
+    /// <param name="connectionId">The unique ID of the recipient connection.</param>
+    /// <param name="message">The string message to send.</param>
+    /// <returns>A task that represents the asynchronous send operation.</returns>
     public async Task SendMessageAsync(string connectionId, string message)
     {
         if (
@@ -141,7 +187,11 @@ public class WebSocketHandler
         }
     }
 
-    // Sends a text message (UTF-8) to all currently connected clients
+    /// <summary>
+    /// Sends a text message (UTF-8) to all currently connected clients.
+    /// </summary>
+    /// <param name="message">The string message to send.</param>
+    /// <returns>A task that represents the asynchronous broadcast operation.</returns>
     public async Task SendMessageToAllAsync(string message)
     {
         foreach (var pair in _connections)
@@ -153,7 +203,12 @@ public class WebSocketHandler
         }
     }
 
-    // Main loop for receiving messages for a specific connection
+    /// <summary>
+    /// Main loop for receiving messages for a specific connection.
+    /// </summary>
+    /// <param name="connectionId">The unique ID of the connection to handle.</param>
+    /// <param name="webSocket">The WebSocket instance to listen on.</param>
+    /// <returns>A task that represents the asynchronous handling loop.</returns>
     public async Task HandleWebSocketAsync(string connectionId, WebSocket webSocket)
     {
         var buffer = new byte[1024 * 4];
