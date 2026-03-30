@@ -80,10 +80,15 @@ namespace PomomonServer.Models
     }
 #pragma warning restore CS1591
 
+    /// <summary>
+    /// Defines the element types a Pom can be.
+    /// </summary>
+#pragma warning disable CS1591
     public enum PomType
     {
         WATER,
         PLANT,
         FIRE,
     }
+#pragma warning restore CS1591
 }
