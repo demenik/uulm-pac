@@ -2,10 +2,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-COPY ["PomomonServer.slnx", "./"]
 COPY ["PomomonServer/PomomonServer.csproj", "PomomonServer/"]
 
-RUN dotnet restore "PomomonServer.slnx"
+RUN dotnet restore "PomomonServer/PomomonServer.csproj"
 
 COPY . .
 RUN dotnet publish "PomomonServer/PomomonServer.csproj" -c Release -o /app/publish /p:UseAppHost=false
