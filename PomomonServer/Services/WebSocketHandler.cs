@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using PomomonServer.Models;
+using PomomonServer.Services;
 
 /// <summary>
 /// Specifies the role of a connected client.
@@ -62,7 +63,7 @@ public class WebSocketHandler
     public WebSocketHandler(IOptionsMonitor<BoardConfig> boardConfig)
     {
         _boardConfig = boardConfig;
-    }
+    } 
 
     /// <summary>
     /// Registers a new connection, generates a unique ID, and stores it.
@@ -73,11 +74,9 @@ public class WebSocketHandler
     public async Task<string?> AddConnectionAsync(WebSocket webSocket, ClientRole role)
     {
         // Limit players (Player and AI).
-        // !! TODO: This should be based on the number of starting areas defined in the editor.
-        // Since the editor is not yet implemented, we use a fixed limit of 4 players for now.
         if (role == ClientRole.Player || role == ClientRole.AI)
         {
-            const int maxPlayers = 4;
+            int maxPlayers = BoardConfigService.GetMaxPlayers(_boardConfig.CurrentValue);
             int currentPlayerCount = _connections.Values.Count(c =>
                 c.Role == ClientRole.Player || c.Role == ClientRole.AI
             );
@@ -85,7 +84,7 @@ public class WebSocketHandler
             if (currentPlayerCount >= maxPlayers)
             {
                 Console.WriteLine(
-                    $"Connection rejected: Max players ({maxPlayers}) reached (Editor placeholder)."
+                    $"Connection rejected: Max players ({maxPlayers}) reached."
                 );
                 return null;
             }
