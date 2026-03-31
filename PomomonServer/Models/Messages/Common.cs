@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace PomomonServer.Models
 {
     /// <summary>
@@ -52,6 +54,55 @@ namespace PomomonServer.Models
 
         /// <summary> Sent by the server to broadcast that the game has been paused or resumed. </summary>
         PAUSED,
+
+        // ===============
+        // Ingame Messages
+        // ===============
+
+        // 1. Supply Phase
+
+        /// <summary> Sent by the server to update clients on poms and player berry resources. </summary>
+        SUPPLY_UPDATE,
+
+        // 2. Placement Phase
+
+        /// <summary> Sent by the server to inform clients about newly placed Poms and berry expenditures during the placement phase. </summary>
+        PLACE_UPDATE,
+
+        /// <summary> Sent by the client to request the placement of new Poms on the board. </summary>
+        POM_PLACEMENT,
+
+        // 3. Movement Phase
+
+        /// <summary> Sent by the server to broadcast the final positions of Poms after the movement phase and updated resources. </summary>
+        MOVE_UPDATE,
+
+        /// <summary> Sent by the client to request moving specific Poms across the board. </summary>
+        POM_MOVEMENT,
+
+        // 4. Fighting Phase
+
+        /// <summary> Sent by the server to broadcast the results of all combats in the current phase. </summary>
+        FIGHT_UPDATE,
+
+        /// <summary> Sent by the client to declare attacks on specific territories during the combat phase. </summary>
+        POM_FIGHT,
+
+        // 5. End Phasse
+
+        /// <summary> Sent by the server at the end of a round to communicate released Poms, territory changes, and eliminations. </summary>
+        END_MESSAGE,
+
+        // Common
+
+        /// <summary> Sent by the server to synchronize the complete state of the session across all clients. </summary>
+        GAMESTATE,
+
+        /// <summary> Sent by the server to signal the beginning of a new game phase and sync timers. </summary>
+        PHASE_START,
+
+        /// <summary> Sent by the server when a player wins or the match ends due to limits. </summary>
+        VICTORY,
 
         // ==============
         // Error Messages
@@ -116,5 +167,51 @@ namespace PomomonServer.Models
 
         /// <summary> Represents no character selection; results in a random choice upon game start. </summary>
         NONE,
+    }
+
+    /// <summary>
+    /// Represents a specific tile on the board and identifies its current owner.
+    /// </summary>
+    public class Territory
+    {
+        /// <summary>
+        /// Gets or sets the ID of the player who owns this territory.
+        /// Is null if the territory is unclaimed.
+        /// </summary>
+        [JsonPropertyName("ownerId")]
+        public Guid? OwnerId { get; set; }
+
+        /// <summary>
+        /// Gets or sets the X-coordinate of the territory field.
+        /// </summary>
+        [JsonPropertyName("x")]
+        public int X { get; set; }
+
+        /// <summary>
+        /// Gets or sets the Y-coordinate of the territory field.
+        /// </summary>
+        [JsonPropertyName("y")]
+        public int Y { get; set; }
+    }
+
+    /// <summary>
+    /// Defines the distinct phases within a single game round.
+    /// </summary>
+    public enum PhaseType
+    {
+        /// <summary> Players receive berries and feed their Poms. </summary>
+        SUPPLY_PHASE,
+
+        /// <summary> Players purchase and place new Poms on their territory. </summary>
+        PLACEMENT_PHASE,
+
+        /// <summary> Players move their Poms across the board. </summary>
+        MOVEMENT_PHASE,
+
+        /// <summary> Combat is declared and resolved between Poms on the same tiles. </summary>
+        FIGHT_PHASE,
+
+        /// <summary> Cleanup phase where unfed Poms are removed and eliminations are processed. </summary>
+        END_PHASE,
     }
 }
