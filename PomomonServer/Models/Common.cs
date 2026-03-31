@@ -57,11 +57,34 @@ namespace PomomonServer.Models
     /// </summary>
     public enum TerrainType
     {
+        /// <summary>
+        /// Savanna terrain.
+        /// </summary>
         SAVANNA,
+
+        /// <summary>
+        /// Glacier terrain.
+        /// </summary>
         GLACIER,
+
+        /// <summary>
+        /// Forest terrain.
+        /// </summary>
         FOREST,
+
+        /// <summary>
+        /// Canyon terrain.
+        /// </summary>
         CANYON,
+
+        /// <summary>
+        /// Volcanic soil terrain.
+        /// </summary>
         VOLCANICSOIL,
+
+        /// <summary>
+        /// Swamp terrain.
+        /// </summary>
         SWAMP,
     }
 
@@ -70,9 +93,24 @@ namespace PomomonServer.Models
     /// </summary>
     public enum TileType
     {
+        /// <summary>
+        /// A normal tile with no special function.
+        /// </summary>
         NORMAL,
+
+        /// <summary>
+        /// A starting tile where players begin.
+        /// </summary>
         STARTFIELD,
+
+        /// <summary>
+        /// An arena tile for battles.
+        /// </summary>
         ARENA,
+
+        /// <summary>
+        /// A berry farm tile for gathering resources.
+        /// </summary>
         BERRYFARM,
     }
 }
