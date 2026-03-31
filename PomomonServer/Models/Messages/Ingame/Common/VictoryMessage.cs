@@ -35,7 +35,7 @@ namespace PomomonServer.Models
         public required Dictionary<
             string,
             Dictionary<Guid, RoundPlayerSnapshot>
-        > roundStats
+        > RoundStats
         { get; set; }
     }
 
