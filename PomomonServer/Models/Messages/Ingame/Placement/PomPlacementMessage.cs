@@ -24,13 +24,13 @@ namespace PomomonServer.Models
         /// Gets or sets the X-coordinate of the target territory.
         /// </summary>
         [JsonPropertyName("x")]
-        public int X { get; set; }
+        public required int X { get; set; }
 
         /// <summary>
         /// Gets or sets the Y-coordinate of the target territory.
         /// </summary>
         [JsonPropertyName("y")]
-        public int Y { get; set; }
+        public required int Y { get; set; }
 
         /// <summary>
         /// Gets or sets the amount of Poms per type to be placed at this coordinate.

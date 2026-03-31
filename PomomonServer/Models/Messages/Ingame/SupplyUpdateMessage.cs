@@ -36,18 +36,18 @@ namespace PomomonServer.Models
         /// Gets or sets the amount of berries spent by the player during this phase.
         /// </summary>
         [JsonPropertyName("spent")]
-        public int Spent { get; set; }
+        public required int Spent { get; set; }
 
         /// <summary>
         /// Gets or sets the amount of berries gained by the player during this phase.
         /// </summary>
         [JsonPropertyName("gained")]
-        public int Gained { get; set; }
+        public required int Gained { get; set; }
 
         /// <summary>
         /// Gets or sets the total number of berries the player owns after phase calculations.
         /// </summary>
         [JsonPropertyName("total")]
-        public int Total { get; set; }
+        public required int Total { get; set; }
     }
 }

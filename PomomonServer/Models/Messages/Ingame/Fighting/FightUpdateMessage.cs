@@ -37,13 +37,13 @@ namespace PomomonServer.Models
         /// Gets or sets the X-coordinate where the combat takes place.
         /// </summary>
         [JsonPropertyName("x")]
-        public int X { get; set; }
+        public required int X { get; set; }
 
         /// <summary>
         /// Gets or sets the Y-coordinate where the combat takes place.
         /// </summary>
         [JsonPropertyName("y")]
-        public int Y { get; set; }
+        public required int Y { get; set; }
 
         /// <summary>
         /// Gets or sets the IDs of the Poms that survived the combat.

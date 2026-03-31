@@ -19,18 +19,18 @@ namespace PomomonServer.Models
         /// Gets or sets the Unix timestamp (in milliseconds) after which the server will no longer accept client actions.
         /// </summary>
         [JsonPropertyName("actionEnd")]
-        public long ActionEnd { get; set; }
+        public required long ActionEnd { get; set; }
 
         /// <summary>
         /// Gets or sets the Unix timestamp (in milliseconds) indicating when the entire phase concludes.
         /// </summary>
         [JsonPropertyName("phaseEnd")]
-        public long PhaseEnd { get; set; }
+        public required long PhaseEnd { get; set; }
 
         /// <summary>
         /// Gets or sets the current round number (starting from 1).
         /// </summary>
         [JsonPropertyName("round")]
-        public int Round { get; set; }
+        public required int Round { get; set; }
     }
 }

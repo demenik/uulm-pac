@@ -42,6 +42,6 @@ namespace PomomonServer.Models
         /// Gets or sets the current amount of berries owned by the player.
         /// </summary>
         [JsonPropertyName("berries")]
-        public int Berries { get; set; }
+        public required int Berries { get; set; }
     }
 }

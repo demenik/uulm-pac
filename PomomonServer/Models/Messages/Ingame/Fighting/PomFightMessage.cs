@@ -31,12 +31,12 @@ namespace PomomonServer.Models
         /// Gets or sets the X-coordinate of the territory where the fight shall occur.
         /// </summary>
         [JsonPropertyName("x")]
-        public int X { get; set; }
+        public required int X { get; set; }
 
         /// <summary>
         /// Gets or sets the Y-coordinate of the territory where the fight shall occur.
         /// </summary>
         [JsonPropertyName("y")]
-        public int Y { get; set; }
+        public required int Y { get; set; }
     }
 }
