@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
 namespace PomomonServer.Models
 {
     /// <summary>
@@ -64,6 +67,82 @@ namespace PomomonServer.Models
             };
 
             return new BaseMessage<T> { Type = type, Data = payload };
+        }
+
+        private static readonly JsonSerializerOptions DeserializerOptions = new()
+        {
+            PropertyNameCaseInsensitive = true,
+            Converters = { new JsonStringEnumConverter() },
+        };
+
+        /// <summary>
+        /// Parses a raw JSON string into its corresponding MessageType and strongly-typed payload object.
+        /// </summary>
+        /// <param name="json">The incoming JSON string from the WebSocket.</param>
+        /// <returns>A tuple containing the identified MessageType and the deserialized data payload.</returns>
+        /// <exception cref="JsonException">Thrown if the JSON is malformed, missing required fields, or has an unknown type.</exception>
+        public static (MessageType Type, object Payload) ParseMessage(this string json)
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+
+            if (
+                !root.TryGetProperty("messageType", out var typeElement)
+                || typeElement.ValueKind != JsonValueKind.String
+            )
+            {
+                throw new JsonException("Missing or invalid 'messageType' field.");
+            }
+
+            var typeString = typeElement.GetString();
+            if (!Enum.TryParse<MessageType>(typeString, true, out var messageType))
+            {
+                throw new JsonException($"Unknown messageType: {typeString}");
+            }
+
+            if (!root.TryGetProperty("data", out var dataElement))
+            {
+                throw new JsonException("Missing 'data' field.");
+            }
+
+            object? payload = messageType switch
+            {
+                MessageType.CONNECT => dataElement.Deserialize<ConnectData>(DeserializerOptions),
+                MessageType.HELLO_SERVER => dataElement.Deserialize<HelloServerData>(
+                    DeserializerOptions
+                ),
+                MessageType.RECONNECT => dataElement.Deserialize<ReconnectData>(
+                    DeserializerOptions
+                ),
+                MessageType.CHARACTER_CHOSEN => dataElement.Deserialize<CharacterChosenData>(
+                    DeserializerOptions
+                ),
+                MessageType.LEAVE_SESSION => dataElement.Deserialize<LeaveSessionData>(
+                    DeserializerOptions
+                ),
+                MessageType.READY => dataElement.Deserialize<ReadyData>(DeserializerOptions),
+                MessageType.PAUSE_REQUEST => dataElement.Deserialize<PauseRequestData>(
+                    DeserializerOptions
+                ),
+                MessageType.POM_PLACEMENT => dataElement.Deserialize<PomPlacementData>(
+                    DeserializerOptions
+                ),
+                MessageType.POM_MOVEMENT => dataElement.Deserialize<PomMovementData>(
+                    DeserializerOptions
+                ),
+                MessageType.POM_FIGHT => dataElement.Deserialize<PomFightData>(DeserializerOptions),
+
+                _ => throw new JsonException(
+                    $"Clients are not allowed to send messageType: {messageType}"
+                ),
+            };
+
+            if (payload == null)
+            {
+                throw new JsonException($"Payload for {messageType} could not be deserialized.");
+            }
+
+            return (messageType, payload);
         }
     }
 }
