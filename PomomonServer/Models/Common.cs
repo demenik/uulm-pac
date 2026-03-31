@@ -55,28 +55,62 @@ namespace PomomonServer.Models
     /// <summary>
     /// Defines the possible terrain categories for tiles.
     /// </summary>
-#pragma warning disable CS1591
     public enum TerrainType
     {
+        /// <summary>
+        /// Savanna terrain.
+        /// </summary>
         SAVANNA,
+
+        /// <summary>
+        /// Glacier terrain.
+        /// </summary>
         GLACIER,
+
+        /// <summary>
+        /// Forest terrain.
+        /// </summary>
         FOREST,
+
+        /// <summary>
+        /// Canyon terrain.
+        /// </summary>
         CANYON,
+
+        /// <summary>
+        /// Volcanic soil terrain.
+        /// </summary>
         VOLCANICSOIL,
+
+        /// <summary>
+        /// Swamp terrain.
+        /// </summary>
         SWAMP,
     }
-#pragma warning restore CS1591
 
     /// <summary>
     /// Defines the functional roles a tile can take in the game.
     /// </summary>
-#pragma warning disable CS1591
     public enum TileType
     {
+        /// <summary>
+        /// A normal tile with no special function.
+        /// </summary>
         NORMAL,
+
+        /// <summary>
+        /// A starting tile where players begin.
+        /// </summary>
         STARTFIELD,
+
+        /// <summary>
+        /// An arena tile for battles.
+        /// </summary>
         ARENA,
+
+        /// <summary>
+        /// A berry farm tile for gathering resources.
+        /// </summary>
         BERRYFARM,
     }
-#pragma warning restore CS1591
 }

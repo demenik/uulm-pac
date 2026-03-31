@@ -1,53 +1,143 @@
 using System.Collections.Concurrent;
-using System.Linq;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Options;
+using PomomonServer.Models;
 
 namespace PomomonServer.Services
 {
     /// <summary>
-    /// Manages active WebSocket connections, handles message reception/transmission,
-    /// and ensures proper resource cleanup and protocol adherence.
+    /// Specifies the role of a connected client.
+    /// </summary>
+    public enum ClientRole
+    {
+        /// <summary>
+        /// A player who can participate in the game.
+        /// </summary>
+        Player,
+
+        /// <summary>
+        /// A spectator who can only watch the game.
+        /// </summary>
+        Spectator,
+
+        /// <summary>
+        /// An AI-controlled player.
+        /// </summary>
+        AI,
+    }
+
+    /// <summary>
+    /// Represents an active client connection.
+    /// </summary>
+    public class ClientConnection
+    {
+        /// <summary>
+        /// Gets the unique identifier of the connection.
+        /// </summary>
+        public required string Id { get; init; }
+
+        /// <summary>
+        /// Gets the underlying WebSocket instance.
+        /// </summary>
+        public required WebSocket Socket { get; init; }
+
+        /// <summary>
+        /// Gets the role assigned to this client.
+        /// </summary>
+        public required ClientRole Role { get; init; }
+    }
+
+    /// <summary>
+    /// Manages WebSocket connections, including registration, message broadcasting, and lifecycle handling.
     /// </summary>
     public class WebSocketHandler
     {
-        /// <summary>
-        /// Thread-safe dictionary to store active WebSocket connections indexed by a unique ID.
-        /// </summary>
-        private ConcurrentDictionary<string, WebSocket> _connections =
-            new ConcurrentDictionary<string, WebSocket>();
+        private readonly IOptionsMonitor<BoardConfig> _boardConfig;
+
+        // Thread-safe dictionary for managing all active WebSocket connections
+        private ConcurrentDictionary<string, ClientConnection> _connections =
+            new ConcurrentDictionary<string, ClientConnection>();
 
         /// <summary>
-        /// Registers a new WebSocket connection, generates a unique identifier, and adds it to the connection pool.
+        /// Initializes a new instance of the <see cref="WebSocketHandler"/> class.
         /// </summary>
-        /// <param name="webSocket">The established WebSocket connection to register.</param>
-        /// <returns>A unique connection ID (GUID) as a string.</returns>
-        public string AddConnection(WebSocket webSocket)
+        /// <param name="boardConfig">The board configuration monitor.</param>
+        public WebSocketHandler(IOptionsMonitor<BoardConfig> boardConfig)
         {
+            _boardConfig = boardConfig;
+        }
+
+        /// <summary>
+        /// Registers a new connection, generates a unique ID, and stores it.
+        /// </summary>
+        /// <param name="webSocket">The WebSocket connection to add.</param>
+        /// <param name="role">The role of the connecting client.</param>
+        /// <returns>A unique connection ID if the connection was accepted; otherwise, <c>null</c>.</returns>
+        public async Task<string?> AddConnectionAsync(WebSocket webSocket, ClientRole role)
+        {
+            // Limit players (Player and AI).
+            if (role == ClientRole.Player || role == ClientRole.AI)
+            {
+                int maxPlayers = BoardConfigService.GetMaxPlayers(_boardConfig.CurrentValue);
+                int currentPlayerCount = _connections.Values.Count(c =>
+                    c.Role == ClientRole.Player || c.Role == ClientRole.AI
+                );
+
+                if (currentPlayerCount >= maxPlayers)
+                {
+                    Console.WriteLine(
+                        $"Connection rejected: Max players ({maxPlayers}) reached."
+                    );
+                    return null;
+                }
+            }
+
             string connectionId = Guid.NewGuid().ToString();
-            _connections.TryAdd(connectionId, webSocket);
-            Console.WriteLine($"WebSocket connection established: {connectionId}");
+            var connection = new ClientConnection
+            {
+                Id = connectionId,
+                Socket = webSocket,
+                Role = role,
+            };
+
+            _connections.TryAdd(connectionId, connection);
+            Console.WriteLine($"WebSocket connection established: {connectionId} as {role}");
+
+            // Notify all clients about the new member in JSON format
+            await SendMessageToAllAsync(
+                JsonSerializer.Serialize(
+                    new
+                    {
+                        @event = "client_joined",
+                        role = role.ToString(),
+                        connectionId = connectionId,
+                    }
+                )
+            );
+
             return connectionId;
         }
 
         /// <summary>
-        /// Gracefully closes a specific WebSocket connection and removes it from the internal pool.
+        /// Removes a connection by its ID and properly closes the socket.
         /// </summary>
         /// <param name="connectionId">The unique ID of the connection to remove.</param>
-        /// <returns>A task representing the asynchronous operation.</returns>
+        /// <returns>A task that represents the asynchronous removal operation.</returns>
         public async Task RemoveConnectionAsync(string connectionId)
         {
-            _connections.TryRemove(connectionId, out var webSocket);
-            if (webSocket != null)
+            _connections.TryRemove(connectionId, out var connection);
+            if (connection != null)
             {
-                try
+                var webSocket = connection.Socket;
+                // Close the socket only if it has not been fully closed yet
+                if (
+                    webSocket.State == WebSocketState.Open
+                    || webSocket.State == WebSocketState.CloseReceived
+                )
                 {
-                    // Close the socket only if it has not been fully closed yet
-                    if (
-                        webSocket.State == WebSocketState.Open
-                        || webSocket.State == WebSocketState.CloseReceived
-                    )
+                    try
                     {
                         await webSocket.CloseAsync(
                             WebSocketCloseStatus.NormalClosure,
@@ -55,91 +145,85 @@ namespace PomomonServer.Services
                             CancellationToken.None
                         );
                     }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Warning: Failed to close WebSocket: {ex.Message}");
+                    }
                 }
-                catch (WebSocketException)
-                {
-                    // Ignore exceptions during closure to ensure we proceed to dispose
-                }
-                finally
-                {
-                    webSocket.Dispose();
-                    Console.WriteLine($"WebSocket connection closed: {connectionId}");
-                }
+                webSocket.Dispose();
+                Console.WriteLine($"WebSocket connection closed: {connectionId}");
+
+                // Notify all clients about the departure in JSON format
+                await SendMessageToAllAsync(
+                    JsonSerializer.Serialize(
+                        new
+                        {
+                            @event = "client_left",
+                            role = connection.Role.ToString(),
+                            connectionId = connectionId,
+                        }
+                    )
+                );
             }
         }
 
         /// <summary>
-        /// Internal helper to convert a string message to bytes and send it over the wire.
+        /// Sends a text message (UTF-8) to a specific client.
         /// </summary>
-        /// <param name="webSocket">The target WebSocket instance.</param>
-        /// <param name="message">The text message to send.</param>
-        /// <returns>A task representing the asynchronous send operation.</returns>
-        private async Task SendMessageInternalAsync(WebSocket webSocket, string message)
-        {
-            var buffer = Encoding.UTF8.GetBytes(message);
-            await webSocket.SendAsync(
-                new ArraySegment<byte>(buffer, 0, buffer.Length),
-                WebSocketMessageType.Text,
-                true,
-                CancellationToken.None
-            );
-        }
-
-        /// <summary>
-        /// Sends a UTF-8 encoded text message to a specific client identified by its connection ID.
-        /// </summary>
-        /// <param name="connectionId">The unique ID of the recipient.</param>
-        /// <param name="message">The text message to transmit.</param>
-        /// <returns>A task representing the asynchronous operation.</returns>
+        /// <param name="connectionId">The unique ID of the recipient connection.</param>
+        /// <param name="message">The string message to send.</param>
+        /// <returns>A task that represents the asynchronous send operation.</returns>
         public async Task SendMessageAsync(string connectionId, string message)
         {
             if (
-                _connections.TryGetValue(connectionId, out var webSocket)
-                && webSocket.State == WebSocketState.Open
+                _connections.TryGetValue(connectionId, out var connection)
+                && connection.Socket.State == WebSocketState.Open
             )
             {
-                await SendMessageInternalAsync(webSocket, message);
+                var buffer = Encoding.UTF8.GetBytes(message);
+                await connection.Socket.SendAsync(
+                    new ArraySegment<byte>(buffer, 0, buffer.Length),
+                    WebSocketMessageType.Text,
+                    true,
+                    CancellationToken.None
+                );
             }
         }
 
         /// <summary>
-        /// Broadcasts a UTF-8 encoded text message to all currently connected and open clients.
+        /// Sends a text message (UTF-8) to all currently connected clients.
         /// </summary>
-        /// <param name="message">The text message to broadcast.</param>
-        /// <returns>A task representing the parallel transmission of the message to all clients.</returns>
+        /// <param name="message">The string message to send.</param>
+        /// <returns>A task that represents the asynchronous broadcast operation.</returns>
         public async Task SendMessageToAllAsync(string message)
         {
-            var tasks = _connections
-                .Where(pair => pair.Value.State == WebSocketState.Open)
-                .Select(pair => SendMessageInternalAsync(pair.Value, message));
-
-            await Task.WhenAll(tasks);
+            foreach (var pair in _connections)
+            {
+                if (pair.Value.Socket.State == WebSocketState.Open)
+                {
+                    await SendMessageAsync(pair.Key, message);
+                }
+            }
         }
 
         /// <summary>
-        /// The main execution loop for an active WebSocket connection.
-        /// Handles message reassembly from fragments, JSON validation, and connection monitoring.
+        /// Main loop for receiving messages for a specific connection.
         /// </summary>
-        /// <param name="connectionId">The unique ID of the connection being handled.</param>
-        /// <param name="webSocket">The WebSocket instance for the connection.</param>
-        /// <returns>A task that completes when the connection is closed or an error occurs.</returns>
-        /// <exception cref="InvalidOperationException">Thrown if an incoming message exceeds the internal safety limit.</exception>
+        /// <param name="connectionId">The unique ID of the connection to handle.</param>
+        /// <param name="webSocket">The WebSocket instance to listen on.</param>
+        /// <returns>A task that represents the asynchronous handling loop.</returns>
         public async Task HandleWebSocketAsync(string connectionId, WebSocket webSocket)
         {
-            // 4 KB buffer for reading message segments
             var buffer = new byte[1024 * 4];
-            using var ms = new MemoryStream();
 
             try
             {
-                // Continuous loop as long as the client is connected
+                // Loop runs as long as the connection is open
                 while (webSocket.State == WebSocketState.Open)
                 {
-                    // MemoryStream to accumulate fragments of a single message
-                    ms.SetLength(0);
+                    using var ms = new MemoryStream();
                     WebSocketReceiveResult receiveResult;
 
-                    // Inner loop: Read segments until EndOfMessage is true
                     do
                     {
                         receiveResult = await webSocket.ReceiveAsync(
@@ -147,67 +231,65 @@ namespace PomomonServer.Services
                             CancellationToken.None
                         );
 
-                        // Handle closure request from client
                         if (receiveResult.MessageType == WebSocketMessageType.Close)
                         {
-                            await RemoveConnectionAsync(connectionId);
+                            await webSocket.CloseAsync(
+                                WebSocketCloseStatus.NormalClosure,
+                                "Closed by the client",
+                                CancellationToken.None
+                            );
                             return;
                         }
 
-                        // Write the current segment into the memory buffer
                         ms.Write(buffer, 0, receiveResult.Count);
-
-                        // Safety check: Prevent memory exhaustion if a message is too large
-                        if (ms.Length > 1024 * 1024 * 5) // Example: 5 MB limit
-                        {
-                            throw new InvalidOperationException(
-                                "Message size exceeded the allowed limit."
-                            );
-                        }
                     } while (!receiveResult.EndOfMessage);
 
-                    // Process the complete message once all fragments are received
+                    ms.Seek(0, SeekOrigin.Begin);
+
                     if (receiveResult.MessageType == WebSocketMessageType.Text)
                     {
-                        ms.Seek(0, SeekOrigin.Begin);
                         using var reader = new StreamReader(ms, Encoding.UTF8);
-                        string message = await reader.ReadToEndAsync();
-
-                        Console.WriteLine($"Received full message from {connectionId}: {message}");
+                        var message = await reader.ReadToEndAsync();
+                        Console.WriteLine($"Received from {connectionId}: {message}");
 
                         try
                         {
                             using JsonDocument doc = JsonDocument.Parse(message);
-                            await SendMessageAsync(connectionId, $"Received JSON: {message}");
+                            // Process the JSON message
+                            await SendMessageAsync(
+                                connectionId,
+                                JsonSerializer.Serialize(new { @event = "echo", received = message })
+                            );
                         }
                         catch (JsonException)
                         {
                             await SendMessageAsync(
                                 connectionId,
-                                $"Error: Received non-JSON message: {message}"
+                                JsonSerializer.Serialize(
+                                    new
+                                    {
+                                        @event = "error",
+                                        message = "Received non-JSON message",
+                                        received = message,
+                                    }
+                                )
                             );
-
-                            Console.WriteLine(
-                                $"Protocol violation by {connectionId}: Non-JSON message."
-                            );
-
-                            await webSocket.CloseAsync(
-                                WebSocketCloseStatus.PolicyViolation,
-                                "Invalid JSON",
-                                CancellationToken.None
-                            );
-                            break;
                         }
                     }
                 }
             }
             catch (WebSocketException ex)
+                when (ex.WebSocketErrorCode == WebSocketError.ConnectionClosedPrematurely
+                    || ex.WebSocketErrorCode == WebSocketError.InvalidState
+                )
             {
-                Console.WriteLine($"Network error with {connectionId}: {ex.Message}");
+                Console.WriteLine(
+                    $"Connection {connectionId} closed prematurely or in an invalid state: {ex.Message}"
+                );
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"General error handling {connectionId}: {ex.Message}");
+                Console.WriteLine($"Error handling WebSocket connection {connectionId}: {ex.Message}");
             }
             finally
             {

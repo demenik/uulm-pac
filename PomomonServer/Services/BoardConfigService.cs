@@ -21,6 +21,16 @@ namespace PomomonServer.Services
             new();
 
         /// <summary>
+        /// Counts the number of STARTFIELD tiles in a board configuration.
+        /// </summary>
+        /// <param name="config">The board configuration to analyze.</param>
+        /// <returns>The number of start fields found.</returns>
+        public static int GetMaxPlayers(BoardConfig? config)
+        {
+            return config?.Tiles?.Count(t => t.Type == TileType.STARTFIELD) ?? 0;
+        }
+
+        /// <summary>
         /// Loads the board configuration from a JSON file.
         /// </summary>
         /// <param name="configPath">Path to the board configuration file.</param>
