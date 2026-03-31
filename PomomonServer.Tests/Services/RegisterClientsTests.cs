@@ -28,7 +28,8 @@ public class RegisterClientsTests : IClassFixture<WebApplicationFactory<Program>
             Tiles = new List<Tile>
             {
                 new Tile { X = 0, Y = 0, Terrain = TerrainType.SAVANNA, Type = TileType.STARTFIELD }
-            }
+            },
+            WaterRoutes = new List<List<Coordinate>>()
         };
 
         var factory = _factory.WithWebHostBuilder(builder =>
@@ -73,8 +74,10 @@ public class RegisterClientsTests : IClassFixture<WebApplicationFactory<Program>
                 new Tile { X = 1, Y = 0, Terrain = TerrainType.SAVANNA, Type = TileType.STARTFIELD },
                 new Tile { X = 2, Y = 0, Terrain = TerrainType.SAVANNA, Type = TileType.STARTFIELD },
                 new Tile { X = 3, Y = 0, Terrain = TerrainType.SAVANNA, Type = TileType.STARTFIELD }
-            }
+            },
+            WaterRoutes = new List<List<Coordinate>>()
         };
+
         mockOptions.Setup(o => o.CurrentValue).Returns(boardConfig);
 
         var handler = new WebSocketHandler(mockOptions.Object);

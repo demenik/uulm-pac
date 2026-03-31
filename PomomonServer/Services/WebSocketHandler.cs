@@ -214,25 +214,41 @@ public class WebSocketHandler
     public async Task HandleWebSocketAsync(string connectionId, WebSocket webSocket)
     {
         var buffer = new byte[1024 * 4];
-        WebSocketReceiveResult? receiveResult = null;
 
         try
         {
-            // Loop runs as long as the connection is open and no close has been requested
-            do
+            // Loop runs as long as the connection is open
+            while (webSocket.State == WebSocketState.Open)
             {
-                receiveResult = await webSocket.ReceiveAsync(
-                    new ArraySegment<byte>(buffer),
-                    CancellationToken.None
-                );
+                using var ms = new MemoryStream();
+                WebSocketReceiveResult receiveResult;
 
-                // Process text messages only if no close signal has been received
-                if (
-                    receiveResult.MessageType == WebSocketMessageType.Text
-                    && !receiveResult.CloseStatus.HasValue
-                )
+                do
                 {
-                    var message = Encoding.UTF8.GetString(buffer, 0, receiveResult.Count);
+                    receiveResult = await webSocket.ReceiveAsync(
+                        new ArraySegment<byte>(buffer),
+                        CancellationToken.None
+                    );
+
+                    if (receiveResult.MessageType == WebSocketMessageType.Close)
+                    {
+                        await webSocket.CloseAsync(
+                            WebSocketCloseStatus.NormalClosure,
+                            "Closed by the client",
+                            CancellationToken.None
+                        );
+                        return;
+                    }
+
+                    ms.Write(buffer, 0, receiveResult.Count);
+                } while (!receiveResult.EndOfMessage);
+
+                ms.Seek(0, SeekOrigin.Begin);
+
+                if (receiveResult.MessageType == WebSocketMessageType.Text)
+                {
+                    using var reader = new StreamReader(ms, Encoding.UTF8);
+                    var message = await reader.ReadToEndAsync();
                     Console.WriteLine($"Received from {connectionId}: {message}");
 
                     try
@@ -259,7 +275,7 @@ public class WebSocketHandler
                         );
                     }
                 }
-            } while (!receiveResult.CloseStatus.HasValue && webSocket.State == WebSocketState.Open);
+            }
         }
         catch (WebSocketException ex)
             when (ex.WebSocketErrorCode == WebSocketError.ConnectionClosedPrematurely
