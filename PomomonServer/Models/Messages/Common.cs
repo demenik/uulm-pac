@@ -52,6 +52,16 @@ namespace PomomonServer.Models
 
         /// <summary> Sent by the server to broadcast that the game has been paused or resumed. </summary>
         PAUSED,
+
+        // ==============
+        // Error Messages
+        // ==============
+
+        /// <summary> Sent by the server when a client message is semantically invalid or violates rules. </summary>
+        ERROR,
+
+        /// <summary> Sent by the server when a client message is syntactically malformed or non-standard. </summary>
+        INVALID_MESSAGE,
     }
 
     /// <summary>
