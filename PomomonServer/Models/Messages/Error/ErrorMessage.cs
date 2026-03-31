@@ -21,25 +21,4 @@ namespace PomomonServer.Models
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public required ErrorCode Code { get; set; }
     }
-
-    /// <summary>
-    /// Defines machine-readable error codes for specific failure scenarios.
-    /// </summary>
-    public enum ErrorCode
-    {
-        /// <summary> The requested move involves non-adjacent tiles. </summary>
-        INVALID_MOVE_NON_ADJACENT,
-
-        /// <summary> The chosen username is already taken. </summary>
-        NAME_ALREADY_TAKEN,
-
-        /// <summary> The target session does not exist. </summary>
-        SESSION_NOT_FOUND,
-
-        /// <summary> The session is already full. </summary>
-        SESSION_FULL,
-
-        /// <summary> The character is already selected by another player. </summary>
-        CHARACTER_ALREADY_TAKEN,
-    }
 }
