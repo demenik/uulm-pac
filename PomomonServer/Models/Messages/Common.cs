@@ -23,6 +23,25 @@ namespace PomomonServer.Models
 
         /// <summary> Sent by the client to rejoin an ongoing session after a disconnect. </summary>
         RECONNECT,
+
+        // ==============
+        // Lobby Messages
+        // ==============
+
+        /// <summary> Sent by the client to select or change their character in the lobby. </summary>
+        CHARACTER_CHOSEN,
+
+        /// <summary> Sent by the server to all clients once the game officially begins. </summary>
+        GAME_START,
+
+        /// <summary> Sent by the client to gracefully leave the current session. </summary>
+        LEAVE_SESSION,
+
+        /// <summary> Sent by the server to broadcast current player and session information. </summary>
+        PLAYER_INFO,
+
+        /// <summary> Sent by the client to signal or withdraw readiness to start the game. </summary>
+        READY,
     }
 
     /// <summary>
@@ -38,5 +57,44 @@ namespace PomomonServer.Models
 
         /// <summary> A passive observer who does not participate in the gameplay. </summary>
         SPECTATOR,
+    }
+
+    /// <summary>
+    /// Defines the available characters (trainers) a player can choose in the lobby.
+    /// </summary>
+    public enum CharacterType
+    {
+        /// <summary> Character: Lukas </summary>
+        LUKAS,
+
+        /// <summary> Character: Raphael </summary>
+        RAPHAEL,
+
+        /// <summary> Character: Jana </summary>
+        JANA,
+
+        /// <summary> Character: Lara </summary>
+        LARA,
+
+        /// <summary> Character: Moritz </summary>
+        MORITZ,
+
+        /// <summary> Character: Simon </summary>
+        SIMON,
+
+        /// <summary> Character: Ines </summary>
+        INES,
+
+        /// <summary> Character: Sabrina </summary>
+        SABRINA,
+
+        /// <summary> Character: Mika </summary>
+        MIKA,
+
+        /// <summary> Character: Valentin </summary>
+        VALENTIN,
+
+        /// <summary> Represents no character selection; results in a random choice upon game start. </summary>
+        NONE,
     }
 }
