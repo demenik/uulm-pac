@@ -48,16 +48,7 @@ public class RegisterClientsTests : IClassFixture<WebApplicationFactory<Program>
 
         using var webSocket = await client.ConnectAsync(uri, CancellationToken.None);
 
-        var buffer = new byte[1024 * 4];
-        var result = await webSocket.ReceiveAsync(
-            new ArraySegment<byte>(buffer),
-            CancellationToken.None
-        );
-        var message = Encoding.UTF8.GetString(buffer, 0, result.Count);
-
-        using var doc = JsonDocument.Parse(message);
-        Assert.Equal("client_joined", doc.RootElement.GetProperty("event").GetString());
-        Assert.Equal("PLAYER", doc.RootElement.GetProperty("role").GetString());
+        Assert.Equal(WebSocketState.Open, webSocket.State);
     }
 
     [Fact]

@@ -35,28 +35,43 @@ namespace PomomonServer.Tests.Services
             return mockOptions;
         }
 
-        private bool ContainsJsonEvent(IReadOnlyList<string> messages, string eventName, string? subString = null)
+        private bool ContainsJsonEvent(
+            IReadOnlyList<string> messages,
+            string expectedType,
+            string? subString = null
+        )
         {
             foreach (var m in messages)
             {
                 try
                 {
                     using var doc = JsonDocument.Parse(m);
-                    if (doc.RootElement.TryGetProperty("event", out var e) && e.GetString() == eventName)
+                    if (
+                        doc.RootElement.TryGetProperty("messageType", out var e)
+                        && e.GetString() == expectedType
+                    )
                     {
-                        if (subString == null) return true;
-                        if (m.Contains(subString)) return true;
+                        if (subString == null)
+                            return true;
+                        if (m.Contains(subString))
+                            return true;
                         // Handle escaped characters if needed, but Contains should often work if we look for parts
-                        if (doc.RootElement.TryGetProperty("received", out var r) && r.GetString()?.Contains(subString) == true) return true;
+                        if (
+                            doc.RootElement.TryGetProperty("received", out var r)
+                            && r.GetString()?.Contains(subString) == true
+                        )
+                            return true;
                     }
                 }
-                catch { /* Ignore non-JSON messages */ }
+                catch
+                { /* Ignore non-JSON messages */
+                }
             }
             return false;
         }
 
         [Fact]
-        public async Task HandleWebSocketAsync_ValidJson_ReturnsSuccessMessage()
+        public async Task HandleWebSocketAsync_ValidJson_ParsesCorrectly()
         {
             // Arrange
             var mockOptions = CreateMockOptions();
@@ -65,15 +80,15 @@ namespace PomomonServer.Tests.Services
             string? connectionId = await handler.AddConnectionAsync(socket, PlayerRole.PLAYER);
             Assert.NotNull(connectionId);
 
-            var jsonMessage = "{\"player\": \"Ash\", \"action\": \"join\"}";
-            socket.AddReceiveMessage(jsonMessage);
+            var jsonMessage = new PauseRequestData { Pause = true }.ToMessage();
+            socket.AddReceiveMessage(JsonSerializer.Serialize(jsonMessage));
             socket.AddCloseMessage(); // To exit the loop
 
             // Act
             await handler.HandleWebSocketAsync(connectionId!, socket);
 
             // Assert
-            Assert.True(ContainsJsonEvent(socket.SentMessages, "echo", "Ash"));
+            Assert.False(ContainsJsonEvent(socket.SentMessages, "INVALID_MESSAGE"));
         }
 
         [Fact]
@@ -94,7 +109,9 @@ namespace PomomonServer.Tests.Services
             await handler.HandleWebSocketAsync(connectionId!, socket);
 
             // Assert
-            Assert.True(ContainsJsonEvent(socket.SentMessages, "error", "Received non-JSON message"));
+            Assert.True(
+                ContainsJsonEvent(socket.SentMessages, "INVALID_MESSAGE", "This is not JSON")
+            );
         }
 
         [Fact]
@@ -112,10 +129,17 @@ namespace PomomonServer.Tests.Services
 
             // Act
             await handler.HandleWebSocketAsync(connectionId!, socket);
-            await handler.SendMessageToAllAsync("Test Broadcast");
+            await handler.SendMessageToAllAsync(
+                new GameStateData
+                {
+                    Players = new(),
+                    Poms = new(),
+                    Territory = new(),
+                }
+            );
 
             // Assert
-            Assert.DoesNotContain(socket.SentMessages, m => m == "Test Broadcast");
+            Assert.Empty(socket.SentMessages);
             Assert.Equal(WebSocketState.Closed, socket.State);
         }
 
@@ -130,9 +154,9 @@ namespace PomomonServer.Tests.Services
             Assert.NotNull(connectionId);
 
             // A message in three parts (fragments)
-            var part1 = "{\"player\": \"A";
-            var part2 = "sh\", \"action\": \"";
-            var part3 = "join\"}";
+            var part1 = "{\"messageType\": \"PAUSE_";
+            var part2 = "REQUEST\", \"data\":";
+            var part3 = "{\"pause\": true}}";
             var fullMessage = part1 + part2 + part3;
 
             socket.AddReceiveFragment(part1, false);
@@ -144,7 +168,7 @@ namespace PomomonServer.Tests.Services
             await handler.HandleWebSocketAsync(connectionId!, socket);
 
             // Assert
-            Assert.True(ContainsJsonEvent(socket.SentMessages, "echo", "Ash"));
+            Assert.False(ContainsJsonEvent(socket.SentMessages, "INVALID_MESSAGE"));
         }
 
         [Fact]
@@ -266,13 +290,18 @@ namespace PomomonServer.Tests.Services
                     // Ensure the buffer is large enough for the test data
                     if (buffer.Count < data.Buffer.Length)
                     {
-
                         // The real HandleWebSocketAsync uses 4KB buffer.
                         // If the test sends 5MB, it should probably be handled in fragments in the test too.
                     }
                     int count = Math.Min(buffer.Count, data.Buffer.Length);
                     Array.Copy(data.Buffer, 0, buffer.Array!, buffer.Offset, count);
-                    return Task.FromResult(new WebSocketReceiveResult(count, data.Result.MessageType, data.Result.EndOfMessage));
+                    return Task.FromResult(
+                        new WebSocketReceiveResult(
+                            count,
+                            data.Result.MessageType,
+                            data.Result.EndOfMessage
+                        )
+                    );
                 }
 
                 var result = (WebSocketReceiveResult)next;
