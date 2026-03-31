@@ -42,6 +42,16 @@ namespace PomomonServer.Models
 
         /// <summary> Sent by the client to signal or withdraw readiness to start the game. </summary>
         READY,
+
+        // ==============
+        // Pause Messages
+        // ==============
+
+        /// <summary> Sent by a client to request pausing or resuming the game. </summary>
+        PAUSE_REQUEST,
+
+        /// <summary> Sent by the server to broadcast that the game has been paused or resumed. </summary>
+        PAUSED,
     }
 
     /// <summary>
