@@ -62,7 +62,7 @@ namespace PomomonServer.Tests.Services
             var mockOptions = CreateMockOptions();
             var handler = new WebSocketHandler(mockOptions.Object);
             var socket = new FakeWebSocket();
-            string? connectionId = await handler.AddConnectionAsync(socket, ClientRole.Player);
+            string? connectionId = await handler.AddConnectionAsync(socket, PlayerRole.PLAYER);
             Assert.NotNull(connectionId);
 
             var jsonMessage = "{\"player\": \"Ash\", \"action\": \"join\"}";
@@ -83,7 +83,7 @@ namespace PomomonServer.Tests.Services
             var mockOptions = CreateMockOptions();
             var handler = new WebSocketHandler(mockOptions.Object);
             var socket = new FakeWebSocket();
-            string? connectionId = await handler.AddConnectionAsync(socket, ClientRole.Player);
+            string? connectionId = await handler.AddConnectionAsync(socket, PlayerRole.PLAYER);
             Assert.NotNull(connectionId);
 
             var invalidMessage = "This is not JSON";
@@ -104,7 +104,7 @@ namespace PomomonServer.Tests.Services
             var mockOptions = CreateMockOptions();
             var handler = new WebSocketHandler(mockOptions.Object);
             var socket = new FakeWebSocket();
-            string? connectionId = await handler.AddConnectionAsync(socket, ClientRole.Player);
+            string? connectionId = await handler.AddConnectionAsync(socket, PlayerRole.PLAYER);
             Assert.NotNull(connectionId);
 
             // Simulate an error during reception
@@ -126,7 +126,7 @@ namespace PomomonServer.Tests.Services
             var mockOptions = CreateMockOptions();
             var handler = new WebSocketHandler(mockOptions.Object);
             var socket = new FakeWebSocket();
-            string? connectionId = await handler.AddConnectionAsync(socket, ClientRole.Player);
+            string? connectionId = await handler.AddConnectionAsync(socket, PlayerRole.PLAYER);
             Assert.NotNull(connectionId);
 
             // A message in three parts (fragments)
@@ -154,7 +154,7 @@ namespace PomomonServer.Tests.Services
             var mockOptions = CreateMockOptions();
             var handler = new WebSocketHandler(mockOptions.Object);
             var socket = new FakeWebSocket();
-            string? connectionId = await handler.AddConnectionAsync(socket, ClientRole.Player);
+            string? connectionId = await handler.AddConnectionAsync(socket, PlayerRole.PLAYER);
             Assert.NotNull(connectionId);
 
             var buffer = new string('A', (1024 * 1024 * 5) + 1);

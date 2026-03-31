@@ -57,11 +57,11 @@ public class RegisterClientsTests : IClassFixture<WebApplicationFactory<Program>
 
         using var doc = JsonDocument.Parse(message);
         Assert.Equal("client_joined", doc.RootElement.GetProperty("event").GetString());
-        Assert.Equal("Player", doc.RootElement.GetProperty("role").GetString());
+        Assert.Equal("PLAYER", doc.RootElement.GetProperty("role").GetString());
     }
 
     [Fact]
-    // A test that verifies that exactly the number of start fields players are accepted, 
+    // A test that verifies that exactly the number of start fields players are accepted,
     // the next player is rejected, and spectators can join without restriction.
     public async Task WebSocketHandler_Limits_Players_Directly()
     {
@@ -88,16 +88,16 @@ public class RegisterClientsTests : IClassFixture<WebApplicationFactory<Program>
         // Connect 4 players (based on mocked STARTFIELD tiles)
         for (int i = 0; i < 4; i++)
         {
-            var id = await handler.AddConnectionAsync(mockSocket.Object, ClientRole.Player);
+            var id = await handler.AddConnectionAsync(mockSocket.Object, PlayerRole.PLAYER);
             Assert.NotNull(id);
         }
 
         // Try 5th player
-        var fifthId = await handler.AddConnectionAsync(mockSocket.Object, ClientRole.Player);
+        var fifthId = await handler.AddConnectionAsync(mockSocket.Object, PlayerRole.PLAYER);
         Assert.Null(fifthId);
 
         // Spectator should still be able to join
-        var spectatorId = await handler.AddConnectionAsync(mockSocket.Object, ClientRole.Spectator);
+        var spectatorId = await handler.AddConnectionAsync(mockSocket.Object, PlayerRole.SPECTATOR);
         Assert.NotNull(spectatorId);
     }
 }

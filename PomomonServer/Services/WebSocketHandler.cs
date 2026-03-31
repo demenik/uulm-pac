@@ -8,27 +8,6 @@ using PomomonServer.Models;
 namespace PomomonServer.Services
 {
     /// <summary>
-    /// Specifies the role of a connected client.
-    /// </summary>
-    public enum ClientRole
-    {
-        /// <summary>
-        /// A player who can participate in the game.
-        /// </summary>
-        Player,
-
-        /// <summary>
-        /// A spectator who can only watch the game.
-        /// </summary>
-        Spectator,
-
-        /// <summary>
-        /// An AI-controlled player.
-        /// </summary>
-        AI,
-    }
-
-    /// <summary>
     /// Represents an active client connection.
     /// </summary>
     public class ClientConnection
@@ -46,7 +25,7 @@ namespace PomomonServer.Services
         /// <summary>
         /// Gets the role assigned to this client.
         /// </summary>
-        public required ClientRole Role { get; init; }
+        public required PlayerRole Role { get; init; }
     }
 
     /// <summary>
@@ -75,21 +54,19 @@ namespace PomomonServer.Services
         /// <param name="webSocket">The WebSocket connection to add.</param>
         /// <param name="role">The role of the connecting client.</param>
         /// <returns>A unique connection ID if the connection was accepted; otherwise, <c>null</c>.</returns>
-        public async Task<string?> AddConnectionAsync(WebSocket webSocket, ClientRole role)
+        public async Task<string?> AddConnectionAsync(WebSocket webSocket, PlayerRole role)
         {
             // Limit players (Player and AI).
-            if (role == ClientRole.Player || role == ClientRole.AI)
+            if (role == PlayerRole.PLAYER || role == PlayerRole.AI)
             {
                 int maxPlayers = BoardConfigService.GetMaxPlayers(_boardConfig.CurrentValue);
                 int currentPlayerCount = _connections.Values.Count(c =>
-                    c.Role == ClientRole.Player || c.Role == ClientRole.AI
+                    c.Role == PlayerRole.PLAYER || c.Role == PlayerRole.AI
                 );
 
                 if (currentPlayerCount >= maxPlayers)
                 {
-                    Console.WriteLine(
-                        $"Connection rejected: Max players ({maxPlayers}) reached."
-                    );
+                    Console.WriteLine($"Connection rejected: Max players ({maxPlayers}) reached.");
                     return null;
                 }
             }
@@ -258,7 +235,9 @@ namespace PomomonServer.Services
                             // Process the JSON message
                             await SendMessageAsync(
                                 connectionId,
-                                JsonSerializer.Serialize(new { @event = "echo", received = message })
+                                JsonSerializer.Serialize(
+                                    new { @event = "echo", received = message }
+                                )
                             );
                         }
                         catch (JsonException)
@@ -289,7 +268,9 @@ namespace PomomonServer.Services
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error handling WebSocket connection {connectionId}: {ex.Message}");
+                Console.WriteLine(
+                    $"Error handling WebSocket connection {connectionId}: {ex.Message}"
+                );
             }
             finally
             {
