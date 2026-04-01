@@ -1,0 +1,92 @@
+using PomomonServer.Models;
+using PomomonServer.Network;
+
+namespace PomomonServer.Tests.Network
+{
+    public class SessionTests
+    {
+        [Fact]
+        public void Constructor_InitializesPropertiesCorrectly()
+        {
+            // Arrange
+            var id = Guid.NewGuid();
+            var boardConfig = BoardConfig.Default;
+
+            // Act
+            var session = new Session(id, MatchConfig.Default, boardConfig, 10);
+
+            // Assert
+            Assert.Equal(id, session.Id);
+            Assert.Equal(10, session.MessageLimitPerSecond);
+            Assert.False(session.IsGameRunning);
+            Assert.Equal(0, session.ConnectedPlayersCount);
+        }
+
+        [Fact]
+        public async Task AddPlayerAsync_AddsPlayerSuccessfully()
+        {
+            // Arrange
+            var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+            var client = new ConnectedClient(
+                Guid.NewGuid(),
+                session.Id,
+                "Misty",
+                PlayerRole.PLAYER,
+                new FakeWebSocket()
+            );
+
+            // Act
+            bool result = await session.AddPlayerAsync(client);
+
+            // Assert
+            Assert.True(result);
+            Assert.Contains(client, session.Players);
+        }
+
+        [Fact]
+        public async Task AddPlayerAsync_WhenGameIsRunning_ReturnsFalse()
+        {
+            // Arrange
+            var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+            session.IsGameRunning = true;
+
+            var client = new ConnectedClient(
+                Guid.NewGuid(),
+                session.Id,
+                "Brock",
+                PlayerRole.PLAYER,
+                new FakeWebSocket()
+            );
+
+            // Act
+            bool result = await session.AddPlayerAsync(client);
+
+            // Assert
+            Assert.False(result);
+            Assert.DoesNotContain(client, session.Players);
+        }
+
+        [Fact]
+        public async Task RemovePlayerAsync_RemovesPlayerFromSession()
+        {
+            // Arrange
+            var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+            var clientId = Guid.NewGuid();
+            var client = new ConnectedClient(
+                clientId,
+                session.Id,
+                "Gary",
+                PlayerRole.PLAYER,
+                new FakeWebSocket()
+            );
+
+            await session.AddPlayerAsync(client);
+
+            // Act
+            await session.RemovePlayerAsync(clientId);
+
+            // Assert
+            Assert.DoesNotContain(client, session.Players);
+        }
+    }
+}
