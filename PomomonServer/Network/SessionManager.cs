@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using PomomonServer.Models;
+using PomomonServer.Services;
 
 namespace PomomonServer.Network
 {
@@ -28,6 +29,54 @@ namespace PomomonServer.Network
         /// <summary> Collection of all active sessions currently running on the server. </summary>
         private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
 
+        private readonly MatchConfigService _matchConfigService;
+        private readonly BoardConfigService _boardConfigService;
+
+        /// <summary> Initializes a new instance of the SessionManager and guarantees at least one open lobby. </summary>
+        public SessionManager(
+            MatchConfigService matchConfigService,
+            BoardConfigService boardConfigService
+        )
+        {
+            _matchConfigService = matchConfigService;
+            _boardConfigService = boardConfigService;
+
+            EnsureOpenLobbyExists();
+        }
+
+        /// <summary>
+        /// Checks if there is at least one open session in the lobby phase with available player slots.
+        /// If not, a new session is automatically created using random configurations from the pool.
+        /// </summary>
+        private void EnsureOpenLobbyExists()
+        {
+            bool hasOpenLobby = _sessions.Values.Any(session =>
+                !session.IsGameRunning
+                && session.ConnectedPlayersCount < session.BoardConfig.MaxPlayers
+            );
+
+            if (!hasOpenLobby)
+                CreateSession();
+        }
+
+        /// <summary>
+        /// Creates a new game session with configurations drawn from the configuration pool.
+        /// </summary>
+        /// <returns>The newly created Session object.</returns>
+        private Session CreateSession()
+        {
+            var sessionId = Guid.NewGuid();
+            var matchConfig = _matchConfigService.GetRandomConfig();
+            var boardConfig = _boardConfigService.GetRandomConfig();
+
+            var session = new Session(sessionId, matchConfig!, boardConfig!, 5);
+            _sessions.TryAdd(sessionId, session);
+
+            // TODO: new GameLogic(session);
+
+            return session;
+        }
+
         /// <summary>
         /// Retrieves a list of all currently available sessions and their metadata.
         /// This is used for the initial handshake to inform clients about joinable games.
@@ -39,7 +88,7 @@ namespace PomomonServer.Network
                 .Values.Select(session => new SessionInfo
                 {
                     SessionId = session.Id,
-                    MaxPlayers = session.BoardConfig?.MaxPlayers ?? 1,
+                    MaxPlayers = session.BoardConfig.MaxPlayers,
                     ConnectedPlayers = session.Players.Count,
                     GameRunning = session.IsGameRunning,
                     MessageLimitPerSecond = session.MessageLimitPerSecond,
