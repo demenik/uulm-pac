@@ -119,11 +119,12 @@ namespace PomomonServer.Models
         };
 
         /// <summary>
-        /// Parses a raw JSON string into its corresponding MessageType and strongly-typed payload object.
+        /// Parses a raw JSON string into its corresponding <see cref="MessageType"/> and strongly-typed payload object.
+        /// This method acts as a security filter and will ONLY allow messages that clients are explicitly permitted to send.
         /// </summary>
         /// <param name="json">The incoming JSON string from the WebSocket.</param>
         /// <returns>A tuple containing the identified MessageType and the deserialized data payload.</returns>
-        /// <exception cref="JsonException">Thrown if the JSON is malformed, missing required fields, or has an unknown type.</exception>
+        /// <exception cref="JsonException">Thrown if the JSON is malformed, missing fields, or if the client attempts to send a server-only message.</exception>
         public static (MessageType Type, object Payload) ParseMessage(this string json)
         {
             var (type, payload) = json.UncheckedParseMessage();
