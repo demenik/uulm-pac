@@ -14,7 +14,9 @@ namespace PomomonServer.Tests.Network
         private SessionManager CreateTestSessionManager()
         {
             var matchService = new MatchConfigService();
+            matchService.LoadMatchConfigFromJson(MatchConfig.Default.ToJson());
             var boardService = new BoardConfigService();
+            boardService.LoadBoardConfigFromJson(BoardConfig.Default.ToJson());
             return new SessionManager(matchService, boardService);
         }
 

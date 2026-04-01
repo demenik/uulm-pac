@@ -16,11 +16,7 @@ namespace PomomonServer.Models
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
             DictionaryKeyPolicy = JsonNamingPolicy.CamelCase,
             Converters = { new JsonStringEnumConverter() },
-#if DEBUG
-            WriteIndented = true
-#else
-            WriteIndented = false
-#endif
+            WriteIndented = false,
         };
 
         /// <summary>
@@ -36,8 +32,6 @@ namespace PomomonServer.Models
         /// </summary>
         public static T? FromJson<T>(this string json)
         {
-            if (string.IsNullOrWhiteSpace(json))
-                return default;
             return JsonSerializer.Deserialize<T>(json, DefaultOptions);
         }
     }

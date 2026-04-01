@@ -15,7 +15,16 @@ namespace PomomonServer.Models
         public static BoardConfig Default =>
             new BoardConfig
             {
-                Tiles = new List<Tile>(),
+                Tiles = new List<Tile>
+                {
+                    new Tile
+                    {
+                        X = 0,
+                        Y = 0,
+                        Type = TileType.STARTFIELD,
+                        Terrain = TerrainType.SAVANNA,
+                    },
+                },
                 WaterRoutes = new List<List<Coordinate>>(),
             };
 
