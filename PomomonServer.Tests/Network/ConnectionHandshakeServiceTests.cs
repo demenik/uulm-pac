@@ -4,12 +4,20 @@ using System.Text;
 using System.Text.Json;
 using PomomonServer.Models;
 using PomomonServer.Network;
+using PomomonServer.Services;
 using Xunit;
 
 namespace PomomonServer.Tests.Network
 {
     public class ConnectionHandshakeServiceTests
     {
+        private SessionManager CreateTestSessionManager()
+        {
+            var matchService = new MatchConfigService();
+            var boardService = new BoardConfigService();
+            return new SessionManager(matchService, boardService);
+        }
+
         private void InjectTestSession(SessionManager manager, Guid sessionId)
         {
             var sessionsField = typeof(SessionManager).GetField(
@@ -48,7 +56,7 @@ namespace PomomonServer.Tests.Network
         public async Task Handshake_PathA_Success_ReturnsConnected()
         {
             // Arrange
-            var sessionManager = new SessionManager();
+            var sessionManager = CreateTestSessionManager();
             var sessionId = Guid.NewGuid();
             InjectTestSession(sessionManager, sessionId);
 
@@ -87,7 +95,7 @@ namespace PomomonServer.Tests.Network
         public async Task Handshake_PathA_InvalidSession_ReturnsError()
         {
             // Arrange
-            var sessionManager = new SessionManager();
+            var sessionManager = CreateTestSessionManager();
             var handshakeService = new ConnectionHandshakeService(sessionManager);
             var socket = new FakeWebSocket();
 
@@ -117,7 +125,7 @@ namespace PomomonServer.Tests.Network
         public async Task Handshake_PathB_ValidReconnect_ReturnsConnected()
         {
             // Arrange
-            var sessionManager = new SessionManager();
+            var sessionManager = CreateTestSessionManager();
             var sessionId = Guid.NewGuid();
             var playerId = Guid.NewGuid();
             var token = Guid.NewGuid();
@@ -160,7 +168,7 @@ namespace PomomonServer.Tests.Network
         public async Task Handshake_InvalidFirstMessage_ReturnsError()
         {
             // Arrange
-            var sessionManager = new SessionManager();
+            var sessionManager = CreateTestSessionManager();
             var handshakeService = new ConnectionHandshakeService(sessionManager);
             var socket = new FakeWebSocket();
 
@@ -180,7 +188,7 @@ namespace PomomonServer.Tests.Network
         public async Task Handshake_MalformedJson_ReturnsInvalidEnumError()
         {
             // Arrange
-            var sessionManager = new SessionManager();
+            var sessionManager = CreateTestSessionManager();
             var handshakeService = new ConnectionHandshakeService(sessionManager);
             var socket = new FakeWebSocket();
 
