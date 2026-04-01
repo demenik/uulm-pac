@@ -93,7 +93,7 @@ namespace PomomonServer.Services
         /// <exception cref="InvalidDataException">Thrown if validation fails (duplicates, isolation, etc.).</exception>
         public void LoadBoardConfigFromJson(string configString)
         {
-            var config = JsonSerializer.Deserialize<BoardConfig>(configString);
+            var config = configString.FromJson<BoardConfig>();
             if (config == null || config.Tiles.Count <= 0)
             {
                 throw new InvalidDataException("The board config is empty or invalid");

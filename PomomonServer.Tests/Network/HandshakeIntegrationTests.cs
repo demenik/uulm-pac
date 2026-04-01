@@ -28,7 +28,7 @@ namespace PomomonServer.Tests.Network
 
             // Act: Send HELLO_SERVER
             var helloServerMsg = new HelloServerData().UncheckedToMessage();
-            var json = JsonSerializer.Serialize(helloServerMsg);
+            var json = helloServerMsg.ToJson();
             var buffer = Encoding.UTF8.GetBytes(json);
 
             await webSocket.SendAsync(

@@ -79,7 +79,7 @@ namespace PomomonServer.Network
             if (_socket.State == WebSocketState.Open)
             {
                 var message = payload.ToMessage();
-                var json = JsonSerializer.Serialize(message);
+                var json = message.ToJson();
                 var buffer = Encoding.UTF8.GetBytes(json);
 
                 await _socket.SendAsync(

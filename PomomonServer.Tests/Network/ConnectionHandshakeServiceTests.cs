@@ -64,9 +64,7 @@ namespace PomomonServer.Tests.Network
             var socket = new FakeWebSocket();
 
             // First message: HELLO_SERVER
-            socket.AddReceiveMessage(
-                JsonSerializer.Serialize(new HelloServerData().UncheckedToMessage())
-            );
+            socket.AddReceiveMessage(new HelloServerData().UncheckedToMessage().ToJson());
 
             // Second message: CONNECT
             var connectMsg = new ConnectData
@@ -75,7 +73,7 @@ namespace PomomonServer.Tests.Network
                 Name = "Ash",
                 Role = PlayerRole.PLAYER,
             }.UncheckedToMessage();
-            socket.AddReceiveMessage(JsonSerializer.Serialize(connectMsg));
+            socket.AddReceiveMessage(connectMsg.ToJson());
 
             // Act
             await handshakeService.HandleNewConnectionAsync(socket);
@@ -100,9 +98,7 @@ namespace PomomonServer.Tests.Network
             var socket = new FakeWebSocket();
 
             // Send HELLO_SERVER
-            socket.AddReceiveMessage(
-                JsonSerializer.Serialize(new HelloServerData().UncheckedToMessage())
-            );
+            socket.AddReceiveMessage(new HelloServerData().UncheckedToMessage().ToJson());
 
             // Send CONNECT for a session, that does not exist
             var connectMsg = new ConnectData
@@ -111,7 +107,7 @@ namespace PomomonServer.Tests.Network
                 Name = "Ash",
                 Role = PlayerRole.PLAYER,
             }.UncheckedToMessage();
-            socket.AddReceiveMessage(JsonSerializer.Serialize(connectMsg));
+            socket.AddReceiveMessage(connectMsg.ToJson());
 
             // Act
             await handshakeService.HandleNewConnectionAsync(socket);
@@ -152,7 +148,7 @@ namespace PomomonServer.Tests.Network
                 PlayerId = playerId,
                 ReconnectToken = token,
             }.UncheckedToMessage();
-            reconnectSocket.AddReceiveMessage(JsonSerializer.Serialize(reconnectMsg));
+            reconnectSocket.AddReceiveMessage(reconnectMsg.ToJson());
 
             // Act
             await handshakeService.HandleNewConnectionAsync(reconnectSocket);
@@ -174,7 +170,7 @@ namespace PomomonServer.Tests.Network
 
             // Send PAUSE_REQUEST without handshake
             var invalidFirstMsg = new PauseRequestData { Pause = true }.UncheckedToMessage();
-            socket.AddReceiveMessage(JsonSerializer.Serialize(invalidFirstMsg));
+            socket.AddReceiveMessage(invalidFirstMsg.ToJson());
 
             // Act
             await handshakeService.HandleNewConnectionAsync(socket);

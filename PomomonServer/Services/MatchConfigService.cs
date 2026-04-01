@@ -93,7 +93,7 @@ namespace PomomonServer.Services
         /// <exception cref="InvalidDataException">Thrown if the JSON is malformed or if any logical validations fail.</exception>
         public void LoadMatchConfigFromJson(string jsonString)
         {
-            var config = JsonSerializer.Deserialize<MatchConfig>(jsonString);
+            var config = jsonString.FromJson<MatchConfig>();
             if (config == null)
             {
                 throw new InvalidDataException("The match config is empty or invalid");

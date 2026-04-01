@@ -1,8 +1,6 @@
 using System.Net.WebSockets;
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using PomomonServer.Models;
 
 namespace PomomonServer.Network
@@ -14,17 +12,6 @@ namespace PomomonServer.Network
     public class ConnectionHandshakeService
     {
         private readonly SessionManager _sessionManager;
-
-        /// <summary>
-        /// Global JSON serialization options for outgoing handshake messages.
-        /// Uses relaxed escaping to ensure human-readable JSON in logs/network and string-based Enums.
-        /// </summary>
-        private static readonly JsonSerializerOptions SendOptions = new()
-        {
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            Converters = { new JsonStringEnumConverter() },
-        };
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectionHandshakeService"/> class.
@@ -222,7 +209,7 @@ namespace PomomonServer.Network
         /// <summary> Sends a raw JSON protocol message to the socket before the <see cref="ConnectedClient"/> is fully established. </summary>
         private async Task SendRawAsync<T>(WebSocket socket, T payload)
         {
-            var json = JsonSerializer.Serialize(payload.ToMessage());
+            var json = payload.ToMessage().ToJson();
             var bytes = Encoding.UTF8.GetBytes(json);
             await socket.SendAsync(
                 new ArraySegment<byte>(bytes),
