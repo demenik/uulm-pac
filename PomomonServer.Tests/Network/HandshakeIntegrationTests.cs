@@ -1,6 +1,7 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using PomomonServer.Models;
 using Xunit;
@@ -13,7 +14,10 @@ namespace PomomonServer.Tests.Network
 
         public HandshakeIntegrationTests(WebApplicationFactory<Program> factory)
         {
-            _factory = factory;
+            _factory = factory.WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Testing");
+            });
         }
 
         [Fact]

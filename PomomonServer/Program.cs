@@ -1,5 +1,6 @@
 using System.Net.WebSockets;
 using System.Text;
+using PomomonServer.Models;
 using PomomonServer.Network;
 using PomomonServer.Services;
 
@@ -26,16 +27,19 @@ using (var scope = app.Services.CreateScope())
     var boardService = scope.ServiceProvider.GetRequiredService<BoardConfigService>();
     var matchService = scope.ServiceProvider.GetRequiredService<MatchConfigService>();
 
-    string configBasePath;
-    if (app.Environment.IsDevelopment())
-        configBasePath = Path.GetFullPath(
-            Path.Combine(app.Environment.ContentRootPath, "../config")
-        );
-    else
-        configBasePath = "/config";
+    if (app.Environment.IsEnvironment("Testing"))
+    {
+        boardService.LoadBoardConfigFromJson(BoardConfig.Default.ToJson());
+        matchService.LoadMatchConfigFromJson(MatchConfig.Default.ToJson());
+    }
+    {
+        string configBasePath = app.Environment.IsDevelopment()
+            ? Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "../config"))
+            : "/config";
 
-    boardService.LoadFromDirectory(Path.Combine(configBasePath, "board"));
-    matchService.LoadFromDirectory(Path.Combine(configBasePath, "match"));
+        boardService.LoadFromDirectory(Path.Combine(configBasePath, "board"));
+        matchService.LoadFromDirectory(Path.Combine(configBasePath, "match"));
+    }
 }
 
 app.UseWebSockets();
