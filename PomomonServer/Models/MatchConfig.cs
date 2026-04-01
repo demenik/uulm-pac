@@ -8,6 +8,67 @@ namespace PomomonServer.Models
     public class MatchConfig
     {
         /// <summary>
+        /// Provides a fully initialized, valid default configuration.
+        /// Generates a new instance upon every call to ensure thread-safety.
+        /// </summary>
+        [JsonIgnore]
+        public static MatchConfig Default =>
+            new MatchConfig
+            {
+                Match = new MatchSettings
+                {
+                    MaxRounds = 10,
+                    MaxStrikes = 3,
+                    PomFleeChance = 0.2f,
+                    arenaExtraHunger = 1,
+                    PomsToCaptureTile = new Dictionary<TileType, int>(),
+                    MaxPoms = new Dictionary<TileType, int>(),
+                },
+                Durations = new DurationsSettings
+                {
+                    Lobby = 60000,
+                    Supply = 30000,
+                    SupplyAnimation = 5000,
+                    Place = 45000,
+                    PlaceAnimation = 5000,
+                    Move = 45000,
+                    MoveAnimation = 10000,
+                    Fighting = 30000,
+                    FightingAnimation = 10000,
+                    End = 15000,
+                    EndAnimation = 5000,
+                },
+                Economy = new EconomySettings
+                {
+                    Start = new StartEconomy
+                    {
+                        Berries = 10,
+                        Poms = new Dictionary<PomType, int>(),
+                    },
+                    Income = new IncomeSettings { Tile = 2, FarmBonus = 3 },
+                    Cost = new EconomyCost { WaterRoutes = 2 },
+                },
+                Poms = new Dictionary<PomType, PomStats>(),
+                Battles = new BattlesSettings
+                {
+                    CalculationConstants = new CalculationConstants
+                    {
+                        Efficiency = new EfficiencyModifiers
+                        {
+                            Advantage = 1.5f,
+                            Disadvantage = 0.5f,
+                        },
+                        Terrain = new TerrainModifiers { Unique = 1.25f, Shared = 1.1f },
+                        DefenderBonus = 1.1f,
+                        DominanceFactor = 1.2f,
+                        WinnerFactor = 0.8f,
+                        LoserFactor = 0.2f,
+                        BattleIntensity = 1.0f,
+                    },
+                },
+            };
+
+        /// <summary>
         /// Gets or sets the core match mechanics and rules.
         /// </summary>
         [JsonPropertyName("match")]
