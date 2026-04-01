@@ -1,0 +1,152 @@
+using System.Collections.Concurrent;
+using PomomonServer.Models;
+
+namespace PomomonServer.Network
+{
+    /// <summary>
+    /// Represents essential player information required to restore a session state during reconnection.
+    /// </summary>
+    /// <param name="Name">The name of the player.</param>
+    /// <param name="Role">The assigned role of the player.</param>
+    public record PlayerInfo(string Name, PlayerRole Role);
+
+    /// <summary>
+    /// Manages all active game sessions and player-to-session mappings.
+    /// Handles the logic for joining, leaving, and validating reconnections.
+    /// </summary>
+    public class SessionManager
+    {
+        /// <summary> Map of Player IDs to their current Session IDs to ensure a player is only in one session at a time. </summary>
+        private readonly ConcurrentDictionary<Guid, Guid> _playerToSessionMap = new();
+
+        /// <summary> Storage for reconnection tokens assigned to each player. </summary>
+        private readonly ConcurrentDictionary<Guid, Guid> _reconnectTokens = new();
+
+        /// <summary> Cache of player metadata used to reconstruct <see cref="ConnectedClient"/> objects upon reconnection. </summary>
+        private readonly ConcurrentDictionary<Guid, PlayerInfo> _playerInfos = new();
+
+        /// <summary> Collection of all active sessions currently running on the server. </summary>
+        private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
+
+        /// <summary>
+        /// Retrieves a list of all currently available sessions and their metadata.
+        /// This is used for the initial handshake to inform clients about joinable games.
+        /// </summary>
+        /// <returns>A list of <see cref="SessionInfo"/> objects containing session status.</returns>
+        public List<SessionInfo> GetAvailableSessions()
+        {
+            return _sessions
+                .Values.Select(session => new SessionInfo
+                {
+                    SessionId = session.Id,
+                    MaxPlayers = 0,
+                    ConnectedPlayers = session.Players.Count,
+                    GameRunning = false,
+                    MessageLimitPerSecond = 1,
+                    GameConfig = null!,
+                    BoardConfig = null!,
+                })
+                .ToList();
+        }
+
+        /// <summary>
+        /// Checks if a session with the specified ID exists.
+        /// </summary>
+        /// <param name="sessionId">The unique identifier of the session.</param>
+        /// <returns><c>true</c> if the session exists; otherwise, <c>false</c>.</returns>
+        public bool SessionExists(Guid sessionId) => _sessions.ContainsKey(sessionId);
+
+        /// <summary>
+        /// Attempts to add a new client to a session and registers their reconnection token.
+        /// </summary>
+        /// <param name="client">The connected client attempting to join.</param>
+        /// <param name="reconnectToken">The token generated for this player's session.</param>
+        /// <returns>
+        /// A task representing the operation, returning <c>true</c> if the join was successful;
+        /// <c>false</c> if the player is already in a session or the session was not found.
+        /// </returns>
+        public async Task<bool> TryJoinSessionAsync(ConnectedClient client, Guid reconnectToken)
+        {
+            if (_playerToSessionMap.ContainsKey(client.PlayerId))
+                return false;
+
+            if (_sessions.TryGetValue(client.SessionId, out var session))
+            {
+                if (await session.AddPlayerAsync(client))
+                {
+                    _playerToSessionMap[client.PlayerId] = client.SessionId;
+                    _reconnectTokens[client.PlayerId] = reconnectToken;
+                    _playerInfos[client.PlayerId] = new PlayerInfo(client.Name, client.Role);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Validates whether the provided reconnection data matches the stored player information and tokens.
+        /// </summary>
+        /// <param name="reconnectData">The data provided by the client attempting to reconnect.</param>
+        /// <returns>
+        /// The stored <see cref="PlayerInfo"/> if validation succeeds;
+        /// otherwise, <c>null</c> if the token is invalid or the session no longer exists.
+        /// </returns>
+        public PlayerInfo? ValidateReconnect(ReconnectData reconnectData)
+        {
+            if (
+                _reconnectTokens.TryGetValue(reconnectData.PlayerId, out var expectedToken)
+                && expectedToken == reconnectData.ReconnectToken
+            )
+            {
+                if (
+                    _sessions.ContainsKey(reconnectData.SessionId)
+                    && _playerInfos.TryGetValue(reconnectData.PlayerId, out var info)
+                )
+                {
+                    return info;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Attempts to restore a player's connection to their active session using a new client instance.
+        /// </summary>
+        /// <param name="client">The new client instance (with a new WebSocket) for the player.</param>
+        /// <param name="reconnectToken">The token provided by the client for verification.</param>
+        /// <returns>
+        /// A task returning <c>true</c> if the reconnection was successful; otherwise, <c>false</c>.
+        /// </returns>
+        public async Task<bool> TryReconnectAsync(ConnectedClient client, Guid reconnectToken)
+        {
+            if (
+                _reconnectTokens.TryGetValue(client.PlayerId, out var expectedToken)
+                && expectedToken == reconnectToken
+            )
+            {
+                if (_sessions.TryGetValue(client.SessionId, out var session))
+                {
+                    return await session.ReconnectPlayerAsync(client);
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Removes a player from their session and clears all associated reconnection data.
+        /// </summary>
+        /// <param name="playerId">The unique ID of the player leaving.</param>
+        /// <returns>A task representing the asynchronous operation.</returns>
+        public async Task LeaveSessionAsync(Guid playerId)
+        {
+            if (_playerToSessionMap.TryRemove(playerId, out var sessionId))
+            {
+                if (_sessions.TryGetValue(sessionId, out var session))
+                {
+                    await session.RemovePlayerAsync(playerId);
+                }
+                _reconnectTokens.TryRemove(playerId, out _);
+            }
+        }
+    }
+}
