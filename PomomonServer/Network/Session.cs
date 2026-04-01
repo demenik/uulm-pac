@@ -83,6 +83,12 @@ namespace PomomonServer.Network
         /// </returns>
         public async Task<bool> AddPlayerAsync(ConnectedClient client)
         {
+            if (IsGameRunning)
+                return false;
+
+            if (ConnectedPlayersCount >= BoardConfig.MaxPlayers)
+                return false;
+
             if (_players.TryAdd(client.PlayerId, client))
             {
                 if (OnPlayerJoined != null)
