@@ -10,7 +10,8 @@ namespace PomomonServer.Tests
 
         public MatchConfigServiceTests()
         {
-            _service = new MatchConfigService();
+            _service = MatchConfigService.Instance;
+            _service.ClearConfigs();
         }
 
         private string GetValidConfigJson()
@@ -118,9 +119,12 @@ namespace PomomonServer.Tests
 
             // Assert
             Assert.Null(exception); // Should not throw any exception
-            Assert.NotNull(_service.CurrentConfig);
-            Assert.Equal(30, _service.CurrentConfig.Match.MaxRounds);
-            Assert.Equal(30000, _service.CurrentConfig.Durations.Lobby);
+
+            var config = _service.GetAllConfigs().LastOrDefault();
+            Assert.NotNull(config);
+
+            Assert.Equal(30, config.Match.MaxRounds);
+            Assert.Equal(30000, config.Durations.Lobby);
         }
 
         // ==========================================

@@ -8,13 +8,47 @@ namespace PomomonServer.Services
     /// </summary>
     public class MatchConfigService
     {
-        /// <summary>
-        /// Gets the currently loaded and validated match configuration.
-        /// </summary>
-        public MatchConfig? CurrentConfig { get; private set; }
+        /// <summary> Lazy-loaded singleton instance. </summary>
+        private static readonly Lazy<MatchConfigService> _instance = new(() =>
+            new MatchConfigService()
+        );
+
+        /// <summary> Gets the singleton instance of the MatchConfigService. </summary>
+        public static MatchConfigService Instance => _instance.Value;
+
+        /// <summary> Internal list holding all loaded and validated match configurations. </summary>
+        private readonly List<MatchConfig> _loadedConfigs = new();
+
+        /// <summary> Random number generator for selecting a random configuration. </summary>
+        private readonly Random _random = new();
+
+        /// <summary> Private constructor to enforce the Singleton pattern. </summary>
+        private MatchConfigService() { }
 
         /// <summary>
-        /// Loads the match configuration from a specified file path.
+        /// Selects a random match configuration from the pool of loaded configurations.
+        /// </summary>
+        /// <returns>A randomly selected MatchConfig, or null if the pool is empty.</returns>
+        public MatchConfig? GetRandomConfig()
+        {
+            if (_loadedConfigs.Count == 0)
+                return null;
+
+            int index = _random.Next(_loadedConfigs.Count);
+            return _loadedConfigs[index];
+        }
+
+        /// <summary>
+        /// Gets all currently loaded match configurations.
+        /// </summary>
+        /// <returns>A read-only collection of loaded match configs.</returns>
+        public IReadOnlyList<MatchConfig> GetAllConfigs() => _loadedConfigs.AsReadOnly();
+
+        /// <summary> Clears all loaded match configurations from the internal pool. </summary>
+        public void ClearConfigs() => _loadedConfigs.Clear();
+
+        /// <summary>
+        /// Loads a match configuration from a specified file path and adds it to the pool.
         /// </summary>
         /// <param name="configPath">The path to the JSON configuration file.</param>
         /// <exception cref="FileNotFoundException">Thrown if the specified file cannot be found.</exception>
@@ -26,27 +60,25 @@ namespace PomomonServer.Services
         }
 
         /// <summary>
-        /// Deserializes and validates a match configuration from a JSON string.
+        /// Deserializes, validates, and adds a match configuration from a JSON string to the pool.
         /// </summary>
         /// <param name="jsonString">The JSON string containing the match configuration.</param>
         /// <exception cref="InvalidDataException">Thrown if the JSON is malformed or if any logical validations fail.</exception>
         public void LoadMatchConfigFromJson(string jsonString)
         {
-            CurrentConfig = null;
-
             var config = JsonSerializer.Deserialize<MatchConfig>(jsonString);
             if (config == null)
             {
                 throw new InvalidDataException("The match config is empty or invalid");
             }
 
-            ValidateMatchSettings(config!);
-            ValidateDurations(config!);
-            ValidatePoms(config!);
-            ValidateEconomy(config!);
-            ValidateBattlesConstants(config!);
+            ValidateMatchSettings(config);
+            ValidateDurations(config);
+            ValidatePoms(config);
+            ValidateEconomy(config);
+            ValidateBattlesConstants(config);
 
-            CurrentConfig = config;
+            _loadedConfigs.Add(config);
         }
 
         /// <summary>

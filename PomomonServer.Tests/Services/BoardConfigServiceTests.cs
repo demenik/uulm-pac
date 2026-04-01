@@ -9,7 +9,8 @@ namespace Pomomon.Tests
 
         public BoardConfigServiceTests()
         {
-            _service = new BoardConfigService();
+            _service = BoardConfigService.Instance;
+            _service.ClearConfigs();
         }
 
         // Tests a valid board config
@@ -33,15 +34,18 @@ namespace Pomomon.Tests
             var exception = Record.Exception(() => _service.LoadBoardConfigFromJson(json));
             Assert.Null(exception);
 
+            var board = _service.GetAllConfigs().LastOrDefault();
+            Assert.NotNull(board);
+
             // Check for total 3 tiles
-            Assert.Equal(3, _service.Tiles.Count);
+            Assert.Equal(3, board.Tiles.Count);
 
             // Check for normal tile neighbor
-            Assert.Contains((0, 0), _service.GraphEdges[(0, 1)]);
+            Assert.Contains((0, 0), board.GraphEdges[(0, 1)]);
 
             // Check if water route is correct
-            Assert.Contains((3, 0), _service.GraphEdges[(0, 1)]);
-            Assert.Contains((0, 1), _service.GraphEdges[(3, 0)]);
+            Assert.Contains((3, 0), board.GraphEdges[(0, 1)]);
+            Assert.Contains((0, 1), board.GraphEdges[(3, 0)]);
         }
 
         [Fact]
