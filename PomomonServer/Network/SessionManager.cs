@@ -60,6 +60,32 @@ namespace PomomonServer.Network
         }
 
         /// <summary>
+        /// Removes empty lobby sessions to prevent memory leaks,
+        /// ensuring that at least one open lobby remains available.
+        /// </summary>
+        private void CleanupEmptyLobbies()
+        {
+            var emptyLobbies = _sessions
+                .Values.Where(s => !s.IsGameRunning && s.ConnectedPlayersCount == 0)
+                .ToList();
+
+            int openLobbiesCount = _sessions.Values.Count(s =>
+                !s.IsGameRunning && s.ConnectedPlayersCount < s.BoardConfig.MaxPlayers
+            );
+
+            foreach (var emptyLobby in emptyLobbies)
+            {
+                if (openLobbiesCount > 1)
+                {
+                    _sessions.TryRemove(emptyLobby.Id, out _);
+                    openLobbiesCount--;
+                }
+            }
+
+            EnsureOpenLobbyExists();
+        }
+
+        /// <summary>
         /// Creates a new game session with configurations drawn from the configuration pool.
         /// </summary>
         /// <returns>The newly created Session object.</returns>
@@ -195,6 +221,8 @@ namespace PomomonServer.Network
                     await session.RemovePlayerAsync(playerId);
                 }
                 _reconnectTokens.TryRemove(playerId, out _);
+
+                CleanupEmptyLobbies();
             }
         }
     }
