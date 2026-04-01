@@ -9,22 +9,11 @@ namespace PomomonServer.Services
     /// </summary>
     public class BoardConfigService
     {
-        /// <summary> Lazy-loaded singleton instance. </summary>
-        private static readonly Lazy<BoardConfigService> _instance = new(() =>
-            new BoardConfigService()
-        );
-
-        /// <summary> Gets the singleton instance of the BoardConfigService. </summary>
-        public static BoardConfigService Instance => _instance.Value;
-
         /// <summary> Internal list holding all loaded and validated board configurations. </summary>
         private readonly List<BoardConfig> _loadedBoards = new();
 
         /// <summary> Random number generator for selecting a random configuration. </summary>
         private readonly Random _random = new();
-
-        /// <summary> Private constructor to enforce the Singleton pattern. </summary>
-        private BoardConfigService() { }
 
         /// <summary>
         /// Selects a random parsed board configuration from the pool of loaded boards.
@@ -47,6 +36,44 @@ namespace PomomonServer.Services
 
         /// <summary> Clears all loaded board configurations from the internal pool. </summary>
         public void ClearConfigs() => _loadedBoards.Clear();
+
+        /// <summary>
+        /// Reads all JSON files inside a directory and tries to load them as board configs.
+        /// </summary>
+        public void LoadFromDirectory(string directoryPath)
+        {
+            if (!Directory.Exists(directoryPath))
+                throw new DirectoryNotFoundException(
+                    $"Config directory not found: {directoryPath}"
+                );
+
+            var jsonFiles = Directory.GetFiles(directoryPath, "*.json");
+            if (jsonFiles.Length == 0)
+                throw new FileNotFoundException(
+                    $"No JSON files found in directory: {directoryPath}"
+                );
+
+            foreach (var filePath in jsonFiles)
+            {
+                try
+                {
+                    LoadBoardConfig(filePath);
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidDataException(
+                        $"Board config at {filePath} is invalid: {ex.Message}"
+                    );
+                }
+            }
+
+            if (_loadedBoards.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "Failed to load ANY valid board configuration. Server cannot start."
+                );
+            }
+        }
 
         /// <summary>
         /// Loads a board configuration from a JSON file and adds it to the pool.

@@ -1,6 +1,5 @@
 using System.Net.WebSockets;
 using System.Text;
-using PomomonServer.Models;
 using PomomonServer.Network;
 using PomomonServer.Services;
 
@@ -13,6 +12,9 @@ builder
 
 builder.Services.AddSingleton<SessionManager>();
 builder.Services.AddSingleton<ConnectionHandshakeService>();
+
+builder.Services.AddSingleton<BoardConfigService>();
+builder.Services.AddSingleton<MatchConfigService>();
 
 var app = builder.Build();
 

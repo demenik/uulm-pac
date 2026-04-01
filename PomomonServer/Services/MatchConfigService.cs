@@ -8,22 +8,11 @@ namespace PomomonServer.Services
     /// </summary>
     public class MatchConfigService
     {
-        /// <summary> Lazy-loaded singleton instance. </summary>
-        private static readonly Lazy<MatchConfigService> _instance = new(() =>
-            new MatchConfigService()
-        );
-
-        /// <summary> Gets the singleton instance of the MatchConfigService. </summary>
-        public static MatchConfigService Instance => _instance.Value;
-
         /// <summary> Internal list holding all loaded and validated match configurations. </summary>
         private readonly List<MatchConfig> _loadedConfigs = new();
 
         /// <summary> Random number generator for selecting a random configuration. </summary>
         private readonly Random _random = new();
-
-        /// <summary> Private constructor to enforce the Singleton pattern. </summary>
-        private MatchConfigService() { }
 
         /// <summary>
         /// Selects a random match configuration from the pool of loaded configurations.
@@ -46,6 +35,44 @@ namespace PomomonServer.Services
 
         /// <summary> Clears all loaded match configurations from the internal pool. </summary>
         public void ClearConfigs() => _loadedConfigs.Clear();
+
+        /// <summary>
+        /// Reads all JSON files inside a directory and tries to load them as match configs.
+        /// </summary>
+        public void LoadFromDirectory(string directoryPath)
+        {
+            if (!Directory.Exists(directoryPath))
+                throw new DirectoryNotFoundException(
+                    $"Config directory not found: {directoryPath}"
+                );
+
+            var jsonFiles = Directory.GetFiles(directoryPath, "*.json");
+            if (jsonFiles.Length == 0)
+                throw new FileNotFoundException(
+                    $"No JSON files found in directory: {directoryPath}"
+                );
+
+            foreach (var filePath in jsonFiles)
+            {
+                try
+                {
+                    LoadMatchConfig(filePath);
+                }
+                catch (Exception ex)
+                {
+                    throw new InvalidDataException(
+                        $"Match config at {filePath} is invalid: {ex.Message}"
+                    );
+                }
+            }
+
+            if (_loadedConfigs.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "Failed to load ANY valid board configuration. Server cannot start."
+                );
+            }
+        }
 
         /// <summary>
         /// Loads a match configuration from a specified file path and adds it to the pool.
