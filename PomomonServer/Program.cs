@@ -1,5 +1,6 @@
 using System.Net.WebSockets;
 using System.Text;
+using PomomonServer.Models;
 using PomomonServer.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -32,22 +33,22 @@ app.Map(
 
             // Extract the role from the query parameter
             var roleString = context.Request.Query["role"].ToString();
-            ClientRole role = ClientRole.Spectator; // Default
-            if (Enum.TryParse<ClientRole>(roleString, true, out var parsedRole))
+            PlayerRole role = PlayerRole.SPECTATOR; // Default
+            if (Enum.TryParse<PlayerRole>(roleString, true, out var parsedRole))
             {
                 role = parsedRole;
             }
             else if (roleString.ToLower() == "spieler") // Handling German term if needed
             {
-                role = ClientRole.Player;
+                role = PlayerRole.PLAYER;
             }
             else if (roleString.ToLower() == "zuschauer") // Handling German term if needed
             {
-                role = ClientRole.Spectator;
+                role = PlayerRole.SPECTATOR;
             }
             else if (roleString.ToLower() == "ki") // Handling German term if needed
             {
-                role = ClientRole.AI;
+                role = PlayerRole.AI;
             }
 
             // Add the new connection to the handler

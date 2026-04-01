@@ -35,24 +35,6 @@ namespace PomomonServer.Models
     }
 
     /// <summary>
-    /// Simple coordinate pair representing a position on the grid.
-    /// </summary>
-    public class Coordinate
-    {
-        /// <summary>
-        /// Gets or sets the X-position.
-        /// </summary>
-        [JsonPropertyName("x")]
-        public required int X { get; set; }
-
-        /// <summary>
-        /// Gets or sets the Y-position.
-        /// </summary>
-        [JsonPropertyName("y")]
-        public required int Y { get; set; }
-    }
-
-    /// <summary>
     /// Defines the possible terrain categories for tiles.
     /// </summary>
     public enum TerrainType
@@ -112,26 +94,5 @@ namespace PomomonServer.Models
         /// A berry farm tile for gathering resources.
         /// </summary>
         BERRYFARM,
-    }
-
-    /// <summary>
-    /// Defines the element types a Pom can be.
-    /// </summary>
-    public enum PomType
-    {
-        /// <summary>
-        /// Water Pomomon Type.
-        /// </summary>
-        WATER,
-
-        /// <summary>
-        /// Plant Pomomon Type.
-        /// </summary>
-        PLANT,
-
-        /// <summary>
-        /// Fire Pomomon Type.
-        /// </summary>
-        FIRE,
     }
 }

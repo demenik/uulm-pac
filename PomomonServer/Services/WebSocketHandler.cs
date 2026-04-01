@@ -1,33 +1,13 @@
 using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
 using PomomonServer.Models;
 
 namespace PomomonServer.Services
 {
-    /// <summary>
-    /// Specifies the role of a connected client.
-    /// </summary>
-    public enum ClientRole
-    {
-        /// <summary>
-        /// A player who can participate in the game.
-        /// </summary>
-        Player,
-
-        /// <summary>
-        /// A spectator who can only watch the game.
-        /// </summary>
-        Spectator,
-
-        /// <summary>
-        /// An AI-controlled player.
-        /// </summary>
-        AI,
-    }
-
     /// <summary>
     /// Represents an active client connection.
     /// </summary>
@@ -46,7 +26,7 @@ namespace PomomonServer.Services
         /// <summary>
         /// Gets the role assigned to this client.
         /// </summary>
-        public required ClientRole Role { get; init; }
+        public required PlayerRole Role { get; init; }
     }
 
     /// <summary>
@@ -59,6 +39,12 @@ namespace PomomonServer.Services
         // Thread-safe dictionary for managing all active WebSocket connections
         private ConcurrentDictionary<string, ClientConnection> _connections =
             new ConcurrentDictionary<string, ClientConnection>();
+
+        private static readonly JsonSerializerOptions SendOptions = new JsonSerializerOptions
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        };
 
         /// <summary>
         /// Initializes a new instance of the <see cref="WebSocketHandler"/> class.
@@ -75,21 +61,19 @@ namespace PomomonServer.Services
         /// <param name="webSocket">The WebSocket connection to add.</param>
         /// <param name="role">The role of the connecting client.</param>
         /// <returns>A unique connection ID if the connection was accepted; otherwise, <c>null</c>.</returns>
-        public async Task<string?> AddConnectionAsync(WebSocket webSocket, ClientRole role)
+        public async Task<string?> AddConnectionAsync(WebSocket webSocket, PlayerRole role)
         {
             // Limit players (Player and AI).
-            if (role == ClientRole.Player || role == ClientRole.AI)
+            if (role == PlayerRole.PLAYER || role == PlayerRole.AI)
             {
                 int maxPlayers = BoardConfigService.GetMaxPlayers(_boardConfig.CurrentValue);
                 int currentPlayerCount = _connections.Values.Count(c =>
-                    c.Role == ClientRole.Player || c.Role == ClientRole.AI
+                    c.Role == PlayerRole.PLAYER || c.Role == PlayerRole.AI
                 );
 
                 if (currentPlayerCount >= maxPlayers)
                 {
-                    Console.WriteLine(
-                        $"Connection rejected: Max players ({maxPlayers}) reached."
-                    );
+                    Console.WriteLine($"Connection rejected: Max players ({maxPlayers}) reached.");
                     return null;
                 }
             }
@@ -104,18 +88,6 @@ namespace PomomonServer.Services
 
             _connections.TryAdd(connectionId, connection);
             Console.WriteLine($"WebSocket connection established: {connectionId} as {role}");
-
-            // Notify all clients about the new member in JSON format
-            await SendMessageToAllAsync(
-                JsonSerializer.Serialize(
-                    new
-                    {
-                        @event = "client_joined",
-                        role = role.ToString(),
-                        connectionId = connectionId,
-                    }
-                )
-            );
 
             return connectionId;
         }
@@ -152,35 +124,26 @@ namespace PomomonServer.Services
                 }
                 webSocket.Dispose();
                 Console.WriteLine($"WebSocket connection closed: {connectionId}");
-
-                // Notify all clients about the departure in JSON format
-                await SendMessageToAllAsync(
-                    JsonSerializer.Serialize(
-                        new
-                        {
-                            @event = "client_left",
-                            role = connection.Role.ToString(),
-                            connectionId = connectionId,
-                        }
-                    )
-                );
             }
         }
 
         /// <summary>
-        /// Sends a text message (UTF-8) to a specific client.
+        /// Sends a message to a specific client.
         /// </summary>
         /// <param name="connectionId">The unique ID of the recipient connection.</param>
-        /// <param name="message">The string message to send.</param>
+        /// <param name="payload">The message payload to send.</param>
         /// <returns>A task that represents the asynchronous send operation.</returns>
-        public async Task SendMessageAsync(string connectionId, string message)
+        public async Task SendMessageAsync<T>(string connectionId, T payload)
         {
             if (
                 _connections.TryGetValue(connectionId, out var connection)
                 && connection.Socket.State == WebSocketState.Open
             )
             {
-                var buffer = Encoding.UTF8.GetBytes(message);
+                var message = payload.ToMessage();
+                var json = JsonSerializer.Serialize(message, SendOptions);
+                var buffer = Encoding.UTF8.GetBytes(json);
+
                 await connection.Socket.SendAsync(
                     new ArraySegment<byte>(buffer, 0, buffer.Length),
                     WebSocketMessageType.Text,
@@ -191,17 +154,26 @@ namespace PomomonServer.Services
         }
 
         /// <summary>
-        /// Sends a text message (UTF-8) to all currently connected clients.
+        /// Sends a message to all currently connected clients.
         /// </summary>
-        /// <param name="message">The string message to send.</param>
+        /// <param name="payload">The message payload to send.</param>
         /// <returns>A task that represents the asynchronous broadcast operation.</returns>
-        public async Task SendMessageToAllAsync(string message)
+        public async Task SendMessageToAllAsync<T>(T payload)
         {
+            var message = payload.ToMessage();
+            var json = JsonSerializer.Serialize(message, SendOptions);
+            var buffer = Encoding.UTF8.GetBytes(json);
+
             foreach (var pair in _connections)
             {
                 if (pair.Value.Socket.State == WebSocketState.Open)
                 {
-                    await SendMessageAsync(pair.Key, message);
+                    await pair.Value.Socket.SendAsync(
+                        new ArraySegment<byte>(buffer, 0, buffer.Length),
+                        WebSocketMessageType.Text,
+                        true,
+                        CancellationToken.None
+                    );
                 }
             }
         }
@@ -254,26 +226,28 @@ namespace PomomonServer.Services
 
                         try
                         {
-                            using JsonDocument doc = JsonDocument.Parse(message);
-                            // Process the JSON message
-                            await SendMessageAsync(
-                                connectionId,
-                                JsonSerializer.Serialize(new { @event = "echo", received = message })
-                            );
+                            var (type, payload) = message.ParseMessage();
+
+                            switch (payload)
+                            {
+                                default:
+                                    Console.WriteLine(
+                                        $"Message of type {type} has no handler defined. Ignoring..."
+                                    );
+                                    break;
+                            }
                         }
-                        catch (JsonException)
+                        catch (JsonException ex)
                         {
-                            await SendMessageAsync(
-                                connectionId,
-                                JsonSerializer.Serialize(
-                                    new
-                                    {
-                                        @event = "error",
-                                        message = "Received non-JSON message",
-                                        received = message,
-                                    }
-                                )
+                            Console.WriteLine(
+                                $"JSON parsing error from {connectionId}: {ex.Message}"
                             );
+
+                            var invalidResponse = new InvalidMessageData
+                            {
+                                InvalidMessage = message,
+                            };
+                            await SendMessageAsync(connectionId, invalidResponse);
                         }
                     }
                 }
@@ -289,7 +263,9 @@ namespace PomomonServer.Services
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error handling WebSocket connection {connectionId}: {ex.Message}");
+                Console.WriteLine(
+                    $"Error handling WebSocket connection {connectionId}: {ex.Message}"
+                );
             }
             finally
             {
