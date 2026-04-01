@@ -6,13 +6,7 @@ namespace PomomonServer.Tests
 {
     public class MatchConfigServiceTests
     {
-        private readonly MatchConfigService _service;
-
-        public MatchConfigServiceTests()
-        {
-            _service = MatchConfigService.Instance;
-            _service.ClearConfigs();
-        }
+        private readonly MatchConfigService _service = new MatchConfigService();
 
         private string GetValidConfigJson()
         {

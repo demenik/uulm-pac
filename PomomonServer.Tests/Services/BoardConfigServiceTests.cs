@@ -5,13 +5,7 @@ namespace Pomomon.Tests
 {
     public class BoardConfigServiceTests
     {
-        private readonly BoardConfigService _service;
-
-        public BoardConfigServiceTests()
-        {
-            _service = BoardConfigService.Instance;
-            _service.ClearConfigs();
-        }
+        private readonly BoardConfigService _service = new BoardConfigService();
 
         // Tests a valid board config
         [Fact]
