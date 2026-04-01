@@ -4,22 +4,6 @@ using PomomonServer.Models;
 namespace PomomonServer.Services
 {
     /// <summary>
-    /// Represents a fully parsed and validated board configuration,
-    /// including its tile mapping and navigability graph.
-    /// </summary>
-    public class ParsedBoardConfig
-    {
-        /// <summary> Gets or sets the raw board configuration data. </summary>
-        public BoardConfig Config { get; set; } = null!;
-
-        /// <summary> Dictionary of all tiles indexed by their (x, y) coordinates. </summary>
-        public Dictionary<(int x, int y), Tile> Tiles { get; set; } = new();
-
-        /// <summary> Adjacency list representing the connections between tiles (land and water). </summary>
-        public Dictionary<(int x, int y), List<(int x, int y)>> GraphEdges { get; set; } = new();
-    }
-
-    /// <summary>
     /// Service for loading, parsing, and validating board configurations.
     /// It also builds a graph representation of the map for reachability checks.
     /// </summary>
@@ -34,7 +18,7 @@ namespace PomomonServer.Services
         public static BoardConfigService Instance => _instance.Value;
 
         /// <summary> Internal list holding all loaded and validated board configurations. </summary>
-        private readonly List<ParsedBoardConfig> _loadedBoards = new();
+        private readonly List<BoardConfig> _loadedBoards = new();
 
         /// <summary> Random number generator for selecting a random configuration. </summary>
         private readonly Random _random = new();
@@ -46,7 +30,7 @@ namespace PomomonServer.Services
         /// Selects a random parsed board configuration from the pool of loaded boards.
         /// </summary>
         /// <returns>A randomly selected ParsedBoard, or null if the pool is empty.</returns>
-        public ParsedBoardConfig? GetRandomConfig()
+        public BoardConfig? GetRandomConfig()
         {
             if (_loadedBoards.Count == 0)
                 return null;
@@ -59,7 +43,7 @@ namespace PomomonServer.Services
         /// Gets all currently loaded board configurations.
         /// </summary>
         /// <returns>A read-only collection of loaded boards.</returns>
-        public IReadOnlyList<ParsedBoardConfig> GetAllConfigs() => _loadedBoards.AsReadOnly();
+        public IReadOnlyList<BoardConfig> GetAllConfigs() => _loadedBoards.AsReadOnly();
 
         /// <summary> Clears all loaded board configurations from the internal pool. </summary>
         public void ClearConfigs() => _loadedBoards.Clear();
@@ -88,18 +72,16 @@ namespace PomomonServer.Services
                 throw new InvalidDataException("The board config is empty or invalid");
             }
 
-            var parsedBoard = new ParsedBoardConfig { Config = config };
-
             foreach (var tile in config.Tiles)
             {
-                ValidateAndAddTile(parsedBoard, tile);
+                ValidateAndAddTile(config, tile);
             }
 
-            ValidateStartFieldExists(parsedBoard);
-            BuildGraphEdges(parsedBoard);
-            ValidateReachability(parsedBoard);
+            ValidateStartFieldExists(config);
+            BuildGraphEdges(config);
+            ValidateReachability(config);
 
-            _loadedBoards.Add(parsedBoard);
+            _loadedBoards.Add(config);
         }
 
         /// <summary>
@@ -108,17 +90,17 @@ namespace PomomonServer.Services
         /// <param name="board">The board object currently being parsed.</param>
         /// <param name="tile">The tile to add.</param>
         /// <exception cref="InvalidDataException">Thrown if two tiles have the same coordinate.</exception>
-        private void ValidateAndAddTile(ParsedBoardConfig board, Tile tile)
+        private void ValidateAndAddTile(BoardConfig board, Tile tile)
         {
             var coord = (tile.X, tile.Y);
-            if (board.Tiles.ContainsKey(coord))
+            if (board.TileMap.ContainsKey(coord))
             {
                 throw new InvalidDataException(
                     $"Board validation failed: Duplicate tile found at coordinate {coord}."
                 );
             }
 
-            board.Tiles[coord] = tile;
+            board.TileMap[coord] = tile;
             board.GraphEdges[coord] = new List<(int x, int y)>();
         }
 
@@ -127,9 +109,9 @@ namespace PomomonServer.Services
         /// </summary>
         /// <param name="board">The board object currently being parsed.</param>
         /// <exception cref="InvalidDataException">Thrown if the config contains no tile with type 'STARTFIELD'.</exception>
-        private void ValidateStartFieldExists(ParsedBoardConfig board)
+        private void ValidateStartFieldExists(BoardConfig board)
         {
-            if (!board.Tiles.Values.Any(t => t.Type == TileType.STARTFIELD))
+            if (!board.TileMap.Values.Any(t => t.Type == TileType.STARTFIELD))
             {
                 throw new InvalidDataException(
                     "Board validation failed: The board must contain at least one STARTFIELD."
@@ -142,23 +124,23 @@ namespace PomomonServer.Services
         /// </summary>
         /// <param name="board">The board object currently being parsed.</param>
         /// <exception cref="InvalidDataException">Thrown if the config contains invalid water routes.</exception>
-        private void BuildGraphEdges(ParsedBoardConfig board)
+        private void BuildGraphEdges(BoardConfig board)
         {
             var directions = new (int dx, int dy)[] { (0, 1), (1, 0), (0, -1), (-1, 0) };
 
-            foreach (var coord in board.Tiles.Keys)
+            foreach (var coord in board.TileMap.Keys)
             {
                 foreach (var dir in directions)
                 {
                     var neighbor = (coord.x + dir.dx, coord.y + dir.dy);
-                    if (board.Tiles.ContainsKey(neighbor))
+                    if (board.TileMap.ContainsKey(neighbor))
                     {
                         board.GraphEdges[coord].Add(neighbor);
                     }
                 }
             }
 
-            foreach (var route in board.Config.WaterRoutes)
+            foreach (var route in board.WaterRoutes)
             {
                 if (route.Count < 2)
                 {
@@ -170,7 +152,7 @@ namespace PomomonServer.Services
                 var startCord = (route[0].X, route[0].Y);
                 var endCord = (route[^1].X, route[^1].Y);
 
-                if (board.Tiles.ContainsKey(startCord) && board.Tiles.ContainsKey(endCord))
+                if (board.TileMap.ContainsKey(startCord) && board.TileMap.ContainsKey(endCord))
                 {
                     board.GraphEdges[startCord].Add(endCord);
                     board.GraphEdges[endCord].Add(startCord);
@@ -189,12 +171,12 @@ namespace PomomonServer.Services
         /// </summary>
         /// <param name="board">The board object currently being parsed.</param>
         /// <exception cref="InvalidDataException">Thrown if the graph is disconnected.</exception>
-        private void ValidateReachability(ParsedBoardConfig board)
+        private void ValidateReachability(BoardConfig board)
         {
-            if (board.Tiles.Count == 0)
+            if (board.TileMap.Count == 0)
                 return;
 
-            var startNode = board.Tiles.Keys.First();
+            var startNode = board.TileMap.Keys.First();
             var visited = new HashSet<(int x, int y)>();
             var queue = new Queue<(int x, int y)>();
 
@@ -215,10 +197,10 @@ namespace PomomonServer.Services
                 }
             }
 
-            if (visited.Count != board.Tiles.Count)
+            if (visited.Count != board.TileMap.Count)
             {
                 throw new InvalidDataException(
-                    $"Board validation failed: The board contains isolated tiles! Reachable: {visited.Count}, total: {board.Tiles.Count}."
+                    $"Board validation failed: The board contains isolated tiles! Reachable: {visited.Count}, total: {board.TileMap.Count}."
                 );
             }
         }

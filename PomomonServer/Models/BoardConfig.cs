@@ -33,6 +33,18 @@ namespace PomomonServer.Models
         public required List<List<Coordinate>> WaterRoutes { get; set; } =
             new List<List<Coordinate>>();
 
+        // ================
+        // Non-JSON helpers
+        // ================
+
+        /// <summary> Dictionary of all tiles indexed by their (x, y) coordinates. </summary>
+        [JsonIgnore]
+        public Dictionary<(int x, int y), Tile> TileMap { get; set; } = new();
+
+        /// <summary> Adjacency list representing the connections between tiles (land and water). </summary>
+        [JsonIgnore]
+        public Dictionary<(int x, int y), List<(int x, int y)>> GraphEdges { get; set; } = new();
+
         /// <summary>
         /// Gets the maximum number of players allowed on this board,
         /// determined by the total number of configured start fields.
