@@ -32,11 +32,17 @@ using (var scope = app.Services.CreateScope())
         boardService.LoadBoardConfigFromJson(BoardConfig.Default.ToJson());
         matchService.LoadMatchConfigFromJson(MatchConfig.Default.ToJson());
     }
+    else if (app.Environment.IsDevelopment())
     {
-        string configBasePath = app.Environment.IsDevelopment()
-            ? Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "../config"))
-            : "/config";
-
+        string configBasePath = Path.GetFullPath(
+            Path.Combine(app.Environment.ContentRootPath, "../config")
+        );
+        boardService.LoadFromDirectory(Path.Combine(configBasePath, "board"));
+        matchService.LoadFromDirectory(Path.Combine(configBasePath, "match"));
+    }
+    else
+    {
+        string configBasePath = "/config";
         boardService.LoadFromDirectory(Path.Combine(configBasePath, "board"));
         matchService.LoadFromDirectory(Path.Combine(configBasePath, "match"));
     }
