@@ -1,5 +1,4 @@
 using PomomonServer.Models;
-using Xunit;
 
 namespace PomomonServer.Tests
 {

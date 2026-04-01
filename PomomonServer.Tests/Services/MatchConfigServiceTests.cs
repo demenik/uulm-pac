@@ -1,6 +1,5 @@
 using System.Text.Json;
 using PomomonServer.Services;
-using Xunit;
 
 namespace PomomonServer.Tests
 {
