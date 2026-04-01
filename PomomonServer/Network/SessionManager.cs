@@ -110,6 +110,8 @@ namespace PomomonServer.Network
         /// <returns>A list of <see cref="SessionInfo"/> objects containing session status.</returns>
         public List<SessionInfo> GetAvailableSessions()
         {
+            CleanupEmptyLobbies();
+
             return _sessions
                 .Values.Select(session => new SessionInfo
                 {
