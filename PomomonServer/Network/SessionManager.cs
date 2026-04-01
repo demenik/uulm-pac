@@ -39,12 +39,12 @@ namespace PomomonServer.Network
                 .Values.Select(session => new SessionInfo
                 {
                     SessionId = session.Id,
-                    MaxPlayers = 0,
+                    MaxPlayers = session.BoardConfig?.MaxPlayers ?? 1,
                     ConnectedPlayers = session.Players.Count,
-                    GameRunning = false,
-                    MessageLimitPerSecond = 1,
-                    GameConfig = null!,
-                    BoardConfig = null!,
+                    GameRunning = session.IsGameRunning,
+                    MessageLimitPerSecond = session.MessageLimitPerSecond,
+                    GameConfig = session.MatchConfig,
+                    BoardConfig = session.BoardConfig,
                 })
                 .ToList();
         }

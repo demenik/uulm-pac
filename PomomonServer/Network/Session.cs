@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using PomomonServer.Models;
 
 namespace PomomonServer.Network
 {
@@ -10,6 +11,26 @@ namespace PomomonServer.Network
     {
         /// <summary> Gets the unique identifier for this session. </summary>
         public Guid Id { get; }
+
+        /// <summary> Gets or sets a value indicating whether the game match has already started. </summary>
+        public bool IsGameRunning { get; set; } = false;
+
+        /// <summary>
+        /// Gets or sets the maximum number of messages a client is allowed to send per second.
+        /// Used for rate-limiting to prevent server exhaustion or spamming.
+        /// </summary>
+        public int MessageLimitPerSecond { get; set; } = 10;
+
+        /// <summary>
+        /// Gets the configuration for the current match.
+        /// Initialized via constructor but can be replaced internally if needed.
+        /// </summary>
+        public MatchConfig? MatchConfig { get; set; } = null;
+
+        /// <summary>
+        /// Gets the board layout. Set internally during session initialization.
+        /// </summary>
+        public BoardConfig? BoardConfig { get; set; } = null;
 
         /// <summary> Thread-safe dictionary storing all currently associated players, keyed by their unique PlayerId. </summary>
         private readonly ConcurrentDictionary<Guid, ConnectedClient> _players = new();
