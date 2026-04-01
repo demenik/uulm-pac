@@ -48,19 +48,12 @@ namespace PomomonServer.Tests.Network
             var responseJson = Encoding.UTF8.GetString(receiveBuffer, 0, result.Count);
 
             // Check, wether the response is correct
-            using var doc = JsonDocument.Parse(responseJson);
+            var (type, payload) = responseJson.UncheckedParseMessage();
+            Assert.Equal(MessageType.HELLO_CLIENT, type);
+            var helloData = Assert.IsType<HelloClientData>(payload);
 
-            var receivedType = doc.RootElement.GetProperty("messageType").GetString();
-            Assert.Equal("HELLO_CLIENT", receivedType);
-
-            var payload = doc
-                .RootElement.GetProperty("data")
-                .Deserialize<HelloClientData>(
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
-                );
-
-            Assert.NotNull(payload);
-            Assert.NotNull(payload.Sessions);
+            Assert.NotNull(helloData);
+            Assert.NotNull(helloData.Sessions);
         }
     }
 }
