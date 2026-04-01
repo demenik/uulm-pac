@@ -12,5 +12,5 @@
 .DS_Store
 Thumbs.db
 
-config/*.json
-!config/*.example.json
+config/**/*.json
+!config/**/*.example.json
