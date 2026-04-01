@@ -19,17 +19,8 @@ namespace PomomonServer.Tests.Network
             var sessions = (System.Collections.Concurrent.ConcurrentDictionary<Guid, Session>)
                 sessionsField!.GetValue(manager)!;
 
-            var session = new Session(sessionId);
-
-            typeof(Session)
-                .GetProperty("BoardConfig", BindingFlags.Public | BindingFlags.Instance)
-                ?.SetValue(session, BoardConfig.Default);
-
-            typeof(Session)
-                .GetProperty("MatchConfig", BindingFlags.Public | BindingFlags.Instance)
-                ?.SetValue(session, MatchConfig.Default);
-
-            sessions.TryAdd(sessionId, new Session(sessionId));
+            var session = new Session(sessionId, MatchConfig.Default, BoardConfig.Default, 10);
+            sessions.TryAdd(sessionId, session);
         }
 
         private bool ContainsMessageType(IReadOnlyList<string> messages, string expectedType)
