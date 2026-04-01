@@ -54,7 +54,9 @@ namespace PomomonServer.Tests.Network
             var socket = new FakeWebSocket();
 
             // First message: HELLO_SERVER
-            socket.AddReceiveMessage(JsonSerializer.Serialize(new HelloServerData().ToMessage()));
+            socket.AddReceiveMessage(
+                JsonSerializer.Serialize(new HelloServerData().UncheckedToMessage())
+            );
 
             // Second message: CONNECT
             var connectMsg = new ConnectData
@@ -62,7 +64,7 @@ namespace PomomonServer.Tests.Network
                 SessionId = sessionId,
                 Name = "Ash",
                 Role = PlayerRole.PLAYER,
-            }.ToMessage();
+            }.UncheckedToMessage();
             socket.AddReceiveMessage(JsonSerializer.Serialize(connectMsg));
 
             // Act
@@ -88,7 +90,9 @@ namespace PomomonServer.Tests.Network
             var socket = new FakeWebSocket();
 
             // Send HELLO_SERVER
-            socket.AddReceiveMessage(JsonSerializer.Serialize(new HelloServerData().ToMessage()));
+            socket.AddReceiveMessage(
+                JsonSerializer.Serialize(new HelloServerData().UncheckedToMessage())
+            );
 
             // Send CONNECT for a session, that does not exist
             var connectMsg = new ConnectData
@@ -96,7 +100,7 @@ namespace PomomonServer.Tests.Network
                 SessionId = Guid.NewGuid(),
                 Name = "Ash",
                 Role = PlayerRole.PLAYER,
-            }.ToMessage();
+            }.UncheckedToMessage();
             socket.AddReceiveMessage(JsonSerializer.Serialize(connectMsg));
 
             // Act
@@ -137,7 +141,7 @@ namespace PomomonServer.Tests.Network
                 SessionId = sessionId,
                 PlayerId = playerId,
                 ReconnectToken = token,
-            }.ToMessage();
+            }.UncheckedToMessage();
             reconnectSocket.AddReceiveMessage(JsonSerializer.Serialize(reconnectMsg));
 
             // Act
@@ -159,7 +163,7 @@ namespace PomomonServer.Tests.Network
             var socket = new FakeWebSocket();
 
             // Send PAUSE_REQUEST without handshake
-            var invalidFirstMsg = new PauseRequestData { Pause = true }.ToMessage();
+            var invalidFirstMsg = new PauseRequestData { Pause = true }.UncheckedToMessage();
             socket.AddReceiveMessage(JsonSerializer.Serialize(invalidFirstMsg));
 
             // Act

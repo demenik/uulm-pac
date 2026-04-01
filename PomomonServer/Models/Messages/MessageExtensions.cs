@@ -9,13 +9,56 @@ namespace PomomonServer.Models
     public static class MessageExtensions
     {
         /// <summary>
-        /// Automatically wraps a data payload into a BaseMessage with the correct MessageType.
+        /// Automatically wraps a data payload into a <see cref="BaseMessage{T}"/> with the correct <see cref="MessageType"/>.
+        /// Acts as a safety filter: Ensures that the server ONLY sends allowed server-to-client messages.
         /// </summary>
-        /// <typeparam name="T">The type of the data payload (e.g., ErrorData).</typeparam>
+        /// <typeparam name="T">The type of the data payload.</typeparam>
         /// <param name="payload">The data object to be sent.</param>
         /// <returns>A fully initialized BaseMessage ready for serialization.</returns>
-        /// <exception cref="ArgumentException">Thrown if no MessageType mapping exists for the provided type.</exception>
+        /// <exception cref="InvalidOperationException">Thrown if the server attempts to send a client-only message.</exception>
         public static BaseMessage<T> ToMessage<T>(this T payload)
+        {
+            var message = payload.UncheckedToMessage();
+
+            bool isServerMessage = message.Type switch
+            {
+                MessageType.CONNECTED => true,
+                MessageType.HELLO_CLIENT => true,
+                MessageType.GAME_START => true,
+                MessageType.PLAYER_INFO => true,
+                MessageType.PAUSED => true,
+                MessageType.SUPPLY_UPDATE => true,
+                MessageType.PLACE_UPDATE => true,
+                MessageType.MOVE_UPDATE => true,
+                MessageType.FIGHT_UPDATE => true,
+                MessageType.END_MESSAGE => true,
+                MessageType.GAMESTATE => true,
+                MessageType.PHASE_START => true,
+                MessageType.VICTORY => true,
+                MessageType.ERROR => true,
+                MessageType.INVALID_MESSAGE => true,
+                _ => false,
+            };
+
+            if (!isServerMessage)
+            {
+                throw new InvalidOperationException(
+                    $"The server is not allowed to send messageType: {message.Type}"
+                );
+            }
+
+            return message;
+        }
+
+        /// <summary>
+        /// Automatically wraps a data payload into a <see cref="BaseMessage{T}"/> without enforcing protocol direction rules.
+        /// Useful for Unit Tests where the test acts as a client generating client-to-server messages.
+        /// </summary>
+        /// <typeparam name="T">The type of the data payload.</typeparam>
+        /// <param name="payload">The data object to be wrapped.</param>
+        /// <returns>A fully initialized BaseMessage.</returns>
+        /// <exception cref="ArgumentException">Thrown if no MessageType mapping exists for the provided type.</exception>
+        public static BaseMessage<T> UncheckedToMessage<T>(this T payload)
         {
             MessageType type = payload switch
             {

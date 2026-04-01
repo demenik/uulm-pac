@@ -27,7 +27,7 @@ namespace PomomonServer.Tests.Network
             Assert.Equal(WebSocketState.Open, webSocket.State);
 
             // Act: Send HELLO_SERVER
-            var helloServerMsg = new HelloServerData().ToMessage();
+            var helloServerMsg = new HelloServerData().UncheckedToMessage();
             var json = JsonSerializer.Serialize(helloServerMsg);
             var buffer = Encoding.UTF8.GetBytes(json);
 

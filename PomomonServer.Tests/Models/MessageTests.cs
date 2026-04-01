@@ -10,7 +10,7 @@ namespace PomomonServer.Tests
         // Helper method to serialize messages consistently
         private static string SerializeMessage<T>(T payload)
         {
-            var message = payload.ToMessage();
+            var message = payload.UncheckedToMessage();
             var options = new JsonSerializerOptions
             {
                 // Encodes with \ instead of unicode-escape-sequences
