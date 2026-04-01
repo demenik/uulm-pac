@@ -1,5 +1,4 @@
 using System.Net.WebSockets;
-using System.Reflection;
 using System.Text.Json;
 using PomomonServer.Models;
 using PomomonServer.Network;
@@ -8,19 +7,6 @@ namespace PomomonServer.Tests.Network
 {
     public class ConnectionHandshakeServiceTests
     {
-        private void InjectTestSession(SessionManager manager, Guid sessionId)
-        {
-            var sessionsField = typeof(SessionManager).GetField(
-                "_sessions",
-                BindingFlags.NonPublic | BindingFlags.Instance
-            );
-            var sessions = (System.Collections.Concurrent.ConcurrentDictionary<Guid, Session>)
-                sessionsField!.GetValue(manager)!;
-
-            var session = new Session(sessionId, MatchConfig.Default, BoardConfig.Default, 10);
-            sessions.TryAdd(sessionId, session);
-        }
-
         private bool ContainsMessageType(IReadOnlyList<string> messages, string expectedType)
         {
             foreach (var m in messages)
@@ -47,8 +33,7 @@ namespace PomomonServer.Tests.Network
         {
             // Arrange
             var sessionManager = Helpers.CreateTestSessionManager();
-            var sessionId = Guid.NewGuid();
-            InjectTestSession(sessionManager, sessionId);
+            var sessionId = sessionManager.GetAvailableSessions()[0].SessionId;
 
             var handshakeService = new ConnectionHandshakeService(sessionManager);
             var socket = new FakeWebSocket();
@@ -112,11 +97,9 @@ namespace PomomonServer.Tests.Network
         {
             // Arrange
             var sessionManager = Helpers.CreateTestSessionManager();
-            var sessionId = Guid.NewGuid();
+            var sessionId = sessionManager.GetAvailableSessions()[0].SessionId;
             var playerId = Guid.NewGuid();
             var token = Guid.NewGuid();
-
-            InjectTestSession(sessionManager, sessionId);
 
             // Simulate a player that was connected before
             var mockClient = new ConnectedClient(
