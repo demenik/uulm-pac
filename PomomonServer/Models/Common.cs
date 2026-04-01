@@ -113,4 +113,25 @@ namespace PomomonServer.Models
         /// </summary>
         BERRYFARM,
     }
+
+    /// <summary>
+    /// Defines the element types a Pom can be.
+    /// </summary>
+    public enum PomType
+    {
+        /// <summary>
+        /// Water Pomomon Type.
+        /// </summary>
+        WATER,
+
+        /// <summary>
+        /// Plant Pomomon Type.
+        /// </summary>
+        PLANT,
+
+        /// <summary>
+        /// Fire Pomomon Type.
+        /// </summary>
+        FIRE,
+    }
 }
