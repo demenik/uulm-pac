@@ -1,7 +1,5 @@
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using PomomonServer.Models;
-using Xunit;
 
 namespace PomomonServer.Tests
 {
@@ -18,13 +16,8 @@ namespace PomomonServer.Tests
             var data = new InvalidMessageData { InvalidMessage = "{\"messageType\":\"BROKEN\"}" };
             var message = data.ToMessage();
 
-            var options = new JsonSerializerOptions
-            {
-                Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-            };
-
             // Act
-            var json = JsonSerializer.Serialize(message, options);
+            var json = message.ToJson();
 
             // Assert
             Assert.Contains("\"invalidMessage\":\"{\\\"messageType\\\":\\\"BROKEN\\\"}\"", json);

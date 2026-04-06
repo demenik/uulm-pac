@@ -1,9 +1,8 @@
 using System.Net.WebSockets;
 using System.Text;
-using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using PomomonServer.Models;
-using Xunit;
 
 namespace PomomonServer.Tests.Network
 {
@@ -13,7 +12,10 @@ namespace PomomonServer.Tests.Network
 
         public HandshakeIntegrationTests(WebApplicationFactory<Program> factory)
         {
-            _factory = factory;
+            _factory = factory.WithWebHostBuilder(builder =>
+            {
+                builder.UseEnvironment("Testing");
+            });
         }
 
         [Fact]
@@ -28,7 +30,7 @@ namespace PomomonServer.Tests.Network
 
             // Act: Send HELLO_SERVER
             var helloServerMsg = new HelloServerData().UncheckedToMessage();
-            var json = JsonSerializer.Serialize(helloServerMsg);
+            var json = helloServerMsg.ToJson();
             var buffer = Encoding.UTF8.GetBytes(json);
 
             await webSocket.SendAsync(

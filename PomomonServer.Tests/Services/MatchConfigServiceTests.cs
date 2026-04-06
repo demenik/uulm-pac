@@ -1,17 +1,11 @@
 using System.Text.Json;
 using PomomonServer.Services;
-using Xunit;
 
 namespace PomomonServer.Tests
 {
     public class MatchConfigServiceTests
     {
-        private readonly MatchConfigService _service;
-
-        public MatchConfigServiceTests()
-        {
-            _service = new MatchConfigService();
-        }
+        private readonly MatchConfigService _service = new MatchConfigService();
 
         private string GetValidConfigJson()
         {
@@ -118,9 +112,12 @@ namespace PomomonServer.Tests
 
             // Assert
             Assert.Null(exception); // Should not throw any exception
-            Assert.NotNull(_service.CurrentConfig);
-            Assert.Equal(30, _service.CurrentConfig.Match.MaxRounds);
-            Assert.Equal(30000, _service.CurrentConfig.Durations.Lobby);
+
+            var config = _service.GetAllConfigs().LastOrDefault();
+            Assert.NotNull(config);
+
+            Assert.Equal(30, config.Match.MaxRounds);
+            Assert.Equal(30000, config.Durations.Lobby);
         }
 
         // ==========================================

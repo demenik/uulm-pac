@@ -4,17 +4,49 @@ using PomomonServer.Models;
 using PomomonServer.Network;
 using PomomonServer.Services;
 
+if (args.Contains("--generate-schemas"))
+{
+    PomomonServer.Tools.SchemaGenerator.GenerateAll();
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
-builder
-    .Configuration.AddJsonFile("/config/board.json", optional: true, reloadOnChange: true)
-    .AddJsonFile("/config/match.json", optional: true, reloadOnChange: true)
-    .AddEnvironmentVariables();
+builder.Configuration.AddEnvironmentVariables();
 
 builder.Services.AddSingleton<SessionManager>();
 builder.Services.AddSingleton<ConnectionHandshakeService>();
 
+builder.Services.AddSingleton<BoardConfigService>();
+builder.Services.AddSingleton<MatchConfigService>();
+
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var boardService = scope.ServiceProvider.GetRequiredService<BoardConfigService>();
+    var matchService = scope.ServiceProvider.GetRequiredService<MatchConfigService>();
+
+    if (app.Environment.IsEnvironment("Testing"))
+    {
+        boardService.LoadBoardConfigFromJson(BoardConfig.Default.ToJson());
+        matchService.LoadMatchConfigFromJson(MatchConfig.Default.ToJson());
+    }
+    else if (app.Environment.IsDevelopment())
+    {
+        string configBasePath = Path.GetFullPath(
+            Path.Combine(app.Environment.ContentRootPath, "../config")
+        );
+        boardService.LoadFromDirectory(Path.Combine(configBasePath, "board"));
+        matchService.LoadFromDirectory(Path.Combine(configBasePath, "match"));
+    }
+    else
+    {
+        string configBasePath = "/config";
+        boardService.LoadFromDirectory(Path.Combine(configBasePath, "board"));
+        matchService.LoadFromDirectory(Path.Combine(configBasePath, "match"));
+    }
+}
 
 app.UseWebSockets();
 

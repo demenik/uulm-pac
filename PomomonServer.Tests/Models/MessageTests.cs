@@ -1,7 +1,4 @@
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using PomomonServer.Models;
-using Xunit;
 
 namespace PomomonServer.Tests
 {
@@ -11,12 +8,7 @@ namespace PomomonServer.Tests
         private static string SerializeMessage<T>(T payload)
         {
             var message = payload.UncheckedToMessage();
-            var options = new JsonSerializerOptions
-            {
-                // Encodes with \ instead of unicode-escape-sequences
-                Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-            };
-            return JsonSerializer.Serialize(message, options);
+            return message.ToJson();
         }
 
         // ==========================

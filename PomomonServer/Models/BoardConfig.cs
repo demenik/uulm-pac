@@ -15,7 +15,16 @@ namespace PomomonServer.Models
         public static BoardConfig Default =>
             new BoardConfig
             {
-                Tiles = new List<Tile>(),
+                Tiles = new List<Tile>
+                {
+                    new Tile
+                    {
+                        X = 0,
+                        Y = 0,
+                        Type = TileType.STARTFIELD,
+                        Terrain = TerrainType.SAVANNA,
+                    },
+                },
                 WaterRoutes = new List<List<Coordinate>>(),
             };
 
@@ -32,6 +41,18 @@ namespace PomomonServer.Models
         [JsonPropertyName("waterRoutes")]
         public required List<List<Coordinate>> WaterRoutes { get; set; } =
             new List<List<Coordinate>>();
+
+        // ================
+        // Non-JSON helpers
+        // ================
+
+        /// <summary> Dictionary of all tiles indexed by their (x, y) coordinates. </summary>
+        [JsonIgnore]
+        public Dictionary<(int x, int y), Tile> TileMap { get; set; } = new();
+
+        /// <summary> Adjacency list representing the connections between tiles (land and water). </summary>
+        [JsonIgnore]
+        public Dictionary<(int x, int y), List<(int x, int y)>> GraphEdges { get; set; } = new();
 
         /// <summary>
         /// Gets the maximum number of players allowed on this board,

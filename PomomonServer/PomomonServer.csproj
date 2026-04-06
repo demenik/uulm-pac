@@ -4,5 +4,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-  </PropertyGroup>
+    </PropertyGroup>
+
+    <Target Name="AutoGenerateSchemas" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+      <Message Importance="high" Text="--- Auto-generating JSON Schemas ---" />
+      <Exec Command="dotnet run --no-build -- --generate-schemas" />
+    </Target>
 </Project>

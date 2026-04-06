@@ -16,21 +16,27 @@ namespace PomomonServer.Network
         public bool IsGameRunning { get; set; } = false;
 
         /// <summary>
-        /// Gets or sets the maximum number of messages a client is allowed to send per second.
+        /// Gets the maximum number of messages a client is allowed to send per second.
         /// Used for rate-limiting to prevent server exhaustion or spamming.
         /// </summary>
-        public int MessageLimitPerSecond { get; set; } = 10;
+        public int MessageLimitPerSecond;
 
         /// <summary>
         /// Gets the configuration for the current match.
         /// Initialized via constructor but can be replaced internally if needed.
         /// </summary>
-        public MatchConfig? MatchConfig { get; set; } = null;
+        public MatchConfig MatchConfig;
 
         /// <summary>
         /// Gets the board layout. Set internally during session initialization.
         /// </summary>
-        public BoardConfig? BoardConfig { get; set; } = null;
+        public BoardConfig BoardConfig;
+
+        /// <summary> Returns the number of players in this session. </summary>
+        public int ConnectedPlayersCount =>
+            _players.Values.Count(player =>
+                player.Role == PlayerRole.PLAYER || player.Role == PlayerRole.AI
+            );
 
         /// <summary> Thread-safe dictionary storing all currently associated players, keyed by their unique PlayerId. </summary>
         private readonly ConcurrentDictionary<Guid, ConnectedClient> _players = new();
@@ -48,7 +54,21 @@ namespace PomomonServer.Network
         /// Initializes a new instance of the <see cref="Session"/> class.
         /// </summary>
         /// <param name="id">The unique ID assigned to this session.</param>
-        public Session(Guid id) => Id = id;
+        /// <param name="matchConfig">The Match-Config to be used for this session.</param>
+        /// <param name="boardConfig">The Board-Config to be used for this session.</param>
+        /// <param name="messageLimitPerSecond">The maximum amount of messages per second that clients can send.</param>
+        public Session(
+            Guid id,
+            MatchConfig matchConfig,
+            BoardConfig boardConfig,
+            int messageLimitPerSecond
+        )
+        {
+            Id = id;
+            MatchConfig = matchConfig;
+            BoardConfig = boardConfig;
+            MessageLimitPerSecond = messageLimitPerSecond;
+        }
 
         /// <summary> Gets a read-only collection of all clients currently connected to this session. </summary>
         public IReadOnlyCollection<ConnectedClient> Players => _players.Values.ToList();
@@ -63,6 +83,12 @@ namespace PomomonServer.Network
         /// </returns>
         public async Task<bool> AddPlayerAsync(ConnectedClient client)
         {
+            if (IsGameRunning)
+                return false;
+
+            if (ConnectedPlayersCount >= BoardConfig.MaxPlayers)
+                return false;
+
             if (_players.TryAdd(client.PlayerId, client))
             {
                 if (OnPlayerJoined != null)
