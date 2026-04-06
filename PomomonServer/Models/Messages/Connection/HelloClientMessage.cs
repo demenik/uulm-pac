@@ -53,12 +53,12 @@ namespace PomomonServer.Models
         /// Gets or sets the match configuration used in this session.
         /// </summary>
         [JsonPropertyName("gameConfig")]
-        public required MatchConfig GameConfig { get; set; }
+        public required MatchConfig? GameConfig { get; set; }
 
         /// <summary>
         /// Gets or sets the board configuration used in this session.
         /// </summary>
         [JsonPropertyName("boardConfig")]
-        public required BoardConfig BoardConfig { get; set; }
+        public required BoardConfig? BoardConfig { get; set; }
     }
 }

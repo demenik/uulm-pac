@@ -1,0 +1,109 @@
+using System.Collections.Concurrent;
+using PomomonServer.Models;
+
+namespace PomomonServer.Network
+{
+    /// <summary>
+    /// Represents a single game session (lobby or active match).
+    /// Manages the collection of connected clients and provides hooks for game logic to react to lifecycle events.
+    /// </summary>
+    public class Session
+    {
+        /// <summary> Gets the unique identifier for this session. </summary>
+        public Guid Id { get; }
+
+        /// <summary> Gets or sets a value indicating whether the game match has already started. </summary>
+        public bool IsGameRunning { get; set; } = false;
+
+        /// <summary>
+        /// Gets or sets the maximum number of messages a client is allowed to send per second.
+        /// Used for rate-limiting to prevent server exhaustion or spamming.
+        /// </summary>
+        public int MessageLimitPerSecond { get; set; } = 10;
+
+        /// <summary>
+        /// Gets the configuration for the current match.
+        /// Initialized via constructor but can be replaced internally if needed.
+        /// </summary>
+        public MatchConfig? MatchConfig { get; set; } = null;
+
+        /// <summary>
+        /// Gets the board layout. Set internally during session initialization.
+        /// </summary>
+        public BoardConfig? BoardConfig { get; set; } = null;
+
+        /// <summary> Thread-safe dictionary storing all currently associated players, keyed by their unique PlayerId. </summary>
+        private readonly ConcurrentDictionary<Guid, ConnectedClient> _players = new();
+
+        /// <summary> Occurs when a new player successfully joins the session for the first time. </summary>
+        public event Func<ConnectedClient, Task>? OnPlayerJoined;
+
+        /// <summary> Occurs when an existing player reconnects to the session after a connection loss. </summary>
+        public event Func<ConnectedClient, Task>? OnPlayerReconnected;
+
+        /// <summary> Occurs when a player is removed from the session. </summary>
+        public event Func<Guid, Task>? OnPlayerLeft;
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="Session"/> class.
+        /// </summary>
+        /// <param name="id">The unique ID assigned to this session.</param>
+        public Session(Guid id) => Id = id;
+
+        /// <summary> Gets a read-only collection of all clients currently connected to this session. </summary>
+        public IReadOnlyCollection<ConnectedClient> Players => _players.Values.ToList();
+
+        /// <summary>
+        /// Adds a player to the session and triggers the <see cref="OnPlayerJoined"/> event.
+        /// </summary>
+        /// <param name="client">The connected client representing the player.</param>
+        /// <returns>
+        /// <c>true</c> if the player was successfully added;
+        /// <c>false</c> if a player with the same ID is already present.
+        /// </returns>
+        public async Task<bool> AddPlayerAsync(ConnectedClient client)
+        {
+            if (_players.TryAdd(client.PlayerId, client))
+            {
+                if (OnPlayerJoined != null)
+                    await OnPlayerJoined(client);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Replaces an existing player's client with a new connection and triggers the <see cref="OnPlayerReconnected"/> event.
+        /// </summary>
+        /// <param name="client">The new connected client instance for the reconnecting player.</param>
+        /// <returns>
+        /// <c>true</c> if the player was found and updated;
+        /// <c>false</c> if the player was not previously part of this session.
+        /// </returns>
+        public async Task<bool> ReconnectPlayerAsync(ConnectedClient client)
+        {
+            if (_players.TryGetValue(client.PlayerId, out var oldClient))
+            {
+                _players[client.PlayerId] = client;
+                if (OnPlayerReconnected != null)
+                    await OnPlayerReconnected(client);
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Removes a player from the session by their ID and triggers the <see cref="OnPlayerLeft"/> event.
+        /// </summary>
+        /// <param name="playerId">The unique ID of the player to remove.</param>
+        /// <returns>A task representing the asynchronous removal operation.</returns>
+        public async Task RemovePlayerAsync(Guid playerId)
+        {
+            if (_players.TryRemove(playerId, out _))
+            {
+                if (OnPlayerLeft != null)
+                    await OnPlayerLeft(playerId);
+            }
+        }
+    }
+}

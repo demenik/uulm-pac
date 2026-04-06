@@ -9,13 +9,56 @@ namespace PomomonServer.Models
     public static class MessageExtensions
     {
         /// <summary>
-        /// Automatically wraps a data payload into a BaseMessage with the correct MessageType.
+        /// Automatically wraps a data payload into a <see cref="BaseMessage{T}"/> with the correct <see cref="MessageType"/>.
+        /// Acts as a safety filter: Ensures that the server ONLY sends allowed server-to-client messages.
         /// </summary>
-        /// <typeparam name="T">The type of the data payload (e.g., ErrorData).</typeparam>
+        /// <typeparam name="T">The type of the data payload.</typeparam>
         /// <param name="payload">The data object to be sent.</param>
         /// <returns>A fully initialized BaseMessage ready for serialization.</returns>
-        /// <exception cref="ArgumentException">Thrown if no MessageType mapping exists for the provided type.</exception>
+        /// <exception cref="InvalidOperationException">Thrown if the server attempts to send a client-only message.</exception>
         public static BaseMessage<T> ToMessage<T>(this T payload)
+        {
+            var message = payload.UncheckedToMessage();
+
+            bool isServerMessage = message.Type switch
+            {
+                MessageType.CONNECTED => true,
+                MessageType.HELLO_CLIENT => true,
+                MessageType.GAME_START => true,
+                MessageType.PLAYER_INFO => true,
+                MessageType.PAUSED => true,
+                MessageType.SUPPLY_UPDATE => true,
+                MessageType.PLACE_UPDATE => true,
+                MessageType.MOVE_UPDATE => true,
+                MessageType.FIGHT_UPDATE => true,
+                MessageType.END_MESSAGE => true,
+                MessageType.GAMESTATE => true,
+                MessageType.PHASE_START => true,
+                MessageType.VICTORY => true,
+                MessageType.ERROR => true,
+                MessageType.INVALID_MESSAGE => true,
+                _ => false,
+            };
+
+            if (!isServerMessage)
+            {
+                throw new InvalidOperationException(
+                    $"The server is not allowed to send messageType: {message.Type}"
+                );
+            }
+
+            return message;
+        }
+
+        /// <summary>
+        /// Automatically wraps a data payload into a <see cref="BaseMessage{T}"/> without enforcing protocol direction rules.
+        /// Useful for Unit Tests where the test acts as a client generating client-to-server messages.
+        /// </summary>
+        /// <typeparam name="T">The type of the data payload.</typeparam>
+        /// <param name="payload">The data object to be wrapped.</param>
+        /// <returns>A fully initialized BaseMessage.</returns>
+        /// <exception cref="ArgumentException">Thrown if no MessageType mapping exists for the provided type.</exception>
+        public static BaseMessage<T> UncheckedToMessage<T>(this T payload)
         {
             MessageType type = payload switch
             {
@@ -76,12 +119,48 @@ namespace PomomonServer.Models
         };
 
         /// <summary>
-        /// Parses a raw JSON string into its corresponding MessageType and strongly-typed payload object.
+        /// Parses a raw JSON string into its corresponding <see cref="MessageType"/> and strongly-typed payload object.
+        /// This method acts as a security filter and will ONLY allow messages that clients are explicitly permitted to send.
         /// </summary>
         /// <param name="json">The incoming JSON string from the WebSocket.</param>
         /// <returns>A tuple containing the identified MessageType and the deserialized data payload.</returns>
-        /// <exception cref="JsonException">Thrown if the JSON is malformed, missing required fields, or has an unknown type.</exception>
+        /// <exception cref="JsonException">Thrown if the JSON is malformed, missing fields, or if the client attempts to send a server-only message.</exception>
         public static (MessageType Type, object Payload) ParseMessage(this string json)
+        {
+            var (type, payload) = json.UncheckedParseMessage();
+
+            // Validate that the incoming message is allowed to be sent by a client
+            bool isClientMessage = type switch
+            {
+                MessageType.HELLO_SERVER => true,
+                MessageType.CONNECT => true,
+                MessageType.RECONNECT => true,
+                MessageType.CHARACTER_CHOSEN => true,
+                MessageType.LEAVE_SESSION => true,
+                MessageType.READY => true,
+                MessageType.PAUSE_REQUEST => true,
+                MessageType.POM_PLACEMENT => true,
+                MessageType.POM_MOVEMENT => true,
+                MessageType.POM_FIGHT => true,
+                _ => false,
+            };
+
+            if (!isClientMessage)
+            {
+                throw new JsonException($"Clients are not allowed to send messageType: {type}");
+            }
+
+            return (type, payload);
+        }
+
+        /// <summary>
+        /// Parses a raw JSON string into its corresponding <see cref="MessageType"/> and strongly-typed payload object
+        /// without enforcing client-origin restrictions. This can be used for parsing server-sent messages in unit tests.
+        /// </summary>
+        /// <param name="json">The raw JSON string to parse.</param>
+        /// <returns>A tuple containing the identified MessageType and the deserialized data payload.</returns>
+        /// <exception cref="JsonException">Thrown if the JSON is malformed, missing required fields, or has an unknown type.</exception>
+        public static (MessageType Type, object Payload) UncheckedParseMessage(this string json)
         {
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
@@ -107,6 +186,7 @@ namespace PomomonServer.Models
 
             object? payload = messageType switch
             {
+                // ===== Client-to-Server Messages =====
                 MessageType.CONNECT => dataElement.Deserialize<ConnectData>(DeserializerOptions),
                 MessageType.HELLO_SERVER => dataElement.Deserialize<HelloServerData>(
                     DeserializerOptions
@@ -132,8 +212,49 @@ namespace PomomonServer.Models
                 ),
                 MessageType.POM_FIGHT => dataElement.Deserialize<PomFightData>(DeserializerOptions),
 
+                // ===== Server-to-Client Messages =====
+                MessageType.CONNECTED => dataElement.Deserialize<ConnectedData>(
+                    DeserializerOptions
+                ),
+                MessageType.HELLO_CLIENT => dataElement.Deserialize<HelloClientData>(
+                    DeserializerOptions
+                ),
+                MessageType.GAME_START => dataElement.Deserialize<GameStartData>(
+                    DeserializerOptions
+                ),
+                MessageType.PLAYER_INFO => dataElement.Deserialize<PlayerInfoData>(
+                    DeserializerOptions
+                ),
+                MessageType.PAUSED => dataElement.Deserialize<PausedData>(DeserializerOptions),
+                MessageType.SUPPLY_UPDATE => dataElement.Deserialize<SupplyUpdateData>(
+                    DeserializerOptions
+                ),
+                MessageType.PLACE_UPDATE => dataElement.Deserialize<PlaceUpdateData>(
+                    DeserializerOptions
+                ),
+                MessageType.MOVE_UPDATE => dataElement.Deserialize<MoveUpdateData>(
+                    DeserializerOptions
+                ),
+                MessageType.FIGHT_UPDATE => dataElement.Deserialize<FightUpdateData>(
+                    DeserializerOptions
+                ),
+                MessageType.END_MESSAGE => dataElement.Deserialize<EndMessageData>(
+                    DeserializerOptions
+                ),
+                MessageType.GAMESTATE => dataElement.Deserialize<GameStateData>(
+                    DeserializerOptions
+                ),
+                MessageType.PHASE_START => dataElement.Deserialize<PhaseStartData>(
+                    DeserializerOptions
+                ),
+                MessageType.VICTORY => dataElement.Deserialize<VictoryData>(DeserializerOptions),
+                MessageType.ERROR => dataElement.Deserialize<ErrorData>(DeserializerOptions),
+                MessageType.INVALID_MESSAGE => dataElement.Deserialize<InvalidMessageData>(
+                    DeserializerOptions
+                ),
+
                 _ => throw new JsonException(
-                    $"Clients are not allowed to send messageType: {messageType}"
+                    $"No deserialization logic found for messageType: {messageType}"
                 ),
             };
 
