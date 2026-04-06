@@ -98,6 +98,7 @@ namespace PomomonServer.Network
             {
                 if (OnPlayerJoined != null)
                     await OnPlayerJoined(client);
+                await BroadcastLobbyStateAsync();
                 return true;
             }
             return false;
@@ -118,6 +119,7 @@ namespace PomomonServer.Network
                 _players[client.PlayerId] = client;
                 if (OnPlayerReconnected != null)
                     await OnPlayerReconnected(client);
+                await BroadcastLobbyStateAsync();
                 return true;
             }
             return false;
@@ -134,10 +136,11 @@ namespace PomomonServer.Network
             {
                 if (OnPlayerLeft != null)
                     await OnPlayerLeft(playerId);
+                await BroadcastLobbyStateAsync();
             }
         }
 
-        public async Task BroadcastLobbyStateAsync()
+        private async Task BroadcastLobbyStateAsync()
         {
             var lobbyState = new PlayerInfoData
             {
@@ -148,7 +151,7 @@ namespace PomomonServer.Network
                 RoomId = Guid.Empty,
                 ChatUrl = "0x7e.de",
                 Players = _players.Values
-                    .Where(p => p.Role == PlayerRole.PLAYER || p.Role == PlayerRole.AI)
+                    .Where(p => p.Role is PlayerRole.PLAYER or PlayerRole.AI)
                     .Select(p => new PlayerEntry
                     {
                         PlayerId = p.PlayerId,
@@ -162,10 +165,21 @@ namespace PomomonServer.Network
                     .Where(p => p.Role == PlayerRole.SPECTATOR)
                     .Select(p => p.Name)
                     .ToList(),
-                GameRunning = this.IsGameRunning;
+                GameRunning = this.IsGameRunning
             };
 
-            var sendTasks = _players.Values.Select(player => player.SendAsync(lobbyState));
+            var sendTasks = _players.Values.Select(async player =>
+            {
+                try
+                {
+                    await player.SendAsync(lobbyState);
+                }
+                catch
+                {
+                    /* Ignore */
+                }
+            });
+
             await Task.WhenAll(sendTasks);
         }
     }
