@@ -151,7 +151,7 @@ namespace PomomonServer.Network
             {
                 await client.ListenAsync();
             }
-            else
+            else // TODO: returning different kinds of errors to client instead of MAX_PLAYER_COUNT_REACHED
             {
                 await SendErrorAndCloseAsync(
                     socket,

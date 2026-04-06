@@ -89,6 +89,9 @@ namespace PomomonServer.Network
             if (ConnectedPlayersCount >= BoardConfig.MaxPlayers)
                 return false;
 
+            if (_players.Values.Any(p => p.Name.Equals(client.Name, StringComparison.OrdinalIgnoreCase)))
+                return false;
+
             if (_players.TryAdd(client.PlayerId, client))
             {
                 if (OnPlayerJoined != null)
