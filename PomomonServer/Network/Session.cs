@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using PomomonServer.Models;
 
 namespace PomomonServer.Network
@@ -92,6 +93,7 @@ namespace PomomonServer.Network
             if (_players.Values.Any(p => p.Name.Equals(client.Name, StringComparison.OrdinalIgnoreCase)))
                 return false;
 
+
             if (_players.TryAdd(client.PlayerId, client))
             {
                 if (OnPlayerJoined != null)
@@ -133,6 +135,38 @@ namespace PomomonServer.Network
                 if (OnPlayerLeft != null)
                     await OnPlayerLeft(playerId);
             }
+        }
+
+        public async Task BroadcastLobbyStateAsync()
+        {
+            var lobbyState = new PlayerInfoData
+            {
+                // TODO: TimerStart, RoomId, ChatUrl
+                TimerStart = 0,
+                SessionId = this.Id,
+                MaxPlayers = this.BoardConfig.MaxPlayers,
+                RoomId = Guid.Empty,
+                ChatUrl = "0x7e.de",
+                Players = _players.Values
+                    .Where(p => p.Role == PlayerRole.PLAYER || p.Role == PlayerRole.AI)
+                    .Select(p => new PlayerEntry
+                    {
+                        PlayerId = p.PlayerId,
+                        Name = p.Name,
+                        Role = p.Role,
+                        Character = CharacterType.NONE, // TODO: Character selection and ready state
+                        Ready = false
+                    })
+                    .ToList(),
+                Spectators = _players.Values
+                    .Where(p => p.Role == PlayerRole.SPECTATOR)
+                    .Select(p => p.Name)
+                    .ToList(),
+                GameRunning = this.IsGameRunning;
+            };
+
+            var sendTasks = _players.Values.Select(player => player.SendAsync(lobbyState));
+            await Task.WhenAll(sendTasks);
         }
     }
 }
