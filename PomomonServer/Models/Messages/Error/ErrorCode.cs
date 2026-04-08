@@ -137,4 +137,114 @@ namespace PomomonServer.Models
         /// <summary> The client declared an attack on a territory, but the specified target player has no Poms there. </summary>
         TARGET_HAS_NO_POM_ON_TERRITORY,
     }
+
+    /// <summary> Provides extension methods for the <see cref="ErrorCode"/> enumeration. </summary>
+    public static class ErrorCodeExtensions
+    {
+        /// <summary>
+        /// Returns a human-readable, descriptive English reason string for a specific <see cref="ErrorCode"/>.
+        /// This string is suitable for logging or displaying to the user to explain why an action failed.
+        /// </summary>
+        /// <param name="code">The error code to translate into a reason string.</param>
+        /// <returns>A descriptive string explaining the error; returns an empty string or "Unknown error" if the code is not recognized.</returns>
+        public static string DefaultReason(this ErrorCode code) =>
+            code switch
+            {
+                // ===================
+                // Connection & Lobby Errors
+                // ===================
+                ErrorCode.SESSION_DOESNT_EXIST =>
+                    "The requested session could not be found on this server.",
+                ErrorCode.GAME_ALREADY_RUNNING =>
+                    "Cannot join as a player because the game has already started.",
+                ErrorCode.MAX_PLAYER_COUNT_REACHED =>
+                    "The session is full. The maximum number of players has been reached.",
+                ErrorCode.NAME_ALREADY_TAKEN =>
+                    "The chosen username is already in use within this session.",
+                ErrorCode.PLAYER_DOESNT_EXIST =>
+                    "Reconnection failed: the specified player ID is not part of this session.",
+                ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST =>
+                    "The provided reconnection token is invalid or has expired.",
+                ErrorCode.CHARACTER_NOT_AVAILABLE =>
+                    "The selected trainer is already occupied by another player.",
+                ErrorCode.SPECTATORS_CANT_PICK_CHARACTERS =>
+                    "Spectators are not allowed to select a trainer character.",
+                ErrorCode.ALREADY_CONNECTED =>
+                    "A connection for this client is already active in the session.",
+                ErrorCode.PLAYER_ALREADY_READY =>
+                    "Action forbidden: you have already marked yourself as ready.",
+                ErrorCode.KICKED =>
+                    "Access denied: you have been excluded from this session due to a protocol violation.",
+                ErrorCode.SELECTED_SAME_CHARACTER =>
+                    "You have already selected this trainer character.",
+
+                // ===================
+                // General Game State Errors
+                // ===================
+                ErrorCode.CLIENT_NOT_CONNECTED =>
+                    "Message rejected: client is not associated with an active session.",
+                ErrorCode.INVALID_ENUM =>
+                    "The provided value does not match any allowed enumeration constant.",
+                ErrorCode.FORBIDDEN_PHASE_ACTION =>
+                    "This action cannot be performed in the current game phase.",
+                ErrorCode.TIMEOUT_ERROR =>
+                    "Action timer expired: your turn was skipped and a strike has been recorded.",
+                ErrorCode.SPECTATOR_CANT_SUBMIT_ACTION =>
+                    "Spectators are restricted from submitting gameplay actions.",
+
+                // ===================
+                // Pause Errors
+                // ===================
+                ErrorCode.AI_UNABLE_TO_PAUSE =>
+                    "AI clients are not permitted to request or end pauses.",
+                ErrorCode.SPECTATORS_UNABLE_TO_PAUSE =>
+                    "Spectators do not have the authority to pause or resume the game.",
+                ErrorCode.CANT_PAUSE_IN_LOBBY =>
+                    "Pausing is only available during active gameplay, not in the lobby.",
+
+                // ===================
+                // Placement Phase Errors
+                // ===================
+                ErrorCode.TERRITORY_POM_CAP_EXCEEDED_PLACEMENT =>
+                    "Placement failed: this territory cannot hold any more Poms for your team.",
+                ErrorCode.PLACEMENT_NOT_ALLOWED_TERRITORY =>
+                    "You can only place new Poms in territories you currently control.",
+                ErrorCode.INSUFFICIENT_RESOURCES_PLACEMENT =>
+                    "You do not have enough berries to afford this Pom placement.",
+                ErrorCode.POM_PLACEMENT_INVALID_TILE =>
+                    "The specified coordinates are not a valid territory for placement.",
+
+                // ===================
+                // Movement Phase Errors
+                // ===================
+                ErrorCode.INVALID_MOVE_NON_ADJACENT =>
+                    "Poms can only move to adjacent territories or via connected water routes.",
+                ErrorCode.INSUFFICIENT_RESOURCES_MOVEMENT =>
+                    "Insufficient berries to pay the required water route toll.",
+                ErrorCode.MOVED_POM_DOESNT_EXIST =>
+                    "The movement command refers to a Pom that does not exist.",
+                ErrorCode.TERRITORY_POM_CAP_EXCEEDED_MOVEMENT =>
+                    "Movement failed: the target territory has reached your team's Pom capacity.",
+                ErrorCode.POM_NOT_ON_TERRITORY_MOVE =>
+                    "The Pom is not located at the specified starting coordinates.",
+                ErrorCode.MOVE_NOT_A_WATERROUTE =>
+                    "No valid water route exists between these territories.",
+                ErrorCode.POM_MOVE_INVALID_TILE =>
+                    "Movement to or from the specified tile is not possible.",
+
+                // ===================
+                // Combat Phase Errors
+                // ===================
+                ErrorCode.POM_FIGHT_INVALID_TILE =>
+                    "Combat cannot be declared on the specified tile.",
+                ErrorCode.POM_FIGHT_NO_TROOPS =>
+                    "You cannot attack from a territory where you have no Poms.",
+                ErrorCode.ALREADY_ATTACKING_PLAYER_ON_TERRITORY =>
+                    "You have already declared an attack on this territory in this phase.",
+                ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY =>
+                    "The targeted player does not have any Poms in this territory.",
+
+                _ => "An unknown error occurred.",
+            };
+    }
 }
