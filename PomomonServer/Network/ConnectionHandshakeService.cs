@@ -70,8 +70,7 @@ namespace PomomonServer.Network
                     {
                         await SendErrorAndCloseAsync(
                             socket,
-                            ErrorCode.FORBIDDEN_PHASE_ACTION,
-                            "Expected CONNECT after HELLO_CLIENT."
+                            (ErrorCode.FORBIDDEN_PHASE_ACTION, "Expected CONNECT after HELLO_CLIENT.")
                         );
                     }
                 }
@@ -89,8 +88,7 @@ namespace PomomonServer.Network
                 {
                     await SendErrorAndCloseAsync(
                         socket,
-                        ErrorCode.FORBIDDEN_PHASE_ACTION,
-                        "First message must be HELLO_SERVER or RECONNECT."
+                        (ErrorCode.FORBIDDEN_PHASE_ACTION, "First message must be HELLO_SERVER or RECONNECT.")
                     );
                 }
             }
@@ -98,8 +96,7 @@ namespace PomomonServer.Network
             {
                 await SendErrorAndCloseAsync(
                     socket,
-                    ErrorCode.INVALID_ENUM,
-                    "Malformed JSON during handshake."
+                    (ErrorCode.INVALID_ENUM, "Malformed JSON during handshake.")
                 );
             }
             catch (Exception ex)
@@ -123,8 +120,7 @@ namespace PomomonServer.Network
             {
                 await SendErrorAndCloseAsync(
                     socket,
-                    ErrorCode.SESSION_DOESNT_EXIST,
-                    "Session not found."
+                    (ErrorCode.SESSION_DOESNT_EXIST, "Session not found.")
                 );
                 return;
             }
@@ -155,8 +151,7 @@ namespace PomomonServer.Network
             {
                 await SendErrorAndCloseAsync(
                     socket,
-                    ErrorCode.MAX_PLAYER_COUNT_REACHED,
-                    "Session is full."
+                    (ErrorCode.MAX_PLAYER_COUNT_REACHED, null)
                 );
                 return;
             }
@@ -171,8 +166,7 @@ namespace PomomonServer.Network
             {
                 await SendErrorAndCloseAsync(
                     socket,
-                    ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST,
-                    "Invalid reconnect data or token expired."
+                    (ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST, "Invalid reconnect data or token expired.")
                 );
                 return;
             }
@@ -200,8 +194,7 @@ namespace PomomonServer.Network
             {
                 await SendErrorAndCloseAsync(
                     socket,
-                    ErrorCode.SESSION_DOESNT_EXIST,
-                    "Could not reconnect to the specified session."
+                    (ErrorCode.SESSION_DOESNT_EXIST, "Could not reconnect to the specified session.")
                 );
             }
         }
@@ -220,15 +213,21 @@ namespace PomomonServer.Network
         }
 
         /// <summary> Sends an ERROR protocol message and immediately initiates a graceful WebSocket closure. </summary>
-        private async Task SendErrorAndCloseAsync(WebSocket socket, ErrorCode code, string reason)
+        private async Task SendErrorAndCloseAsync(WebSocket socket, (ErrorCode, string?) error)
         {
-            var error = new ErrorData { Code = code, Reason = reason };
-            await SendRawAsync(socket, error);
+            error.Item2 ??= error.Item1.DefaultReason();
+
+            await SendRawAsync(socket, new ErrorData()
+            {
+                Code = error.Item1,
+                Reason = error.Item2
+            });
+
             await socket.CloseAsync(
                 WebSocketCloseStatus.NormalClosure,
                 "Handshake failed",
                 CancellationToken.None
-            );
+                );
         }
     }
 }
