@@ -140,6 +140,27 @@ namespace PomomonServer.Network
             }
         }
 
+        /// <summary>
+        /// Sends a strongly-typed message payload to all currently connected clients in the session.
+        /// </summary>
+        /// <typeparam name="T">Used for taking in Data-Classes</typeparam>
+        public async Task BroadcastMessage<T>(T payload)
+        {
+            var sendTasks = _players.Values.Select(async player =>
+            {
+                try
+                {
+                    await player.SendAsync(payload);
+                }
+                catch
+                {
+                    /* Ignore */
+                }
+            });
+
+            await Task.WhenAll(sendTasks);
+        }
+
         private async Task BroadcastLobbyStateAsync()
         {
             var lobbyState = new PlayerInfoData
@@ -168,19 +189,7 @@ namespace PomomonServer.Network
                 GameRunning = this.IsGameRunning
             };
 
-            var sendTasks = _players.Values.Select(async player =>
-            {
-                try
-                {
-                    await player.SendAsync(lobbyState);
-                }
-                catch
-                {
-                    /* Ignore */
-                }
-            });
-
-            await Task.WhenAll(sendTasks);
+            await BroadcastMessage(lobbyState);
         }
     }
 }

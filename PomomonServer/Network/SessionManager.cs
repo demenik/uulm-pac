@@ -144,6 +144,7 @@ namespace PomomonServer.Network
         /// </returns>
         public async Task<bool> TryJoinSessionAsync(ConnectedClient client, Guid reconnectToken)
         {
+            // Player is already in session
             if (_playerToSessionMap.ContainsKey(client.PlayerId))
                 return false;
 
