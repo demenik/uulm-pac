@@ -29,17 +29,12 @@ namespace PomomonServer.Network
         /// <summary> Collection of all active sessions currently running on the server. </summary>
         private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
 
-        private readonly MatchConfigService _matchConfigService;
-        private readonly BoardConfigService _boardConfigService;
+        private readonly ConfigService _configService;
 
         /// <summary> Initializes a new instance of the SessionManager and guarantees at least one open lobby. </summary>
-        public SessionManager(
-            MatchConfigService matchConfigService,
-            BoardConfigService boardConfigService
-        )
+        public SessionManager(ConfigService configService)
         {
-            _matchConfigService = matchConfigService;
-            _boardConfigService = boardConfigService;
+            _configService = configService;
 
             EnsureOpenLobbyExists();
         }
@@ -92,10 +87,9 @@ namespace PomomonServer.Network
         private Session CreateSession()
         {
             var sessionId = Guid.NewGuid();
-            var matchConfig = _matchConfigService.GetRandomConfig();
-            var boardConfig = _boardConfigService.GetRandomConfig();
+            var configPair = _configService.GetRandomConfigPair();
 
-            var session = new Session(sessionId, matchConfig!, boardConfig!, 5);
+            var session = new Session(sessionId, configPair.Match, configPair.Board, 5);
             _sessions.TryAdd(sessionId, session);
 
             // TODO: new GameLogic(session);
