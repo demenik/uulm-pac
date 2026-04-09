@@ -1,5 +1,3 @@
-using System.Net.WebSockets;
-using System.Text;
 using PomomonServer.Models;
 using PomomonServer.Network;
 using PomomonServer.Services;
@@ -17,34 +15,43 @@ builder.Configuration.AddEnvironmentVariables();
 builder.Services.AddSingleton<SessionManager>();
 builder.Services.AddSingleton<ConnectionHandshakeService>();
 
-builder.Services.AddSingleton<BoardConfigService>();
-builder.Services.AddSingleton<MatchConfigService>();
+builder.Services.AddSingleton<ConfigService>();
 
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    var boardService = scope.ServiceProvider.GetRequiredService<BoardConfigService>();
-    var matchService = scope.ServiceProvider.GetRequiredService<MatchConfigService>();
+    var configService = scope.ServiceProvider.GetRequiredService<ConfigService>();
 
     if (app.Environment.IsEnvironment("Testing"))
     {
-        boardService.LoadBoardConfigFromJson(BoardConfig.Default.ToJson());
-        matchService.LoadMatchConfigFromJson(MatchConfig.Default.ToJson());
-    }
-    else if (app.Environment.IsDevelopment())
-    {
-        string configBasePath = Path.GetFullPath(
-            Path.Combine(app.Environment.ContentRootPath, "../config")
+        // Load default configs for testing purposes
+        configService.LoadConfigPairFromJson(
+            "lobby_test",
+            BoardConfig.Default.ToJson(),
+            MatchConfig.Default.ToJson()
         );
-        boardService.LoadFromDirectory(Path.Combine(configBasePath, "board"));
-        matchService.LoadFromDirectory(Path.Combine(configBasePath, "match"));
     }
     else
     {
-        string configBasePath = "/config";
-        boardService.LoadFromDirectory(Path.Combine(configBasePath, "board"));
-        matchService.LoadFromDirectory(Path.Combine(configBasePath, "match"));
+        var configBasePath = Environment.GetEnvironmentVariable("CONFIG");
+
+        if (string.IsNullOrEmpty(configBasePath))
+        {
+            if (app.Environment.IsDevelopment())
+            {
+                // Relative path for local 'dotnet run'
+                configBasePath = Path.GetFullPath(
+                    Path.Combine(app.Environment.ContentRootPath, "../config")
+                );
+            }
+            else
+            {
+                configBasePath = "/config";
+            }
+        }
+
+        configService.LoadConfigs(configBasePath);
     }
 }
 
