@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using PomomonServer.Models;
+using PomomonServer.Lobby;
 
 namespace PomomonServer.Network
 {
@@ -69,6 +69,7 @@ namespace PomomonServer.Network
             MatchConfig = matchConfig;
             BoardConfig = boardConfig;
             MessageLimitPerSecond = messageLimitPerSecond;
+            new LobbyClass(this);
         }
 
         /// <summary> Gets a read-only collection of all clients currently connected to this session. </summary>
@@ -96,9 +97,7 @@ namespace PomomonServer.Network
 
             if (_players.TryAdd(client.PlayerId, client))
             {
-                if (OnPlayerJoined != null)
-                    await OnPlayerJoined(client);
-                await BroadcastLobbyStateAsync();
+                await (OnPlayerJoined?.Invoke(client) ?? Task.CompletedTask);
                 return true;
             }
             return false;
@@ -117,9 +116,8 @@ namespace PomomonServer.Network
             if (_players.TryGetValue(client.PlayerId, out var oldClient))
             {
                 _players[client.PlayerId] = client;
-                if (OnPlayerReconnected != null)
-                    await OnPlayerReconnected(client);
-                await BroadcastLobbyStateAsync();
+
+                await (OnPlayerReconnected?.Invoke(client) ?? Task.CompletedTask);
                 return true;
             }
             return false;
@@ -134,9 +132,8 @@ namespace PomomonServer.Network
         {
             if (_players.TryRemove(playerId, out _))
             {
-                if (OnPlayerLeft != null)
-                    await OnPlayerLeft(playerId);
-                await BroadcastLobbyStateAsync();
+                await (OnPlayerLeft?.Invoke(playerId) ?? Task.CompletedTask);
+                await Task.FromResult(true);
             }
         }
 
@@ -157,39 +154,7 @@ namespace PomomonServer.Network
                     /* Ignore */
                 }
             });
-
             await Task.WhenAll(sendTasks);
-        }
-
-        private async Task BroadcastLobbyStateAsync()
-        {
-            var lobbyState = new PlayerInfoData
-            {
-                // TODO: TimerStart, RoomId, ChatUrl
-                TimerStart = 0,
-                SessionId = this.Id,
-                MaxPlayers = this.BoardConfig.MaxPlayers,
-                RoomId = Guid.Empty,
-                ChatUrl = "0x7e.de",
-                Players = _players.Values
-                    .Where(p => p.Role is PlayerRole.PLAYER or PlayerRole.AI)
-                    .Select(p => new PlayerEntry
-                    {
-                        PlayerId = p.PlayerId,
-                        Name = p.Name,
-                        Role = p.Role,
-                        Character = CharacterType.NONE, // TODO: Character selection and ready state
-                        Ready = false
-                    })
-                    .ToList(),
-                Spectators = _players.Values
-                    .Where(p => p.Role == PlayerRole.SPECTATOR)
-                    .Select(p => p.Name)
-                    .ToList(),
-                GameRunning = this.IsGameRunning
-            };
-
-            await BroadcastMessage(lobbyState);
         }
     }
 }
