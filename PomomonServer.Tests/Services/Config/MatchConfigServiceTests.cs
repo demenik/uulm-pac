@@ -3,10 +3,8 @@ using PomomonServer.Services;
 
 namespace PomomonServer.Tests
 {
-    public class MatchConfigServiceTests
+    public class MatchConfigValidatorTests
     {
-        private readonly MatchConfigService _service = new MatchConfigService();
-
         private string GetValidConfigJson()
         {
             return @"
@@ -102,18 +100,20 @@ namespace PomomonServer.Tests
         // ==========================================
 
         [Fact]
-        public void LoadMatchConfig_ValidConfig_LoadsSuccessfully()
+        public void ParseAndValidate_ValidConfig_LoadsSuccessfully()
         {
             // Arrange
             string validJson = GetValidConfigJson();
 
             // Act
-            var exception = Record.Exception(() => _service.LoadMatchConfigFromJson(validJson));
+            var exception = Record.Exception(() =>
+                MatchConfigValidator.ParseAndValidate(validJson)
+            );
 
             // Assert
-            Assert.Null(exception); // Should not throw any exception
+            Assert.Null(exception);
 
-            var config = _service.GetAllConfigs().LastOrDefault();
+            var config = MatchConfigValidator.ParseAndValidate(validJson);
             Assert.NotNull(config);
 
             Assert.Equal(30, config.Match.MaxRounds);
@@ -125,14 +125,14 @@ namespace PomomonServer.Tests
         // ==========================================
 
         [Fact]
-        public void LoadMatchConfig_EmptyJson_ThrowsException()
+        public void ParseAndValidate_EmptyJson_ThrowsException()
         {
             // Act & Assert
-            Assert.Throws<JsonException>(() => _service.LoadMatchConfigFromJson(""));
+            Assert.Throws<JsonException>(() => MatchConfigValidator.ParseAndValidate(""));
         }
 
         [Fact]
-        public void LoadMatchConfig_MissingSection_ThrowsInvalidDataException()
+        public void ParseAndValidate_MissingSection_ThrowsJsonException()
         {
             // Arrange - Create a valid JSON but remove the entirely "battles" section
             string jsonMissingSection = GetValidConfigJson()
@@ -140,7 +140,7 @@ namespace PomomonServer.Tests
 
             // Act & Assert
             var ex = Assert.Throws<JsonException>(() =>
-                _service.LoadMatchConfigFromJson(jsonMissingSection)
+                MatchConfigValidator.ParseAndValidate(jsonMissingSection)
             );
             Assert.Contains("missing required properties including: 'battles'", ex.Message);
         }
@@ -152,14 +152,14 @@ namespace PomomonServer.Tests
         [Theory]
         [InlineData(@"""maxRounds"": 30", @"""maxRounds"": 0")]
         [InlineData(@"""maxRounds"": 30", @"""maxRounds"": -5")]
-        public void LoadMatchConfig_InvalidMaxRounds_ThrowsInvalidDataException(
+        public void ParseAndValidate_InvalidMaxRounds_ThrowsInvalidDataException(
             string original,
             string replacement
         )
         {
             string invalidJson = GetValidConfigJson().Replace(original, replacement);
             var ex = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadMatchConfigFromJson(invalidJson)
+                MatchConfigValidator.ParseAndValidate(invalidJson)
             );
             Assert.Contains("MaxRounds needs to be greater than 0", ex.Message);
         }
@@ -167,24 +167,24 @@ namespace PomomonServer.Tests
         [Theory]
         [InlineData(@"""pomFleeChance"": 0.25", @"""pomFleeChance"": -0.1")]
         [InlineData(@"""pomFleeChance"": 0.25", @"""pomFleeChance"": 1.5")]
-        public void LoadMatchConfig_InvalidFleeChance_ThrowsInvalidDataException(
+        public void ParseAndValidate_InvalidFleeChance_ThrowsInvalidDataException(
             string original,
             string replacement
         )
         {
             string invalidJson = GetValidConfigJson().Replace(original, replacement);
             var ex = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadMatchConfigFromJson(invalidJson)
+                MatchConfigValidator.ParseAndValidate(invalidJson)
             );
             Assert.Contains("PomFleeChance must be between 0 and 1", ex.Message);
         }
 
         [Fact]
-        public void LoadMatchConfig_InvalidPomsToCaptureTile_ThrowsInvalidDataException()
+        public void ParseAndValidate_InvalidPomsToCaptureTile_ThrowsInvalidDataException()
         {
             string invalidJson = GetValidConfigJson().Replace(@"""NORMAL"": 5", @"""NORMAL"": 0");
             var ex = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadMatchConfigFromJson(invalidJson)
+                MatchConfigValidator.ParseAndValidate(invalidJson)
             );
             Assert.Contains("PomsToCaptureTile", ex.Message);
         }
@@ -194,41 +194,38 @@ namespace PomomonServer.Tests
         // ==========================================
 
         [Fact]
-        public void LoadMatchConfig_PhaseDurationZeroOrLess_ThrowsInvalidDataException()
+        public void ParseAndValidate_PhaseDurationZeroOrLess_ThrowsInvalidDataException()
         {
             string invalidJson = GetValidConfigJson()
                 .Replace(@"""supply"": 60000", @"""supply"": 0");
             var ex = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadMatchConfigFromJson(invalidJson)
+                MatchConfigValidator.ParseAndValidate(invalidJson)
             );
-            Assert.Contains("Duration for phase 'supply' must be greater than 0", ex.Message);
+            Assert.Contains("Duration for 'supply' must be > 0", ex.Message);
         }
 
         [Fact]
-        public void LoadMatchConfig_AnimationDurationZeroOrLess_ThrowsInvalidDataException()
+        public void ParseAndValidate_AnimationDurationZeroOrLess_ThrowsInvalidDataException()
         {
             string invalidJson = GetValidConfigJson()
                 .Replace(@"""placeAnimation"": 30000", @"""placeAnimation"": -100");
             var ex = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadMatchConfigFromJson(invalidJson)
+                MatchConfigValidator.ParseAndValidate(invalidJson)
             );
-            Assert.Contains(
-                "Animation duration for phase 'place' must be greater than 0",
-                ex.Message
-            );
+            Assert.Contains("Animation for 'place' must be > 0", ex.Message);
         }
 
         [Fact]
-        public void LoadMatchConfig_AnimationLongerThanPhase_ThrowsInvalidDataException()
+        public void ParseAndValidate_AnimationLongerThanPhase_ThrowsInvalidDataException()
         {
             // Arrange - Phase is 60000, Animation is set to 70000 (which is invalid)
             string invalidJson = GetValidConfigJson()
                 .Replace(@"""fightingAnimation"": 20000", @"""fightingAnimation"": 70000");
             var ex = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadMatchConfigFromJson(invalidJson)
+                MatchConfigValidator.ParseAndValidate(invalidJson)
             );
             Assert.Contains(
-                "Animation duration for phase 'fighting' must be smaller than phase duration",
+                "Animation for 'fighting' must be smaller than phase duration",
                 ex.Message
             );
         }
@@ -242,7 +239,7 @@ namespace PomomonServer.Tests
         [InlineData(@"""hunger"": 1", @"""hunger"": -1", "Hunger")]
         [InlineData(@"""energy"": 4", @"""energy"": 0", "Energy")]
         [InlineData(@"""strength"": 5", @"""strength"": -5", "Strength")]
-        public void LoadMatchConfig_InvalidPomStats_ThrowsInvalidDataException(
+        public void ParseAndValidate_InvalidPomStats_ThrowsInvalidDataException(
             string original,
             string replacement,
             string expectedKeyword
@@ -250,7 +247,7 @@ namespace PomomonServer.Tests
         {
             string invalidJson = GetValidConfigJson().Replace(original, replacement);
             var ex = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadMatchConfigFromJson(invalidJson)
+                MatchConfigValidator.ParseAndValidate(invalidJson)
             );
             Assert.Contains(expectedKeyword, ex.Message);
         }
@@ -260,14 +257,14 @@ namespace PomomonServer.Tests
         // ==========================================
 
         [Fact]
-        public void LoadMatchConfig_InvalidWaterRoutesCost_ThrowsInvalidDataException()
+        public void ParseAndValidate_InvalidWaterRoutesCost_ThrowsInvalidDataException()
         {
             string invalidJson = GetValidConfigJson()
                 .Replace(@"""waterRoutes"": 5", @"""waterRoutes"": 0");
             var ex = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadMatchConfigFromJson(invalidJson)
+                MatchConfigValidator.ParseAndValidate(invalidJson)
             );
-            Assert.Contains("WaterRoutes cost must be greater than 0", ex.Message);
+            Assert.Contains("WaterRoutes cost must be > 0", ex.Message);
         }
 
         // ==========================================
@@ -277,7 +274,7 @@ namespace PomomonServer.Tests
         [Theory]
         [InlineData(@"""advantage"": 1.25", @"""advantage"": 0", "Efficiency constants")]
         [InlineData(@"""unique"": 1.3", @"""unique"": -1.0", "Terrain constants")]
-        public void LoadMatchConfig_InvalidBattleConstants_ThrowsInvalidDataException(
+        public void ParseAndValidate_InvalidBattleConstants_ThrowsInvalidDataException(
             string original,
             string replacement,
             string expectedKeyword
@@ -285,7 +282,7 @@ namespace PomomonServer.Tests
         {
             string invalidJson = GetValidConfigJson().Replace(original, replacement);
             var ex = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadMatchConfigFromJson(invalidJson)
+                MatchConfigValidator.ParseAndValidate(invalidJson)
             );
             Assert.Contains(expectedKeyword, ex.Message);
         }

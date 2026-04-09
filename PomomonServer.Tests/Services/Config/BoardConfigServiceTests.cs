@@ -1,14 +1,12 @@
 using PomomonServer.Services;
 
-namespace Pomomon.Tests
+namespace PomomonServer.Tests
 {
-    public class BoardConfigServiceTests
+    public class BoardConfigValidatorTests
     {
-        private readonly BoardConfigService _service = new BoardConfigService();
-
         // Tests a valid board config
         [Fact]
-        public void LoadBoardConfig_ValidConfig()
+        public void ParseAndValidate_ValidConfig()
         {
             string json =
                 @"
@@ -24,10 +22,10 @@ namespace Pomomon.Tests
             }";
 
             // Check for no errors
-            var exception = Record.Exception(() => _service.LoadBoardConfigFromJson(json));
+            var exception = Record.Exception(() => BoardConfigValidator.ParseAndValidate(json));
             Assert.Null(exception);
 
-            var board = _service.GetAllConfigs().LastOrDefault();
+            var board = BoardConfigValidator.ParseAndValidate(json);
             Assert.NotNull(board);
 
             // Check for total 3 tiles
@@ -42,18 +40,18 @@ namespace Pomomon.Tests
         }
 
         [Fact]
-        public void LoadBoardConfig_EmptyTiles()
+        public void ParseAndValidate_EmptyTiles_ThrowsInvalidDataException()
         {
             string json = @"{ ""tiles"": [], ""waterRoutes"": [] }";
 
             var exception = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadBoardConfigFromJson(json)
+                BoardConfigValidator.ParseAndValidate(json)
             );
             Assert.Contains("empty or invalid", exception.Message);
         }
 
         [Fact]
-        public void LoadBoardConfig_DuplicateCoordinates()
+        public void ParseAndValidate_DuplicateCoordinates_ThrowsInvalidDataException()
         {
             string json =
                 @"
@@ -66,13 +64,13 @@ namespace Pomomon.Tests
             }";
 
             var exception = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadBoardConfigFromJson(json)
+                BoardConfigValidator.ParseAndValidate(json)
             );
             Assert.Contains("Duplicate tile", exception.Message);
         }
 
         [Fact]
-        public void LoadBoardConfig_DisconnectedGraph()
+        public void ParseAndValidate_DisconnectedGraph_ThrowsInvalidDataException()
         {
             string json =
                 @"
@@ -85,13 +83,13 @@ namespace Pomomon.Tests
             }";
 
             var exception = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadBoardConfigFromJson(json)
+                BoardConfigValidator.ParseAndValidate(json)
             );
             Assert.Contains("isolated tiles", exception.Message);
         }
 
         [Fact]
-        public void LoadBoardConfig_InvalidWaterRoute()
+        public void ParseAndValidate_InvalidWaterRoute_ThrowsInvalidDataException()
         {
             string json =
                 @"
@@ -106,13 +104,13 @@ namespace Pomomon.Tests
             }";
 
             var exception = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadBoardConfigFromJson(json)
+                BoardConfigValidator.ParseAndValidate(json)
             );
-            Assert.Contains("invalid water route", exception.Message);
+            Assert.Contains("Invalid water route", exception.Message);
         }
 
         [Fact]
-        public void LoadBoardConfig_ShortWaterRoute()
+        public void ParseAndValidate_ShortWaterRoute_ThrowsInvalidDataException()
         {
             string json =
                 @"
@@ -126,13 +124,13 @@ namespace Pomomon.Tests
             }";
 
             var exception = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadBoardConfigFromJson(json)
+                BoardConfigValidator.ParseAndValidate(json)
             );
             Assert.Contains("at least 2 coordinates", exception.Message);
         }
 
         [Fact]
-        public void LoadBoardConfig_NoStartField_ThrowsInvalidDataException()
+        public void ParseAndValidate_NoStartField_ThrowsInvalidDataException()
         {
             string json =
                 @"
@@ -145,7 +143,7 @@ namespace Pomomon.Tests
             }";
 
             var exception = Assert.Throws<InvalidDataException>(() =>
-                _service.LoadBoardConfigFromJson(json)
+                BoardConfigValidator.ParseAndValidate(json)
             );
             Assert.Contains("at least one STARTFIELD", exception.Message);
         }
