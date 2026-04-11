@@ -24,7 +24,6 @@ namespace PomomonServer.Tests.Network
         {
             // Arrange
             var session = new Session(Guid.NewGuid(), MatchConfig.Default, CreateTwoPlayerBoard(), 10);
-            
             var socket1 = new FakeWebSocket();
             var client1 = new ConnectedClient(Guid.NewGuid(), session.Id, "Ash", PlayerRole.PLAYER, socket1);
 
@@ -50,7 +49,6 @@ namespace PomomonServer.Tests.Network
         {
             // Arrange
             var session = new Session(Guid.NewGuid(), MatchConfig.Default, CreateTwoPlayerBoard(), 10);
-            
             var socket1 = new FakeWebSocket();
             var client1 = new ConnectedClient(Guid.NewGuid(), session.Id, "Ash", PlayerRole.PLAYER, socket1);
 
@@ -77,7 +75,6 @@ namespace PomomonServer.Tests.Network
         {
             // Arrange
             var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
-            
             var socket1 = new FakeWebSocket();
             var client1 = new ConnectedClient(Guid.NewGuid(), session.Id, "Ash", PlayerRole.PLAYER, socket1);
             await session.AddPlayerAsync(client1);
