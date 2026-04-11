@@ -88,7 +88,7 @@ namespace PomomonServer.Network
             if (IsGameRunning)
                 return false;
 
-            if (ConnectedPlayersCount >= BoardConfig.MaxPlayers)
+            if ((client.Role is PlayerRole.PLAYER or PlayerRole.AI) && ConnectedPlayersCount >= BoardConfig.MaxPlayers)
                 return false;
 
             if (_players.Values.Any(p => p.Name.Equals(client.Name, StringComparison.OrdinalIgnoreCase)))
