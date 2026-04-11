@@ -20,11 +20,15 @@ public class LobbyClass
 
         // TODO unsubscribe after leaving lobby
 
-        _session.OnPlayerJoined +=  BroadcastLobbyStateAsync;
+        _session.OnPlayerJoined += BroadcastLobbyStateAsync;
         _session.OnPlayerLeft += BroadcastLobbyStateAsync;
         _session.OnPlayerReconnected += BroadcastLobbyStateAsync;
     }
 
+    /// <summary>
+    /// Gives the lobby the ability to broadcast the current lobby state to all connected clients whenever a player joins, leaves,
+    /// or reconnects through events.
+    /// </summary>
     private async Task BroadcastLobbyStateAsync<T>(T _)
     {
         var lobbyState = new PlayerInfoData
