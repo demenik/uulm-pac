@@ -36,7 +36,7 @@ namespace PomomonServer.Network
         /// <summary> Returns the number of players in this session. </summary>
         public int ConnectedPlayersCount =>
             _players.Values.Count(player =>
-                player.Role == PlayerRole.PLAYER || player.Role == PlayerRole.AI
+                player.Role is PlayerRole.PLAYER or PlayerRole.AI
             );
 
         /// <summary> Thread-safe dictionary storing all currently associated players, keyed by their unique PlayerId. </summary>
