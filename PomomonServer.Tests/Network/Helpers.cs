@@ -32,6 +32,8 @@ namespace PomomonServer.Tests.Network
 
         public IReadOnlyList<string> SentMessages => _sentMessages;
 
+        public void ClearSentMessages() => _sentMessages.Clear();
+
         public void AddReceiveMessage(string message)
         {
             var bytes = Encoding.UTF8.GetBytes(message);

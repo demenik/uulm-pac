@@ -88,5 +88,49 @@ namespace PomomonServer.Tests.Network
             // Assert
             Assert.DoesNotContain(client, session.Players);
         }
+
+        [Fact]
+        public async Task AddPlayerAsync_WithDuplicateName_ReturnsFalse()
+        {
+            // Arrange
+            var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+            var client1 = new ConnectedClient(Guid.NewGuid(), session.Id, "Ash", PlayerRole.PLAYER, new FakeWebSocket());
+            var client2 = new ConnectedClient(Guid.NewGuid(), session.Id, "ASH", PlayerRole.PLAYER, new FakeWebSocket());
+
+            await session.AddPlayerAsync(client1);
+
+            // Act
+            var result = await session.AddPlayerAsync(client2);
+
+            // Assert
+            Assert.False(result);
+            Assert.Single(session.Players);
+        }
+
+        [Fact]
+        public async Task AddPlayerAsync_SpectatorCanJoinWhenSessionFull()
+        {
+            // Arrange
+            var board = new BoardConfig
+            {
+                Tiles = new List<Tile>
+                {
+                    new Tile { X = 0, Y = 0, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA }
+                },
+                WaterRoutes = new List<List<Coordinate>>()
+            };
+            var session = new Session(Guid.NewGuid(), MatchConfig.Default, board, 10);
+            var player = new ConnectedClient(Guid.NewGuid(), session.Id, "Ash", PlayerRole.PLAYER, new FakeWebSocket());
+            var spectator = new ConnectedClient(Guid.NewGuid(), session.Id, "Misty", PlayerRole.SPECTATOR, new FakeWebSocket());
+
+            await session.AddPlayerAsync(player);
+
+            // Act
+            var result = await session.AddPlayerAsync(spectator);
+
+            // Assert
+            Assert.True(result);
+            Assert.Equal(2, session.Players.Count);
+        }
     }
 }
