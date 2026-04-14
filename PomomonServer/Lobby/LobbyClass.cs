@@ -12,6 +12,8 @@ public class LobbyClass
 {
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, LobbyPlayer> _lobbyPlayers = new();
+    private CancellationTokenSource? _timerCts;
+    private long _timerStart;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LobbyClass"/> class and sets up event handlers for player join, leave, and reconnect events.
@@ -32,12 +34,14 @@ public class LobbyClass
     private async Task HandlePlayerJoined(ConnectedClient client)
     {
         _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
+        ResetTimer();
         await BroadcastLobbyStateAsync();
     }
 
     private async Task HandlePlayerLeft(Guid playerId)
     {
         _lobbyPlayers.TryRemove(playerId, out _);
+        ResetTimer();
         await BroadcastLobbyStateAsync();
     }
 
@@ -46,9 +50,83 @@ public class LobbyClass
         if (_lobbyPlayers.TryGetValue(client.PlayerId, out var lobbyPlayer))
             lobbyPlayer.ReconnectClient(client);
         else
+        {
             _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
+            ResetTimer();
+        }
 
         await BroadcastLobbyStateAsync();
+    }
+
+    private void ResetTimer()
+    {
+        _timerCts?.Cancel();
+        _timerCts = null;
+        _timerStart = 0;
+
+        int playerCount = _lobbyPlayers.Values.Count(p =>
+            p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI
+        );
+
+        if (playerCount >= 2)
+        {
+            StartTimer();
+        }
+    }
+
+    private void StartTimer()
+    {
+        _timerCts = new CancellationTokenSource();
+        _timerStart = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var token = _timerCts.Token;
+
+        Task.Run(
+            async () =>
+            {
+                try
+                {
+                    await Task.Delay(_session.MatchConfig.Durations.Lobby, token);
+                    await OnTimerExpired();
+                }
+                catch (OperationCanceledException)
+                {
+                    // Timer was reset or cancelled
+                }
+            },
+            token
+        );
+    }
+
+    private async Task OnTimerExpired()
+    {
+        foreach (var player in _lobbyPlayers.Values)
+        {
+            if (player.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            {
+                player.IsReady = true;
+            }
+        }
+
+        await StartGameIfPossible();
+    }
+
+    private async Task StartGameIfPossible()
+    {
+        var readyPlayers = _lobbyPlayers.Values.Where(p =>
+            p.IsReady && p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI
+        );
+
+        if (readyPlayers.Count() >= 2)
+        {
+            // TODO: new GameLogic(_session);
+
+            _session.IsGameRunning = true;
+            await _session.BroadcastMessage(new GameStartData());
+        }
+        else
+        {
+            await BroadcastLobbyStateAsync();
+        }
     }
 
     /// <summary>
@@ -59,8 +137,7 @@ public class LobbyClass
     {
         var lobbyState = new PlayerInfoData
         {
-            // TODO: TimerStart, RoomId, ChatUrl
-            TimerStart = 0,
+            TimerStart = _timerStart,
             SessionId = _session.Id,
             MaxPlayers = _session.BoardConfig.MaxPlayers,
             RoomId = Guid.Empty,
@@ -165,6 +242,14 @@ public class LobbyClass
         }
 
         player.IsReady = data.Ready;
-        await BroadcastLobbyStateAsync();
+
+        var allReady = _lobbyPlayers
+            .Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            .All(p => p.IsReady);
+
+        if (allReady)
+            await StartGameIfPossible();
+        else
+            await BroadcastLobbyStateAsync();
     }
 }
