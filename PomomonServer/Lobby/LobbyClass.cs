@@ -93,6 +93,9 @@ public class LobbyClass
 
         switch (payload)
         {
+            case CharacterChosenData data:
+                await HandleCharacterChosen(lobbyPlayer, data);
+                break;
             default:
                 await client.SendErrorAsync(
                     ErrorCode.FORBIDDEN_PHASE_ACTION,
@@ -100,5 +103,35 @@ public class LobbyClass
                 );
                 break;
         }
+    }
+
+    private async Task HandleCharacterChosen(LobbyPlayer player, CharacterChosenData data)
+    {
+        if (player.Client.Role == PlayerRole.SPECTATOR)
+        {
+            await player.Client.SendErrorAsync(ErrorCode.SPECTATORS_CANT_PICK_CHARACTERS, null);
+            return;
+        }
+
+        if (data.Character != CharacterType.NONE)
+        {
+            if (player.SelectedCharacter == data.Character)
+            {
+                await player.Client.SendErrorAsync(ErrorCode.SELECTED_SAME_CHARACTER, null);
+                return;
+            }
+
+            bool alreadyTaken = _lobbyPlayers.Values.Any(p =>
+                p.Client.PlayerId != player.Client.PlayerId && p.SelectedCharacter == data.Character
+            );
+            if (alreadyTaken)
+            {
+                await player.Client.SendErrorAsync(ErrorCode.CHARACTER_NOT_AVAILABLE, null);
+                return;
+            }
+        }
+
+        player.SelectedCharacter = data.Character;
+        await BroadcastLobbyStateAsync();
     }
 }
