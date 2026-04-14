@@ -260,11 +260,30 @@ namespace PomomonServer.Tests
         public void ParseAndValidate_InvalidWaterRoutesCost_ThrowsInvalidDataException()
         {
             string invalidJson = GetValidConfigJson()
-                .Replace(@"""waterRoutes"": 5", @"""waterRoutes"": 0");
+                .Replace(@"""waterRoutes"": 5", @"""waterRoutes"": -1");
             var ex = Assert.Throws<InvalidDataException>(() =>
                 MatchConfigValidator.ParseAndValidate(invalidJson)
             );
-            Assert.Contains("WaterRoutes cost must be > 0", ex.Message);
+            Assert.Contains("WaterRoutes cost must be >= 0", ex.Message);
+        }
+
+        [Theory]
+        [InlineData(@"""berries"": 50", @"""berries"": -1", "Starting berries")]
+        [InlineData(@"""WATER"": 2,", @"", "Starting Poms")]
+        [InlineData(@"""WATER"": 2,", @"""WATER"": -1,", "Starting Poms")]
+        [InlineData(@"""tile"": 10", @"""tile"": -1", "Income per tile")]
+        [InlineData(@"""farmBonus"": 5", @"""farmBonus"": -1", "Income farm bonus")]
+        public void ParseAndValidate_InvalidEconomySettings_ThrowsInvalidDataException(
+            string original,
+            string replacement,
+            string expectedKeyword
+        )
+        {
+            string invalidJson = GetValidConfigJson().Replace(original, replacement);
+            var ex = Assert.Throws<InvalidDataException>(() =>
+                MatchConfigValidator.ParseAndValidate(invalidJson)
+            );
+            Assert.Contains(expectedKeyword, ex.Message);
         }
 
         // ==========================================

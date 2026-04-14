@@ -265,7 +265,7 @@ namespace PomomonServer.Tests
             // If I provide 2 points, it fails "not the shortest path" check.
             // To test the "gap" check specifically, I need N points such that N-1 == distance,
             // but at least one step is not distance 1.
-            
+
             json = @"
             {
               ""tiles"": [

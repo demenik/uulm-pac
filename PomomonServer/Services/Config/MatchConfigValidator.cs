@@ -117,8 +117,25 @@ namespace PomomonServer.Services
 
         private static void ValidateEconomy(MatchConfig config)
         {
-            if (config.Economy.Cost.WaterRoutes <= 0)
-                throw new InvalidDataException("WaterRoutes cost must be > 0.");
+            if (config.Economy.Start.Berries < 0)
+                throw new InvalidDataException("Starting berries must be >= 0.");
+
+            var requiredPomTypes = Enum.GetValues<PomType>();
+            foreach (var type in requiredPomTypes)
+            {
+                if (!config.Economy.Start.Poms.ContainsKey(type))
+                    throw new InvalidDataException($"Starting Poms is missing configuration for {type}.");
+                if (config.Economy.Start.Poms[type] < 0)
+                    throw new InvalidDataException($"Starting Poms for {type} must be >= 0.");
+            }
+
+            if (config.Economy.Income.Tile < 0)
+                throw new InvalidDataException("Income per tile must be >= 0.");
+            if (config.Economy.Income.FarmBonus < 0)
+                throw new InvalidDataException("Income farm bonus must be >= 0.");
+
+            if (config.Economy.Cost.WaterRoutes < 0)
+                throw new InvalidDataException("WaterRoutes cost must be >= 0.");
         }
 
         private static void ValidateBattlesConstants(MatchConfig config)
