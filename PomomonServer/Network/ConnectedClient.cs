@@ -92,6 +92,19 @@ namespace PomomonServer.Network
         }
 
         /// <summary>
+        /// Sends an error payload to the client.
+        /// </summary>
+        /// <param name="code">The error code to be sent.</param>
+        /// <param name="reason">Optionally add a reason for this error code.
+        /// If null, the default reason for this error code will be sent.</param>
+        public async Task SendErrorAsync(ErrorCode code, String? reason)
+        {
+            await this.SendAsync(
+                new ErrorData { Code = code, Reason = reason ?? code.DefaultReason() }
+            );
+        }
+
+        /// <summary>
         /// Gracefully closes the WebSocket connection with the specified reason.
         /// </summary>
         /// <param name="reason">The reason for the disconnection.</param>
