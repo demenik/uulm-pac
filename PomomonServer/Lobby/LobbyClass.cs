@@ -23,6 +23,8 @@ public class LobbyClass
         _session.OnPlayerJoined += BroadcastLobbyStateAsync;
         _session.OnPlayerLeft += BroadcastLobbyStateAsync;
         _session.OnPlayerReconnected += BroadcastLobbyStateAsync;
+
+        _session.OnPlayerMessage += PlayerSentMessage;
     }
 
     /// <summary>
@@ -39,7 +41,8 @@ public class LobbyClass
             MaxPlayers = _session.BoardConfig.MaxPlayers,
             RoomId = Guid.Empty,
             ChatUrl = "0x7e.de",
-            Players = _session.Players.ToList()
+            Players = _session
+                .Players.ToList()
                 .Where(p => p.Role is PlayerRole.PLAYER or PlayerRole.AI)
                 .Select(p => new PlayerEntry
                 {
@@ -47,18 +50,30 @@ public class LobbyClass
                     Name = p.Name,
                     Role = p.Role,
                     Character = CharacterType.NONE, // TODO: Character selection and ready state
-                    Ready = false
+                    Ready = false,
                 })
                 .ToList(),
-            Spectators = _session.Players.ToList()
+            Spectators = _session
+                .Players.ToList()
                 .Where(p => p.Role == PlayerRole.SPECTATOR)
                 .Select(p => p.Name)
                 .ToList(),
-            GameRunning = _session.IsGameRunning
+            GameRunning = _session.IsGameRunning,
         };
 
         await _session.BroadcastMessage(lobbyState);
     }
 
-
+    private async Task PlayerSentMessage(ConnectedClient client, object payload)
+    {
+        switch (payload)
+        {
+            default:
+                await client.SendErrorAsync(
+                    ErrorCode.FORBIDDEN_PHASE_ACTION,
+                    "This message is not allowed at this time."
+                );
+                break;
+        }
+    }
 }
