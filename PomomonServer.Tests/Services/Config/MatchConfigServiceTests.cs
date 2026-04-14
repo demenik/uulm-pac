@@ -272,8 +272,10 @@ namespace PomomonServer.Tests
         // ==========================================
 
         [Theory]
-        [InlineData(@"""advantage"": 1.25", @"""advantage"": 0", "Efficiency constants")]
-        [InlineData(@"""unique"": 1.3", @"""unique"": -1.0", "Terrain constants")]
+        [InlineData(@"""advantage"": 1.25", @"""advantage"": 0.9", "advantage")]
+        [InlineData(@"""disadvantage"": 0.85", @"""disadvantage"": 1.1", "disadvantage")]
+        [InlineData(@"""unique"": 1.3", @"""unique"": 1.1", "Unique terrain")]
+        [InlineData(@"""shared"": 1.15", @"""shared"": 0.9", "Shared terrain")]
         public void ParseAndValidate_InvalidBattleConstants_ThrowsInvalidDataException(
             string original,
             string replacement,

@@ -32,13 +32,21 @@ namespace PomomonServer.Services
             if (config.Match.PomFleeChance < 0f || config.Match.PomFleeChance > 1f)
                 throw new InvalidDataException("PomFleeChance must be between 0 and 1.");
 
-            foreach (var kvp in config.Match.PomsToCaptureTile)
-                if (kvp.Value <= 0)
-                    throw new InvalidDataException($"PomsToCaptureTile for {kvp.Key} must be > 0.");
+            var requiredTileTypes = new[] { TileType.NORMAL, TileType.BERRYFARM, TileType.ARENA };
+            foreach (var type in requiredTileTypes)
+            {
+                if (!config.Match.PomsToCaptureTile.ContainsKey(type))
+                    throw new InvalidDataException(
+                        $"PomsToCaptureTile is missing configuration for {type}."
+                    );
+                if (config.Match.PomsToCaptureTile[type] <= 0)
+                    throw new InvalidDataException($"PomsToCaptureTile for {type} must be > 0.");
 
-            foreach (var kvp in config.Match.MaxPoms)
-                if (kvp.Value <= 0)
-                    throw new InvalidDataException($"MaxPoms for {kvp.Key} must be > 0.");
+                if (!config.Match.MaxPoms.ContainsKey(type))
+                    throw new InvalidDataException($"MaxPoms is missing configuration for {type}.");
+                if (config.Match.MaxPoms[type] <= 0)
+                    throw new InvalidDataException($"MaxPoms for {type} must be > 0.");
+            }
         }
 
         private static void ValidateDurations(MatchConfig config)
@@ -87,16 +95,23 @@ namespace PomomonServer.Services
 
         private static void ValidatePoms(MatchConfig config)
         {
-            foreach (var pom in config.Poms)
+            var requiredPomTypes = Enum.GetValues<PomType>();
+            foreach (var type in requiredPomTypes)
             {
-                if (pom.Value.Cost <= 0)
-                    throw new InvalidDataException($"Cost for {pom.Key} must be > 0.");
-                if (pom.Value.Hunger <= 0)
-                    throw new InvalidDataException($"Hunger for {pom.Key} must be > 0.");
-                if (pom.Value.Energy <= 0)
-                    throw new InvalidDataException($"Energy for {pom.Key} must be > 0.");
-                if (pom.Value.Strength <= 0)
-                    throw new InvalidDataException($"Strength for {pom.Key} must be > 0.");
+                if (!config.Poms.ContainsKey(type))
+                    throw new InvalidDataException(
+                        $"Match config is missing stats for Pom type: {type}"
+                    );
+
+                var stats = config.Poms[type];
+                if (stats.Cost <= 0)
+                    throw new InvalidDataException($"Cost for {type} must be > 0.");
+                if (stats.Hunger <= 0)
+                    throw new InvalidDataException($"Hunger for {type} must be > 0.");
+                if (stats.Energy <= 0)
+                    throw new InvalidDataException($"Energy for {type} must be > 0.");
+                if (stats.Strength <= 0)
+                    throw new InvalidDataException($"Strength for {type} must be > 0.");
             }
         }
 
@@ -108,16 +123,24 @@ namespace PomomonServer.Services
 
         private static void ValidateBattlesConstants(MatchConfig config)
         {
-            if (
-                config.Battles.CalculationConstants.Efficiency.Advantage <= 0
-                || config.Battles.CalculationConstants.Efficiency.Disadvantage <= 0
-            )
-                throw new InvalidDataException("Efficiency constants must be > 0.");
-            if (
-                config.Battles.CalculationConstants.Terrain.Unique <= 0
-                || config.Battles.CalculationConstants.Terrain.Shared <= 0
-            )
-                throw new InvalidDataException("Terrain constants must be > 0.");
+            var eff = config.Battles.CalculationConstants.Efficiency;
+            if (eff.Advantage < 1.0f)
+                throw new InvalidDataException("Pom advantage modifier must be >= 1.0.");
+            if (eff.Disadvantage > 1.0f)
+                throw new InvalidDataException("Pom disadvantage modifier must be <= 1.0.");
+            if (eff.Disadvantage < 0f)
+                throw new InvalidDataException("Pom disadvantage modifier must be >= 0.");
+
+            var terrain = config.Battles.CalculationConstants.Terrain;
+            if (terrain.Unique < terrain.Shared)
+                throw new InvalidDataException(
+                    "Unique terrain modifier must be >= shared terrain modifier."
+                );
+            if (terrain.Shared < 1.0f)
+                throw new InvalidDataException("Shared terrain modifier must be >= 1.0 (Neutral).");
+
+            if (config.Battles.CalculationConstants.DefenderBonus < 1.0f)
+                throw new InvalidDataException("Defender bonus must be >= 1.0.");
         }
     }
 }

@@ -24,6 +24,20 @@ namespace PomomonServer.Models
                         Type = TileType.STARTFIELD,
                         Terrain = TerrainType.SAVANNA,
                     },
+                    new Tile
+                    {
+                        X = 1,
+                        Y = 0,
+                        Type = TileType.STARTFIELD,
+                        Terrain = TerrainType.FOREST,
+                    },
+                    new Tile
+                    {
+                        X = 0,
+                        Y = 1,
+                        Type = TileType.ARENA,
+                        Terrain = TerrainType.GLACIER,
+                    },
                 },
                 WaterRoutes = new List<List<Coordinate>>(),
             };
