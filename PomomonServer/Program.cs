@@ -22,6 +22,8 @@ builder.Services.AddSingleton<MatchConfigService>();
 
 var app = builder.Build();
 
+PomomonServer.Tools.Log.Initialize(app.Services.GetRequiredService<ILoggerFactory>());
+
 using (var scope = app.Services.CreateScope())
 {
     var boardService = scope.ServiceProvider.GetRequiredService<BoardConfigService>();
