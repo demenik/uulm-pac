@@ -2,6 +2,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using PomomonServer.Models;
+using PomomonServer.Tools;
 
 namespace PomomonServer.Network
 {
@@ -24,6 +25,9 @@ namespace PomomonServer.Network
     /// </summary>
     public class ConnectedClient
     {
+        private static readonly ILogger<ConnectedClient>? _logger =
+            Log.ForContext<ConnectedClient>();
+
         /// <summary> Gets the unique identifier of the session the client is currently associated with. </summary>
         public Guid SessionId { get; }
 
@@ -80,6 +84,15 @@ namespace PomomonServer.Network
             {
                 var message = payload.ToMessage();
                 var json = message.ToJson();
+
+                _logger?.LogDebug(
+                    "Sending {MessageType} to {PlayerName} ({PlayerId}): {Payload}",
+                    message.Type,
+                    Name,
+                    PlayerId,
+                    json
+                );
+
                 var buffer = Encoding.UTF8.GetBytes(json);
 
                 await _socket.SendAsync(
@@ -99,6 +112,14 @@ namespace PomomonServer.Network
         /// If null, the default reason for this error code will be sent.</param>
         public async Task SendErrorAsync(ErrorCode code, String? reason)
         {
+            _logger?.LogWarning(
+                "Sending error {ErrorCode} to {PlayerName} ({PlayerId}): {Reason}",
+                code,
+                Name,
+                PlayerId,
+                reason ?? code.DefaultReason()
+            );
+
             await this.SendAsync(
                 new ErrorData { Code = code, Reason = reason ?? code.DefaultReason() }
             );
@@ -111,6 +132,13 @@ namespace PomomonServer.Network
         /// <returns>A task that represents the asynchronous disconnect operation.</returns>
         public async Task DisconnectAsync(string reason)
         {
+            _logger?.LogInformation(
+                "Closing connection for {PlayerName} ({PlayerId}): {Reason}",
+                Name,
+                PlayerId,
+                reason
+            );
+
             if (_socket.State == WebSocketState.Open)
             {
                 await _socket.CloseAsync(
@@ -146,13 +174,28 @@ namespace PomomonServer.Network
                     {
                         var (type, payload) = json.ParseMessage();
 
+                        _logger?.LogDebug(
+                            "Received {MessageType} from {PlayerName} ({PlayerId}): {Payload}",
+                            type,
+                            Name,
+                            PlayerId,
+                            json
+                        );
+
                         if (OnMessageReceived != null)
                         {
                             await OnMessageReceived.Invoke(this, payload);
                         }
                     }
-                    catch (JsonException)
+                    catch (JsonException ex)
                     {
+                        _logger?.LogError(
+                            ex,
+                            "Failed to parse message from {PlayerName} ({PlayerId}): {Payload}",
+                            Name,
+                            PlayerId,
+                            json
+                        );
                         await SendAsync(new InvalidMessageData { InvalidMessage = json });
                     }
                 }

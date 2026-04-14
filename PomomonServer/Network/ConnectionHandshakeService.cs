@@ -2,6 +2,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using PomomonServer.Models;
+using PomomonServer.Tools;
 
 namespace PomomonServer.Network
 {
@@ -11,6 +12,9 @@ namespace PomomonServer.Network
     /// </summary>
     public class ConnectionHandshakeService
     {
+        private static readonly ILogger<ConnectionHandshakeService>? _logger =
+            Log.ForContext<ConnectionHandshakeService>();
+
         private readonly SessionManager _sessionManager;
 
         /// <summary>
@@ -30,6 +34,7 @@ namespace PomomonServer.Network
         /// <returns>A task representing the asynchronous handshake operation.</returns>
         public async Task HandleNewConnectionAsync(WebSocket socket)
         {
+            _logger?.LogInformation("New WebSocket connection established.");
             var buffer = new byte[1024 * 4];
 
             try
@@ -39,16 +44,22 @@ namespace PomomonServer.Network
                     CancellationToken.None
                 );
                 if (result.MessageType == WebSocketMessageType.Close)
+                {
+                    _logger?.LogInformation("WebSocket closed before handshake.");
                     return;
+                }
 
                 var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
                 var (type, payload) = json.ParseMessage();
+
+                _logger?.LogDebug("Handshake: Received {MessageType}: {Payload}", type, json);
 
                 // =================================
                 // PATH A: New player (HELLO_SERVER)
                 // =================================
                 if (type == MessageType.HELLO_SERVER)
                 {
+                    _logger?.LogInformation("Handshake: Processing HELLO_SERVER.");
                     var helloData = new HelloClientData
                     {
                         Sessions = _sessionManager.GetAvailableSessions(),
@@ -62,15 +73,28 @@ namespace PomomonServer.Network
                     json = Encoding.UTF8.GetString(buffer, 0, result.Count);
                     var (nextType, nextPayload) = json.ParseMessage();
 
+                    _logger?.LogDebug(
+                        "Handshake: Received {MessageType}: {Payload}",
+                        nextType,
+                        json
+                    );
+
                     if (nextType == MessageType.CONNECT && nextPayload is ConnectData connectData)
                     {
                         await ProcessInitialConnectAsync(socket, connectData);
                     }
                     else
                     {
+                        _logger?.LogWarning(
+                            "Handshake: Unexpected message {MessageType} after HELLO_SERVER.",
+                            nextType
+                        );
                         await SendErrorAndCloseAsync(
                             socket,
-                            (ErrorCode.FORBIDDEN_PHASE_ACTION, "Expected CONNECT after HELLO_CLIENT.")
+                            (
+                                ErrorCode.FORBIDDEN_PHASE_ACTION,
+                                "Expected CONNECT after HELLO_CLIENT."
+                            )
                         );
                     }
                 }
@@ -79,6 +103,10 @@ namespace PomomonServer.Network
                 // ==========================================
                 else if (type == MessageType.RECONNECT && payload is ReconnectData reconnectData)
                 {
+                    _logger?.LogInformation(
+                        $"Handshake: Processing RECONNECT for PlayerId {reconnectData.PlayerId}.",
+                        reconnectData.PlayerId
+                    );
                     await ProcessReconnectAsync(socket, reconnectData);
                 }
                 // ============================
@@ -86,14 +114,19 @@ namespace PomomonServer.Network
                 // ============================
                 else
                 {
+                    _logger?.LogWarning("Handshake: Invalid first message {MessageType}.", type);
                     await SendErrorAndCloseAsync(
                         socket,
-                        (ErrorCode.FORBIDDEN_PHASE_ACTION, "First message must be HELLO_SERVER or RECONNECT.")
+                        (
+                            ErrorCode.FORBIDDEN_PHASE_ACTION,
+                            "First message must be HELLO_SERVER or RECONNECT."
+                        )
                     );
                 }
             }
-            catch (JsonException)
+            catch (JsonException ex)
             {
+                _logger?.LogError(ex, "Handshake: Malformed JSON or protocol violation.");
                 await SendErrorAndCloseAsync(
                     socket,
                     (ErrorCode.INVALID_ENUM, "Malformed JSON during handshake.")
@@ -101,7 +134,7 @@ namespace PomomonServer.Network
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Handshake failed: {ex.Message}");
+                _logger?.LogError(ex, "Handshake: Unexpected error.");
                 if (socket.State == WebSocketState.Open)
                 {
                     await socket.CloseAsync(
@@ -145,14 +178,15 @@ namespace PomomonServer.Network
 
             if (await _sessionManager.TryJoinSessionAsync(client, reconnectToken))
             {
+                _logger?.LogInformation(
+                    $"Handshake: Player {client.Name} successfully connected as {client.Role}.",
+                    client.Name
+                );
                 await client.ListenAsync();
             }
             else // TODO: returning different kinds of errors to client instead of MAX_PLAYER_COUNT_REACHED
             {
-                await SendErrorAndCloseAsync(
-                    socket,
-                    (ErrorCode.MAX_PLAYER_COUNT_REACHED, null)
-                );
+                await SendErrorAndCloseAsync(socket, (ErrorCode.MAX_PLAYER_COUNT_REACHED, null));
                 return;
             }
         }
@@ -166,7 +200,10 @@ namespace PomomonServer.Network
             {
                 await SendErrorAndCloseAsync(
                     socket,
-                    (ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST, "Invalid reconnect data or token expired.")
+                    (
+                        ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST,
+                        "Invalid reconnect data or token expired."
+                    )
                 );
                 return;
             }
@@ -194,7 +231,10 @@ namespace PomomonServer.Network
             {
                 await SendErrorAndCloseAsync(
                     socket,
-                    (ErrorCode.SESSION_DOESNT_EXIST, "Could not reconnect to the specified session.")
+                    (
+                        ErrorCode.SESSION_DOESNT_EXIST,
+                        "Could not reconnect to the specified session."
+                    )
                 );
             }
         }
@@ -217,17 +257,16 @@ namespace PomomonServer.Network
         {
             error.Item2 ??= error.Item1.DefaultReason();
 
-            await SendRawAsync(socket, new ErrorData()
-            {
-                Code = error.Item1,
-                Reason = error.Item2
-            });
+            await SendRawAsync(
+                socket,
+                new ErrorData() { Code = error.Item1, Reason = error.Item2 }
+            );
 
             await socket.CloseAsync(
                 WebSocketCloseStatus.NormalClosure,
                 "Handshake failed",
                 CancellationToken.None
-                );
+            );
         }
     }
 }
