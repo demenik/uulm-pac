@@ -12,7 +12,7 @@ public class LobbyPlayer
     /// <summary>
     /// Gets the underlying <see cref="ConnectedClient"/> for this player.
     /// </summary>
-    public ConnectedClient Client { get; }
+    public ConnectedClient Client { get; private set; }
 
     /// <summary>
     /// Gets or sets the <see cref="CharacterType"/> currently selected by the player.
@@ -26,5 +26,14 @@ public class LobbyPlayer
     public LobbyPlayer(ConnectedClient client)
     {
         Client = client;
+    }
+
+    /// <summary>
+    /// Reconnects the new <see cref="ConnectedClient"/> to this <see cref="LobbyPlayer"/> instance.
+    /// </summary>
+    /// <param name="client">The <see cref="ConnectedClient"/> to be reconnected.</param>
+    public void ReconnectClient(ConnectedClient client)
+    {
+        this.Client = client;
     }
 }
