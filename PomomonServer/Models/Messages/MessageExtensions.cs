@@ -43,7 +43,7 @@ namespace PomomonServer.Models
             if (!isServerMessage)
             {
                 throw new InvalidOperationException(
-                    $"The server is not allowed to send messageType: {message.Type}"
+                    $"The server is not allowed to send messageType: {message.Type}. If this is intentional, use UncheckedToMessage()."
                 );
             }
 
@@ -147,7 +147,9 @@ namespace PomomonServer.Models
 
             if (!isClientMessage)
             {
-                throw new JsonException($"Clients are not allowed to send messageType: {type}");
+                throw new JsonException(
+                    $"Clients are not allowed to send messageType: {type}. If this is intentional, use UncheckedParseMessage()."
+                );
             }
 
             return (type, payload);
