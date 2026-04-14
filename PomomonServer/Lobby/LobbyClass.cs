@@ -1,4 +1,5 @@
-﻿using PomomonServer.Models;
+using System.Collections.Concurrent;
+using PomomonServer.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Lobby;
@@ -10,6 +11,7 @@ namespace PomomonServer.Lobby;
 public class LobbyClass
 {
     private readonly Session _session;
+    private readonly ConcurrentDictionary<Guid, LobbyPlayer> _lobbyPlayers = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LobbyClass"/> class and sets up event handlers for player join, leave, and reconnect events.
@@ -20,18 +22,40 @@ public class LobbyClass
 
         // TODO unsubscribe after leaving lobby
 
-        _session.OnPlayerJoined += BroadcastLobbyStateAsync;
-        _session.OnPlayerLeft += BroadcastLobbyStateAsync;
-        _session.OnPlayerReconnected += BroadcastLobbyStateAsync;
+        _session.OnPlayerJoined += HandlePlayerJoined;
+        _session.OnPlayerLeft += HandlePlayerLeft;
+        _session.OnPlayerReconnected += HandlePlayerReconnected;
 
         _session.OnPlayerMessage += PlayerSentMessage;
+    }
+
+    private async Task HandlePlayerJoined(ConnectedClient client)
+    {
+        _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
+        await BroadcastLobbyStateAsync();
+    }
+
+    private async Task HandlePlayerLeft(Guid playerId)
+    {
+        _lobbyPlayers.TryRemove(playerId, out _);
+        await BroadcastLobbyStateAsync();
+    }
+
+    private async Task HandlePlayerReconnected(ConnectedClient client)
+    {
+        if (_lobbyPlayers.TryGetValue(client.PlayerId, out var lobbyPlayer))
+            lobbyPlayer.ReconnectClient(client);
+        else
+            _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
+
+        await BroadcastLobbyStateAsync();
     }
 
     /// <summary>
     /// Gives the lobby the ability to broadcast the current lobby state to all connected clients whenever a player joins, leaves,
     /// or reconnects through events.
     /// </summary>
-    private async Task BroadcastLobbyStateAsync<T>(T _)
+    private async Task BroadcastLobbyStateAsync()
     {
         var lobbyState = new PlayerInfoData
         {
@@ -41,22 +65,20 @@ public class LobbyClass
             MaxPlayers = _session.BoardConfig.MaxPlayers,
             RoomId = Guid.Empty,
             ChatUrl = "0x7e.de",
-            Players = _session
-                .Players.ToList()
-                .Where(p => p.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            Players = _lobbyPlayers
+                .Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
                 .Select(p => new PlayerEntry
                 {
-                    PlayerId = p.PlayerId,
-                    Name = p.Name,
-                    Role = p.Role,
-                    Character = CharacterType.NONE, // TODO: Character selection and ready state
-                    Ready = false,
+                    PlayerId = p.Client.PlayerId,
+                    Name = p.Client.Name,
+                    Role = p.Client.Role,
+                    Character = p.SelectedCharacter,
+                    Ready = false, // TODO: Ready state
                 })
                 .ToList(),
-            Spectators = _session
-                .Players.ToList()
-                .Where(p => p.Role == PlayerRole.SPECTATOR)
-                .Select(p => p.Name)
+            Spectators = _lobbyPlayers
+                .Values.Where(p => p.Client.Role == PlayerRole.SPECTATOR)
+                .Select(p => p.Client.Name)
                 .ToList(),
             GameRunning = _session.IsGameRunning,
         };
@@ -66,6 +88,9 @@ public class LobbyClass
 
     private async Task PlayerSentMessage(ConnectedClient client, object payload)
     {
+        if (!_lobbyPlayers.TryGetValue(client.PlayerId, out var lobbyPlayer))
+            return;
+
         switch (payload)
         {
             default:
