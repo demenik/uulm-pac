@@ -73,7 +73,7 @@ public class LobbyClass
                     Name = p.Client.Name,
                     Role = p.Client.Role,
                     Character = p.SelectedCharacter,
-                    Ready = false, // TODO: Ready state
+                    Ready = p.IsReady,
                 })
                 .ToList(),
             Spectators = _lobbyPlayers
@@ -96,6 +96,9 @@ public class LobbyClass
             case CharacterChosenData data:
                 await HandleCharacterChosen(lobbyPlayer, data);
                 break;
+            case ReadyData data:
+                await HandleReady(lobbyPlayer, data);
+                break;
             default:
                 await client.SendErrorAsync(
                     ErrorCode.FORBIDDEN_PHASE_ACTION,
@@ -110,6 +113,12 @@ public class LobbyClass
         if (player.Client.Role == PlayerRole.SPECTATOR)
         {
             await player.Client.SendErrorAsync(ErrorCode.SPECTATORS_CANT_PICK_CHARACTERS, null);
+            return;
+        }
+
+        if (player.IsReady)
+        {
+            await player.Client.SendErrorAsync(ErrorCode.PLAYER_ALREADY_READY, null);
             return;
         }
 
@@ -132,6 +141,30 @@ public class LobbyClass
         }
 
         player.SelectedCharacter = data.Character;
+        await BroadcastLobbyStateAsync();
+    }
+
+    private async Task HandleReady(LobbyPlayer player, ReadyData data)
+    {
+        if (player.Client.Role == PlayerRole.SPECTATOR)
+        {
+            await player.Client.SendErrorAsync(
+                ErrorCode.FORBIDDEN_PHASE_ACTION,
+                "Spectators cannot be ready."
+            );
+            return;
+        }
+
+        if (data.Ready && player.SelectedCharacter == CharacterType.NONE)
+        {
+            await player.Client.SendErrorAsync(
+                ErrorCode.FORBIDDEN_PHASE_ACTION,
+                "You must select a character before you can be ready."
+            );
+            return;
+        }
+
+        player.IsReady = data.Ready;
         await BroadcastLobbyStateAsync();
     }
 }

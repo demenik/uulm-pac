@@ -20,6 +20,11 @@ public class LobbyPlayer
     public CharacterType SelectedCharacter { get; set; } = CharacterType.NONE;
 
     /// <summary>
+    /// Gets or sets the ready state of the player.
+    /// </summary>
+    public bool IsReady { get; set; } = false;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="LobbyPlayer"/> class.
     /// </summary>
     /// <param name="client">The <see cref="ConnectedClient"/> to be wrapped.</param>
