@@ -176,6 +176,9 @@ public class LobbyClass
             case ReadyData data:
                 await HandleReady(lobbyPlayer, data);
                 break;
+            case LeaveSessionData data:
+                await HandleLeaveSession(lobbyPlayer, data);
+                break;
             default:
                 await client.SendErrorAsync(
                     ErrorCode.FORBIDDEN_PHASE_ACTION,
@@ -251,5 +254,11 @@ public class LobbyClass
             await StartGameIfPossible();
         else
             await BroadcastLobbyStateAsync();
+    }
+
+    private async Task HandleLeaveSession(LobbyPlayer player, LeaveSessionData data)
+    {
+        await player.Client.DisconnectAsync("Player left the session");
+        await _session.RemovePlayerAsync(player.Client.PlayerId);
     }
 }
