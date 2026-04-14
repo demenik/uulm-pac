@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
-using PomomonServer.Models;
 using PomomonServer.Lobby;
+using PomomonServer.Models;
 
 namespace PomomonServer.Network
 {
@@ -35,9 +35,7 @@ namespace PomomonServer.Network
 
         /// <summary> Returns the number of players in this session. </summary>
         public int ConnectedPlayersCount =>
-            _players.Values.Count(player =>
-                player.Role is PlayerRole.PLAYER or PlayerRole.AI
-            );
+            _players.Values.Count(player => player.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
         /// <summary> Thread-safe dictionary storing all currently associated players, keyed by their unique PlayerId. </summary>
         private readonly ConcurrentDictionary<Guid, ConnectedClient> _players = new();
@@ -47,6 +45,11 @@ namespace PomomonServer.Network
 
         /// <summary> Occurs when an existing player reconnects to the session after a connection loss. </summary>
         public event Func<ConnectedClient, Task>? OnPlayerReconnected;
+
+        /// <summary> Occurs when any connected player sends a message. </summary>
+        public event MessageRecievedHandler? OnPlayerMessage;
+        private readonly ConcurrentDictionary<Guid, MessageRecievedHandler> _clientMessageHandlers =
+            new();
 
         /// <summary> Occurs when a player is removed from the session. </summary>
         public event Func<Guid, Task>? OnPlayerLeft;
@@ -88,15 +91,31 @@ namespace PomomonServer.Network
             if (IsGameRunning)
                 return false;
 
-            if ((client.Role is PlayerRole.PLAYER or PlayerRole.AI) && ConnectedPlayersCount >= BoardConfig.MaxPlayers)
+            if (
+                (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+                && ConnectedPlayersCount >= BoardConfig.MaxPlayers
+            )
                 return false;
 
-            if (_players.Values.Any(p => p.Name.Equals(client.Name, StringComparison.OrdinalIgnoreCase)))
+            if (
+                _players.Values.Any(p =>
+                    p.Name.Equals(client.Name, StringComparison.OrdinalIgnoreCase)
+                )
+            )
                 return false;
-
 
             if (_players.TryAdd(client.PlayerId, client))
             {
+                MessageRecievedHandler handler = async (ConnectedClient client, object payload) =>
+                {
+                    if (OnPlayerMessage != null)
+                    {
+                        await OnPlayerMessage.Invoke(client, payload);
+                    }
+                };
+                _clientMessageHandlers.TryAdd(client.PlayerId, handler);
+                client.OnMessageReceived += handler;
+
                 await (OnPlayerJoined?.Invoke(client) ?? Task.CompletedTask);
                 return true;
             }
@@ -115,6 +134,23 @@ namespace PomomonServer.Network
         {
             if (_players.TryGetValue(client.PlayerId, out var oldClient))
             {
+                if (_clientMessageHandlers.TryRemove(client.PlayerId, out var oldHandler))
+                {
+                    oldClient.OnMessageReceived -= oldHandler;
+                }
+                MessageRecievedHandler newHandler = async (
+                    ConnectedClient client,
+                    object payload
+                ) =>
+                {
+                    if (OnPlayerMessage != null)
+                    {
+                        await OnPlayerMessage.Invoke(client, payload);
+                    }
+                };
+                _clientMessageHandlers.TryAdd(client.PlayerId, newHandler);
+                client.OnMessageReceived += newHandler;
+
                 _players[client.PlayerId] = client;
 
                 await (OnPlayerReconnected?.Invoke(client) ?? Task.CompletedTask);
