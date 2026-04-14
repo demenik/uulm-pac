@@ -460,6 +460,58 @@ namespace PomomonServer.Tests.Lobby
         }
 
         [Fact]
+        public async Task LeaveSession_RemovesPlayerAndResetsTimer()
+        {
+            // Arrange
+            var config = MatchConfig.Default;
+            config.Durations.Lobby = 1000;
+            var session = new Session(Guid.NewGuid(), config, CreateTwoPlayerBoard(), 10);
+
+            var socket1 = new FakeWebSocket();
+            var client1 = new ConnectedClient(
+                Guid.NewGuid(),
+                session.Id,
+                "Ash",
+                PlayerRole.PLAYER,
+                socket1
+            );
+            await session.AddPlayerAsync(client1);
+
+            var socket2Id = Guid.NewGuid();
+            var socket2 = new FakeWebSocket();
+            var client2 = new ConnectedClient(
+                socket2Id,
+                session.Id,
+                "Misty",
+                PlayerRole.PLAYER,
+                socket2
+            );
+            await session.AddPlayerAsync(client2);
+
+            // Timer should be started now
+            var infoBefore = (PlayerInfoData)
+                socket1.SentMessages.Last().UncheckedParseMessage().Payload;
+            Assert.NotEqual(0, infoBefore.TimerStart);
+
+            // Act
+            socket2.AddReceiveMessage(new LeaveSessionData().UncheckedToMessage().ToJson());
+            await client2.ListenAsync();
+
+            // Assert
+            // Player 2 should be gone from PlayerInfo broadcasted to Player 1
+            var lastMsg = socket1.SentMessages.Last();
+            Assert.Contains("PLAYER_INFO", lastMsg);
+            Assert.DoesNotContain("Misty", lastMsg);
+
+            // Timer should be reset (0) because only 1 player remains
+            var infoAfter = (PlayerInfoData)lastMsg.UncheckedParseMessage().Payload;
+            Assert.Equal(0, infoAfter.TimerStart);
+
+            // Socket should be closed
+            Assert.Equal(System.Net.WebSockets.WebSocketState.Closed, socket2.State);
+        }
+
+        [Fact]
         public async Task LobbyTimer_StartsOnTwoPlayers()
         {
             // Arrange
