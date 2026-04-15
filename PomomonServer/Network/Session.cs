@@ -166,8 +166,13 @@ namespace PomomonServer.Network
         /// <returns>A task representing the asynchronous removal operation.</returns>
         public async Task RemovePlayerAsync(Guid playerId)
         {
-            if (_players.TryRemove(playerId, out _))
+            if (_players.TryRemove(playerId, out var client))
             {
+                if (_clientMessageHandlers.TryRemove(client.PlayerId, out var oldHandler))
+                {
+                    client.OnMessageReceived -= oldHandler;
+                }
+
                 await (OnPlayerLeft?.Invoke(playerId) ?? Task.CompletedTask);
                 await Task.FromResult(true);
             }
