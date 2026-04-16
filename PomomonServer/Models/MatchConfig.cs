@@ -21,8 +21,18 @@ namespace PomomonServer.Models
                     MaxStrikes = 3,
                     PomFleeChance = 0.2f,
                     arenaExtraHunger = 1,
-                    PomsToCaptureTile = new Dictionary<TileType, int>(),
-                    MaxPoms = new Dictionary<TileType, int>(),
+                    PomsToCaptureTile = new Dictionary<TileType, int>
+                    {
+                        { TileType.NORMAL, 3 },
+                        { TileType.BERRYFARM, 5 },
+                        { TileType.ARENA, 8 },
+                    },
+                    MaxPoms = new Dictionary<TileType, int>
+                    {
+                        { TileType.NORMAL, 10 },
+                        { TileType.BERRYFARM, 15 },
+                        { TileType.ARENA, 20 },
+                    },
                 },
                 Durations = new DurationsSettings
                 {
@@ -43,12 +53,49 @@ namespace PomomonServer.Models
                     Start = new StartEconomy
                     {
                         Berries = 10,
-                        Poms = new Dictionary<PomType, int>(),
+                        Poms = new Dictionary<PomType, int>
+                        {
+                            { PomType.FIRE, 2 },
+                            { PomType.WATER, 2 },
+                            { PomType.PLANT, 2 },
+                        },
                     },
                     Income = new IncomeSettings { Tile = 2, FarmBonus = 3 },
                     Cost = new EconomyCost { WaterRoutes = 2 },
                 },
-                Poms = new Dictionary<PomType, PomStats>(),
+                Poms = new Dictionary<PomType, PomStats>
+                {
+                    {
+                        PomType.FIRE,
+                        new PomStats
+                        {
+                            Cost = 4,
+                            Hunger = 3,
+                            Energy = 6,
+                            Strength = 7,
+                        }
+                    },
+                    {
+                        PomType.WATER,
+                        new PomStats
+                        {
+                            Cost = 2,
+                            Hunger = 1,
+                            Energy = 4,
+                            Strength = 5,
+                        }
+                    },
+                    {
+                        PomType.PLANT,
+                        new PomStats
+                        {
+                            Cost = 3,
+                            Hunger = 2,
+                            Energy = 5,
+                            Strength = 6,
+                        }
+                    },
+                },
                 Battles = new BattlesSettings
                 {
                     CalculationConstants = new CalculationConstants

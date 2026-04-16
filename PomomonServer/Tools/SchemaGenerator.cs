@@ -18,7 +18,7 @@ namespace PomomonServer.Tools
             var schemaMap = new Dictionary<Type, string>
             {
                 { typeof(BoardConfig), "board.schema.json" },
-                { typeof(MatchConfig), "match.schema.json" },
+                { typeof(MatchConfig), "game.schema.json" },
             };
 
             var configDir = Path.Combine(Directory.GetCurrentDirectory(), "..", "config");

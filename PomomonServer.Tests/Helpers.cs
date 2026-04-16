@@ -13,11 +13,13 @@ namespace PomomonServer.Tests
         /// </summary>
         public static SessionManager CreateTestSessionManager()
         {
-            var matchService = new MatchConfigService();
-            matchService.LoadMatchConfigFromJson(MatchConfig.Default.ToJson());
-            var boardService = new BoardConfigService();
-            boardService.LoadBoardConfigFromJson(BoardConfig.Default.ToJson());
-            return new SessionManager(matchService, boardService);
+            var configService = new ConfigService();
+            configService.LoadConfigPairFromJson(
+                "lobby_test",
+                BoardConfig.Default.ToJson(),
+                MatchConfig.Default.ToJson()
+            );
+            return new SessionManager(configService);
         }
     }
 
