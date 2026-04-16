@@ -117,6 +117,7 @@ public class LobbyClass
                 availableChars.RemoveAt(charIndex);
             }
         }
+        await BroadcastLobbyStateAsync();
 
         await StartGameIfPossible();
     }
