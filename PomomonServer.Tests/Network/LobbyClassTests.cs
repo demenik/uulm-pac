@@ -1,4 +1,3 @@
-using PomomonServer.Lobby;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -6,41 +5,11 @@ namespace PomomonServer.Tests.Network
 {
     public class LobbyClassTests
     {
-        private BoardConfig CreateTwoPlayerBoard()
-        {
-            return new BoardConfig
-            {
-                Tiles = new List<Tile>
-                {
-                    new Tile
-                    {
-                        X = 0,
-                        Y = 0,
-                        Type = TileType.STARTFIELD,
-                        Terrain = TerrainType.SAVANNA,
-                    },
-                    new Tile
-                    {
-                        X = 1,
-                        Y = 1,
-                        Type = TileType.STARTFIELD,
-                        Terrain = TerrainType.SAVANNA,
-                    },
-                },
-                WaterRoutes = new List<List<Coordinate>>(),
-            };
-        }
-
         [Fact]
         public async Task AddPlayerAsync_BroadcastsLobbyStateToAllClients()
         {
             // Arrange
-            var session = new Session(
-                Guid.NewGuid(),
-                MatchConfig.Default,
-                CreateTwoPlayerBoard(),
-                10
-            );
+            var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
             var socket1 = new FakeWebSocket();
             var client1 = Helpers.CreateTestConnectedClient(
                 playerId: Guid.NewGuid(),
@@ -77,12 +46,7 @@ namespace PomomonServer.Tests.Network
         public async Task RemovePlayerAsync_BroadcastsLobbyStateToRemainingClients()
         {
             // Arrange
-            var session = new Session(
-                Guid.NewGuid(),
-                MatchConfig.Default,
-                CreateTwoPlayerBoard(),
-                10
-            );
+            var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
             var socket1 = new FakeWebSocket();
             var client1 = Helpers.CreateTestConnectedClient(
                 playerId: Guid.NewGuid(),
