@@ -12,10 +12,22 @@ namespace PomomonServer.Tests.Network
             {
                 Tiles = new List<Tile>
                 {
-                    new Tile { X = 0, Y = 0, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA },
-                    new Tile { X = 1, Y = 1, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA }
+                    new Tile
+                    {
+                        X = 0,
+                        Y = 0,
+                        Type = TileType.STARTFIELD,
+                        Terrain = TerrainType.SAVANNA,
+                    },
+                    new Tile
+                    {
+                        X = 1,
+                        Y = 1,
+                        Type = TileType.STARTFIELD,
+                        Terrain = TerrainType.SAVANNA,
+                    },
                 },
-                WaterRoutes = new List<List<Coordinate>>()
+                WaterRoutes = new List<List<Coordinate>>(),
             };
         }
 
@@ -23,12 +35,29 @@ namespace PomomonServer.Tests.Network
         public async Task AddPlayerAsync_BroadcastsLobbyStateToAllClients()
         {
             // Arrange
-            var session = new Session(Guid.NewGuid(), MatchConfig.Default, CreateTwoPlayerBoard(), 10);
+            var session = new Session(
+                Guid.NewGuid(),
+                MatchConfig.Default,
+                CreateTwoPlayerBoard(),
+                10
+            );
             var socket1 = new FakeWebSocket();
-            var client1 = new ConnectedClient(Guid.NewGuid(), session.Id, "Ash", PlayerRole.PLAYER, socket1);
+            var client1 = Helpers.CreateTestConnectedClient(
+                playerId: Guid.NewGuid(),
+                sessionId: session.Id,
+                name: "Ash",
+                role: PlayerRole.PLAYER,
+                socket: socket1
+            );
 
             var socket2 = new FakeWebSocket();
-            var client2 = new ConnectedClient(Guid.NewGuid(), session.Id, "Misty", PlayerRole.PLAYER, socket2);
+            var client2 = Helpers.CreateTestConnectedClient(
+                playerId: Guid.NewGuid(),
+                sessionId: session.Id,
+                name: "Misty",
+                role: PlayerRole.PLAYER,
+                socket: socket2
+            );
 
             // Act
             await session.AddPlayerAsync(client1);
@@ -48,13 +77,30 @@ namespace PomomonServer.Tests.Network
         public async Task RemovePlayerAsync_BroadcastsLobbyStateToRemainingClients()
         {
             // Arrange
-            var session = new Session(Guid.NewGuid(), MatchConfig.Default, CreateTwoPlayerBoard(), 10);
+            var session = new Session(
+                Guid.NewGuid(),
+                MatchConfig.Default,
+                CreateTwoPlayerBoard(),
+                10
+            );
             var socket1 = new FakeWebSocket();
-            var client1 = new ConnectedClient(Guid.NewGuid(), session.Id, "Ash", PlayerRole.PLAYER, socket1);
+            var client1 = Helpers.CreateTestConnectedClient(
+                playerId: Guid.NewGuid(),
+                sessionId: session.Id,
+                name: "Ash",
+                role: PlayerRole.PLAYER,
+                socket: socket1
+            );
 
             var socket2 = new FakeWebSocket();
             var client2Id = Guid.NewGuid();
-            var client2 = new ConnectedClient(client2Id, session.Id, "Misty", PlayerRole.PLAYER, socket2);
+            var client2 = Helpers.CreateTestConnectedClient(
+                playerId: client2Id,
+                sessionId: session.Id,
+                name: "Misty",
+                role: PlayerRole.PLAYER,
+                socket: socket2
+            );
 
             await session.AddPlayerAsync(client1);
             await session.AddPlayerAsync(client2);
@@ -76,11 +122,23 @@ namespace PomomonServer.Tests.Network
             // Arrange
             var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
             var socket1 = new FakeWebSocket();
-            var client1 = new ConnectedClient(Guid.NewGuid(), session.Id, "Ash", PlayerRole.PLAYER, socket1);
+            var client1 = Helpers.CreateTestConnectedClient(
+                playerId: Guid.NewGuid(),
+                sessionId: session.Id,
+                name: "Ash",
+                role: PlayerRole.PLAYER,
+                socket: socket1
+            );
             await session.AddPlayerAsync(client1);
 
             var newSocket1 = new FakeWebSocket();
-            var reconnectedClient = new ConnectedClient(client1.PlayerId, session.Id, "Ash", PlayerRole.PLAYER, newSocket1);
+            var reconnectedClient = Helpers.CreateTestConnectedClient(
+                playerId: client1.PlayerId,
+                sessionId: session.Id,
+                name: "Ash",
+                role: PlayerRole.PLAYER,
+                socket: newSocket1
+            );
 
             // Act
             await session.ReconnectPlayerAsync(reconnectedClient);
