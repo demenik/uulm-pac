@@ -15,6 +15,8 @@ public class LobbyClass
     private CancellationTokenSource? _timerCts;
     private long _timerStart;
 
+    private readonly Random _random = new();
+
     /// <summary>
     /// Initializes a new instance of the <see cref="LobbyClass"/> class and sets up event handlers for player join, leave, and reconnect events.
     /// </summary>
@@ -99,11 +101,25 @@ public class LobbyClass
 
     private async Task OnTimerExpired()
     {
-        foreach (var player in _lobbyPlayers.Values)
+        var participants = _lobbyPlayers
+            .Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            .ToList();
+
+        var availableChars = Enum.GetValues<CharacterType>()
+            .Where(c =>
+                c != CharacterType.NONE && !_lobbyPlayers.Values.Any(p => p.SelectedCharacter == c)
+            )
+            .ToList();
+
+        foreach (var player in participants)
         {
-            if (player.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            player.IsReady = true;
+
+            if (player.SelectedCharacter == CharacterType.NONE && availableChars.Count > 0)
             {
-                player.IsReady = true;
+                var charIndex = _random.Next(availableChars.Count);
+                player.SelectedCharacter = availableChars[charIndex];
+                availableChars.RemoveAt(charIndex);
             }
         }
 
