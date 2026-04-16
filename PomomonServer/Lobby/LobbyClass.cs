@@ -252,13 +252,10 @@ public class LobbyClass
         }
 
         player.IsReady = data.Ready;
+        await BroadcastLobbyStateAsync();
 
-        bool allReady = Participants.All(p => p.IsReady);
-
-        if (allReady)
+        if (Participants.All(p => p.IsReady))
             await StartGameIfPossible();
-        else
-            await BroadcastLobbyStateAsync();
     }
 
     private async Task HandleLeaveSession(LobbyPlayer player, LeaveSessionData data)
