@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using PomomonServer.Ingame;
 using PomomonServer.Lobby;
 using PomomonServer.Models;
 
@@ -46,6 +47,18 @@ namespace PomomonServer.Network
         /// <summary> Occurs when an existing player reconnects to the session after a connection loss. </summary>
         public event Func<ConnectedClient, Task>? OnPlayerReconnected;
 
+        /// <summary> Occurs when the game match officially starts. </summary>
+        public event Func<Task>? OnGameStarted;
+
+        /// <summary>
+        /// Marks the game as running and triggers the <see cref="OnGameStarted"/> event.
+        /// </summary>
+        public async Task StartGame()
+        {
+            IsGameRunning = true;
+            await (OnGameStarted?.Invoke() ?? Task.CompletedTask);
+        }
+
         /// <summary> Occurs when any connected player sends a message. </summary>
         public event MessageRecievedHandler? OnPlayerMessage;
         private readonly ConcurrentDictionary<Guid, MessageRecievedHandler> _clientMessageHandlers =
@@ -72,7 +85,9 @@ namespace PomomonServer.Network
             MatchConfig = matchConfig;
             BoardConfig = boardConfig;
             MessageLimitPerSecond = messageLimitPerSecond;
+
             new LobbyClass(this);
+            new IngameClass(this);
         }
 
         /// <summary> Gets a read-only collection of all clients currently connected to this session. </summary>

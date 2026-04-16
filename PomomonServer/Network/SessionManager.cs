@@ -92,8 +92,6 @@ namespace PomomonServer.Network
             var session = new Session(sessionId, configPair.Match, configPair.Board, 5);
             _sessions.TryAdd(sessionId, session);
 
-            // TODO: new GameLogic(session);
-
             return session;
         }
 
