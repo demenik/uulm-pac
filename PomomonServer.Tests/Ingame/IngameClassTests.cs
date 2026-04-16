@@ -161,6 +161,7 @@ public class IngameClassTests
         Assert.Equal(2, round);
     }
 
+    // TODO: Once the phases are implemented, update this factory to return real phase instances.
     private class TestableIngameClass : IngameClass
     {
         private readonly Session _session;
@@ -177,6 +178,9 @@ public class IngameClassTests
         }
     }
 
+    // TODO: This mock provides test-only properties like 'WasCalled'. When moving to real phases,
+    // either update the tests to check session state changes or replace this with a proper mock
+    // framework setup for the concrete types.
     private class MockPhase : IngamePhase
     {
         public override PhaseType Type { get; }
