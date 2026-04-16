@@ -45,6 +45,9 @@ namespace PomomonServer.Network
         /// <summary> The underlying WebSocket used for communication. </summary>
         private readonly WebSocket _socket;
 
+        /// <summary> The session manager used to record protocol violations. </summary>
+        private readonly SessionManager _sessionManager;
+
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectedClient"/> class.
         /// </summary>
@@ -53,12 +56,14 @@ namespace PomomonServer.Network
         /// <param name="name">The chosen name of the player.</param>
         /// <param name="role">The role of the client.</param>
         /// <param name="socket">The established WebSocket connection.</param>
+        /// <param name="sessionManager">The manager used to record violations.</param>
         public ConnectedClient(
             Guid playerId,
             Guid sessionId,
             string name,
             PlayerRole role,
-            WebSocket socket
+            WebSocket socket,
+            SessionManager sessionManager
         )
         {
             PlayerId = playerId;
@@ -66,6 +71,7 @@ namespace PomomonServer.Network
             Name = name;
             Role = role;
             _socket = socket;
+            _sessionManager = sessionManager;
         }
 
         /// <summary>
@@ -138,8 +144,16 @@ namespace PomomonServer.Network
                             await OnMessageReceived.Invoke(this, payload);
                         }
                     }
+                    catch (ProtocolViolationException ex)
+                    {
+                        await HandleViolationAsync(ex.ErrorCode, ex.Message);
+                    }
                     catch (JsonException)
                     {
+                        await HandleViolationAsync(
+                            ErrorCode.INVALID_ENUM,
+                            "Malformed JSON or protocol violation."
+                        );
                         await SendAsync(new InvalidMessageData { InvalidMessage = json });
                     }
                 }
@@ -150,6 +164,31 @@ namespace PomomonServer.Network
                 {
                     await OnDisconnected.Invoke(this);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Handles a protocol violation by recording it and potentially kicking the client.
+        /// </summary>
+        private async Task HandleViolationAsync(ErrorCode code, string reason)
+        {
+            bool kicked = _sessionManager.RecordViolation(PlayerId);
+
+            if (kicked)
+            {
+                await SendAsync(
+                    new ErrorData
+                    {
+                        Code = ErrorCode.KICKED,
+                        Reason = ErrorCode.KICKED.DefaultReason(),
+                    }
+                );
+                await DisconnectAsync("Kicked for protocol violations.");
+                await _sessionManager.LeaveSessionAsync(PlayerId);
+            }
+            else
+            {
+                await SendAsync(new ErrorData { Code = code, Reason = reason });
             }
         }
     }

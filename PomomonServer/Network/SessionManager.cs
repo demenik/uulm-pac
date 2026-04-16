@@ -9,7 +9,14 @@ namespace PomomonServer.Network
     /// </summary>
     /// <param name="Name">The name of the player.</param>
     /// <param name="Role">The assigned role of the player.</param>
-    public record PlayerInfo(string Name, PlayerRole Role);
+    /// <param name="ViolationCount">The number of protocol violations recorded for this player.</param>
+    /// <param name="IsKicked">Indicates whether the player has been kicked from the session.</param>
+    public record PlayerInfo(
+        string Name,
+        PlayerRole Role,
+        int ViolationCount = 0,
+        bool IsKicked = false
+    );
 
     /// <summary>
     /// Manages all active game sessions and player-to-session mappings.
@@ -31,12 +38,46 @@ namespace PomomonServer.Network
 
         private readonly ConfigService _configService;
 
+        /// <summary> Gets the maximum number of protocol violations allowed before a player is kicked. </summary>
+        public int MaxProtocolViolations { get; }
+
         /// <summary> Initializes a new instance of the SessionManager and guarantees at least one open lobby. </summary>
-        public SessionManager(ConfigService configService)
+        public SessionManager(ConfigService configService, IConfiguration configuration)
         {
             _configService = configService;
+            MaxProtocolViolations = configuration.GetValue<int>("MAX_PROTOCOL_VIOLATIONS", 3);
 
             EnsureOpenLobbyExists();
+        }
+
+        /// <summary>
+        /// Increments the violation count for a specific player and returns true if they should be kicked.
+        /// </summary>
+        /// <param name="playerId">The ID of the player.</param>
+        /// <returns>True if the player has reached the violation threshold.</returns>
+        public bool RecordViolation(Guid playerId)
+        {
+            if (_playerInfos.TryGetValue(playerId, out var info))
+            {
+                var newCount = info.ViolationCount + 1;
+                var shouldKick = newCount >= MaxProtocolViolations;
+
+                _playerInfos[playerId] = info with
+                {
+                    ViolationCount = newCount,
+                    IsKicked = shouldKick,
+                };
+                return shouldKick;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Checks if a player has been kicked due to exceeding protocol violations.
+        /// </summary>
+        public bool IsKicked(Guid playerId)
+        {
+            return _playerInfos.TryGetValue(playerId, out var info) && info.IsKicked;
         }
 
         /// <summary>
@@ -142,13 +183,23 @@ namespace PomomonServer.Network
             if (_playerToSessionMap.ContainsKey(client.PlayerId))
                 return false;
 
+            // Kicked players cannot join new sessions
+            if (IsKicked(client.PlayerId))
+                return false;
+
             if (_sessions.TryGetValue(client.SessionId, out var session))
             {
                 if (await session.AddPlayerAsync(client))
                 {
                     _playerToSessionMap[client.PlayerId] = client.SessionId;
                     _reconnectTokens[client.PlayerId] = reconnectToken;
-                    _playerInfos[client.PlayerId] = new PlayerInfo(client.Name, client.Role);
+
+                    // Preserve existing PlayerInfo if it exists
+                    if (!_playerInfos.TryGetValue(client.PlayerId, out var info))
+                    {
+                        info = new PlayerInfo(client.Name, client.Role);
+                        _playerInfos[client.PlayerId] = info;
+                    }
                     return true;
                 }
             }
@@ -217,7 +268,14 @@ namespace PomomonServer.Network
                 {
                     await session.RemovePlayerAsync(playerId);
                 }
-                _reconnectTokens.TryRemove(playerId, out _);
+
+                // If they were NOT kicked, we remove their token and player info
+                if (!IsKicked(playerId))
+                {
+                    _reconnectTokens.TryRemove(playerId, out _);
+                    _playerInfos.TryRemove(playerId, out _);
+                }
+                // If they WERE kicked, we keep the token and info so they can't reconnect using that token.
 
                 CleanupEmptyLobbies();
             }

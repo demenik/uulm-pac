@@ -70,7 +70,10 @@ namespace PomomonServer.Network
                     {
                         await SendErrorAndCloseAsync(
                             socket,
-                            (ErrorCode.FORBIDDEN_PHASE_ACTION, "Expected CONNECT after HELLO_CLIENT.")
+                            (
+                                ErrorCode.FORBIDDEN_PHASE_ACTION,
+                                "Expected CONNECT after HELLO_CLIENT."
+                            )
                         );
                     }
                 }
@@ -88,7 +91,10 @@ namespace PomomonServer.Network
                 {
                     await SendErrorAndCloseAsync(
                         socket,
-                        (ErrorCode.FORBIDDEN_PHASE_ACTION, "First message must be HELLO_SERVER or RECONNECT.")
+                        (
+                            ErrorCode.FORBIDDEN_PHASE_ACTION,
+                            "First message must be HELLO_SERVER or RECONNECT."
+                        )
                     );
                 }
             }
@@ -140,7 +146,8 @@ namespace PomomonServer.Network
                 connectData.SessionId,
                 connectData.Name,
                 connectData.Role,
-                socket
+                socket,
+                _sessionManager
             );
 
             if (await _sessionManager.TryJoinSessionAsync(client, reconnectToken))
@@ -149,10 +156,7 @@ namespace PomomonServer.Network
             }
             else // TODO: returning different kinds of errors to client instead of MAX_PLAYER_COUNT_REACHED
             {
-                await SendErrorAndCloseAsync(
-                    socket,
-                    (ErrorCode.MAX_PLAYER_COUNT_REACHED, null)
-                );
+                await SendErrorAndCloseAsync(socket, (ErrorCode.MAX_PLAYER_COUNT_REACHED, null));
                 return;
             }
         }
@@ -166,7 +170,19 @@ namespace PomomonServer.Network
             {
                 await SendErrorAndCloseAsync(
                     socket,
-                    (ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST, "Invalid reconnect data or token expired.")
+                    (
+                        ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST,
+                        "Invalid reconnect data or token expired."
+                    )
+                );
+                return;
+            }
+
+            if (_sessionManager.IsKicked(reconnectData.PlayerId))
+            {
+                await SendErrorAndCloseAsync(
+                    socket,
+                    (ErrorCode.KICKED, "You have been kicked from this session.")
                 );
                 return;
             }
@@ -183,7 +199,8 @@ namespace PomomonServer.Network
                 reconnectData.SessionId,
                 existingPlayerInfo.Name,
                 existingPlayerInfo.Role,
-                socket
+                socket,
+                _sessionManager
             );
 
             if (await _sessionManager.TryReconnectAsync(client, reconnectData.ReconnectToken))
@@ -194,7 +211,10 @@ namespace PomomonServer.Network
             {
                 await SendErrorAndCloseAsync(
                     socket,
-                    (ErrorCode.SESSION_DOESNT_EXIST, "Could not reconnect to the specified session.")
+                    (
+                        ErrorCode.SESSION_DOESNT_EXIST,
+                        "Could not reconnect to the specified session."
+                    )
                 );
             }
         }
@@ -217,17 +237,16 @@ namespace PomomonServer.Network
         {
             error.Item2 ??= error.Item1.DefaultReason();
 
-            await SendRawAsync(socket, new ErrorData()
-            {
-                Code = error.Item1,
-                Reason = error.Item2
-            });
+            await SendRawAsync(
+                socket,
+                new ErrorData() { Code = error.Item1, Reason = error.Item2 }
+            );
 
             await socket.CloseAsync(
                 WebSocketCloseStatus.NormalClosure,
                 "Handshake failed",
                 CancellationToken.None
-                );
+            );
         }
     }
 }
