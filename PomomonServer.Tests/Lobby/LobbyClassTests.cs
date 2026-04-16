@@ -583,5 +583,45 @@ namespace PomomonServer.Tests.Lobby
             Assert.Contains(socket1.SentMessages, m => m.Contains("GAME_START"));
             Assert.True(session.IsGameRunning);
         }
+
+        [Fact]
+        public async Task OnTimerExpired_AssignsUniqueRandomCharacters()
+        {
+            // Arrange
+            var config = MatchConfig.Default;
+            config.Durations.Lobby = 10;
+            var session = new Session(Guid.NewGuid(), config, CreateTwoPlayerBoard(), 10);
+
+            var socket1 = new FakeWebSocket();
+            var client1 = new ConnectedClient(Guid.NewGuid(), session.Id, "P1", PlayerRole.PLAYER, socket1);
+            await session.AddPlayerAsync(client1);
+
+            var socket2 = new FakeWebSocket();
+            var client2 = new ConnectedClient(Guid.NewGuid(), session.Id, "P2", PlayerRole.PLAYER, socket2);
+            await session.AddPlayerAsync(client2);
+
+            // P1 picks LUKAS, P2 stays at NONE
+            socket1.AddReceiveMessage(new CharacterChosenData { Character = CharacterType.LUKAS }.UncheckedToMessage().ToJson());
+            await client1.ListenAsync();
+
+            // Act - wait for timer to trigger OnTimerExpired
+            await Task.Delay(150);
+
+            // Assert
+            var lastInfoMsg = socket1.SentMessages
+                .Select(m => m.UncheckedParseMessage())
+                .Where(m => m.Type == MessageType.PLAYER_INFO)
+                .Last();
+            
+            var info = (PlayerInfoData)lastInfoMsg.Payload;
+            var p1Entry = info.Players.First(p => p.PlayerId == client1.PlayerId);
+            var p2Entry = info.Players.First(p => p.PlayerId == client2.PlayerId);
+
+            Assert.Equal(CharacterType.LUKAS, p1Entry.Character);
+            Assert.NotEqual(CharacterType.NONE, p2Entry.Character);
+            Assert.NotEqual(CharacterType.LUKAS, p2Entry.Character);
+            Assert.True(p1Entry.Ready);
+            Assert.True(p2Entry.Ready);
+        }
     }
 }
