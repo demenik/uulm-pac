@@ -1,0 +1,10 @@
+services:
+  pomomon-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pomomon-server:local
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./config:/config:ro
