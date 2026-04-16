@@ -17,6 +17,9 @@ public class LobbyClass
 
     private readonly Random _random = new();
 
+    private IEnumerable<LobbyPlayer> Participants =>
+        _lobbyPlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
+
     /// <summary>
     /// Initializes a new instance of the <see cref="LobbyClass"/> class and sets up event handlers for player join, leave, and reconnect events.
     /// </summary>
@@ -66,11 +69,7 @@ public class LobbyClass
         _timerCts = null;
         _timerStart = 0;
 
-        int playerCount = _lobbyPlayers.Values.Count(p =>
-            p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI
-        );
-
-        if (playerCount >= 2)
+        if (Participants.Count() >= 2)
         {
             StartTimer();
         }
@@ -101,17 +100,13 @@ public class LobbyClass
 
     private async Task OnTimerExpired()
     {
-        var participants = _lobbyPlayers
-            .Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
-            .ToList();
-
         var availableChars = Enum.GetValues<CharacterType>()
             .Where(c =>
                 c != CharacterType.NONE && !_lobbyPlayers.Values.Any(p => p.SelectedCharacter == c)
             )
             .ToList();
 
-        foreach (var player in participants)
+        foreach (var player in Participants)
         {
             player.IsReady = true;
 
@@ -128,11 +123,7 @@ public class LobbyClass
 
     private async Task StartGameIfPossible()
     {
-        var readyPlayers = _lobbyPlayers.Values.Where(p =>
-            p.IsReady && p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI
-        );
-
-        if (readyPlayers.Count() >= 2)
+        if (Participants.Count(p => p.IsReady) >= 2)
         {
             // TODO: new GameLogic(_session);
 
@@ -158,8 +149,7 @@ public class LobbyClass
             MaxPlayers = _session.BoardConfig.MaxPlayers,
             RoomId = Guid.Empty,
             ChatUrl = "0x7e.de",
-            Players = _lobbyPlayers
-                .Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            Players = Participants
                 .Select(p => new PlayerEntry
                 {
                     PlayerId = p.Client.PlayerId,
@@ -226,7 +216,7 @@ public class LobbyClass
                 return;
             }
 
-            bool alreadyTaken = _lobbyPlayers.Values.Any(p =>
+            bool alreadyTaken = Participants.Any(p =>
                 p.Client.PlayerId != player.Client.PlayerId && p.SelectedCharacter == data.Character
             );
             if (alreadyTaken)
@@ -262,9 +252,7 @@ public class LobbyClass
 
         player.IsReady = data.Ready;
 
-        var allReady = _lobbyPlayers
-            .Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
-            .All(p => p.IsReady);
+        bool allReady = Participants.All(p => p.IsReady);
 
         if (allReady)
             await StartGameIfPossible();
