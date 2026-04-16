@@ -126,10 +126,8 @@ public class LobbyClass
     {
         if (Participants.Count(p => p.IsReady) >= 2)
         {
-            // TODO: new GameLogic(_session);
-
-            _session.IsGameRunning = true;
             await _session.BroadcastMessage(new GameStartData());
+            await _session.StartGame();
         }
         else
         {
