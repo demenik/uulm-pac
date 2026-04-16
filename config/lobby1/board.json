@@ -6,7 +6,7 @@
         { "x": 4, "y": 1, "terrain": "CANYON", "type": "ARENA" },
         { "x": 4, "y": 2, "terrain": "SWAMP", "type": "NORMAL" },
         { "x": 5, "y": 2, "terrain": "SAVANNA", "type": "NORMAL" },
-        { "x": 5, "y": 3, "terrain": "GLACIER", "type": "NORMAL" },
+        { "x": 5, "y": 3, "terrain": "GLACIER", "type": "STARTFIELD" },
         { "x": 1, "y": 2, "terrain": "FOREST", "type": "BERRYFARM" },
         { "x": 1, "y": 3, "terrain": "SAVANNA", "type": "NORMAL" },
         { "x": 2, "y": 3, "terrain": "VOLCANICSOIL", "type": "NORMAL" }
