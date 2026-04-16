@@ -19,6 +19,8 @@ builder.Services.AddSingleton<ConfigService>();
 
 var app = builder.Build();
 
+PomomonServer.Tools.Log.Initialize(app.Services.GetRequiredService<ILoggerFactory>());
+
 using (var scope = app.Services.CreateScope())
 {
     var configService = scope.ServiceProvider.GetRequiredService<ConfigService>();
