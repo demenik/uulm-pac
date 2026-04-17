@@ -173,4 +173,22 @@ public class IngameClass
     {
         await AdvanceToNextPhase();
     }
+
+    /// <summary>
+    /// Constructs and returns a comprehensive snapshot of the current game state, including player resources,
+    /// </summary>
+    public GameStateData GetCurrentGameState()
+    {
+        return new GameStateData
+        {
+            Players = Participants.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+                .Select(p => new GameStatePlayer
+            {
+                PlayerId = p.Client.PlayerId,
+                Berries = 0, // TODO: Get actual berry counts from game state
+            }).ToList(),
+            Poms = new List<Pom>(), // TODO: Get actual list of Poms from game state
+            Territory = new List<Territory>(), // TODO: Get actual territory ownership from game state
+        };
+    }
 }
