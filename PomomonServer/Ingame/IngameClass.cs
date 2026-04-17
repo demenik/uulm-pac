@@ -11,10 +11,16 @@ public class IngameClass
 {
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
+    private readonly List<Pom> _poms = new();
 
     private IngamePhase? _currentPhase;
     private int _currentRound = 1;
     private CancellationTokenSource? _phaseTimerCts;
+
+    /// <summary>
+    /// Gets the list of all Poms currently present in the game.
+    /// </summary>
+    public List<Pom> Poms => _poms;
 
     private IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
@@ -64,8 +70,12 @@ public class IngameClass
     /// </summary>
     protected virtual IngamePhase? CreatePhaseInstance(PhaseType type)
     {
-        // TODO: Add switch statement with phase classes
-        return null;
+        return type switch
+        {
+            PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
+            // TODO: Add other phase classes
+            _ => null,
+        };
     }
 
     /// <summary>
