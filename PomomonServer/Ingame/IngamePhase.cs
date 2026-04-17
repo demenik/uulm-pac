@@ -90,8 +90,4 @@ public abstract class IngamePhase
     public virtual Task OnTimerExpiredAsync() => Task.CompletedTask;
 
 
-    public async Task SendGamestate()
-    {
-        await Session.BroadcastMessage(Ingame.GetCurrentGameState());
-    }
 }

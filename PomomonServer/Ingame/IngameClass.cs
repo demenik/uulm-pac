@@ -37,24 +37,26 @@ public class IngameClass
     {
         foreach (var player in _session.Players)
         {
-            _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player));
+            _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player)); // TODO Maybe different lists for different roles (Player vs Spectators)
         }
 
         _currentRound = 1;
-        await TransitionToPhase(PhaseType.SUPPLY_PHASE);
+        await TransitionToPhase(PhaseType.SUPPLY_PHASE, true);
     }
 
     /// <summary>
     /// Transitions the game to the specified phase and starts its lifecycle.
     /// </summary>
-    public async Task TransitionToPhase(PhaseType type)
+    public async Task TransitionToPhase(PhaseType type, bool gameStart = false)
     {
         _phaseTimerCts?.Cancel();
+
 
         _currentPhase = CreatePhaseInstance(type);
 
         if (_currentPhase != null)
         {
+            if (!gameStart) await _session.BroadcastMessage(GetCurrentGameState());
             await _currentPhase.StartAsync(_currentRound);
         }
     }
@@ -177,7 +179,7 @@ public class IngameClass
     /// <summary>
     /// Constructs and returns a comprehensive snapshot of the current game state, including player resources,
     /// </summary>
-    public GameStateData GetCurrentGameState()
+    private GameStateData GetCurrentGameState()
     {
         return new GameStateData
         {
