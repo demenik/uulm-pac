@@ -41,7 +41,6 @@ public class MovementPhaseTests
 
         // Re-validate to build GraphEdges
         var validatedBoard = BoardConfigValidator.ParseAndValidate(board.ToJson());
-        
         _session = new Session(Guid.NewGuid(), MatchConfig.Default, validatedBoard, 10);
         _ingame = new IngameClass(_session);
         _phase = new MovementPhase(_ingame, _session);
@@ -96,7 +95,6 @@ public class MovementPhaseTests
         var socket = new FakeWebSocket();
         var client = new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, socket);
         var player = new IngamePlayer(client);
-        
         var moveData = new PomMovementData
         {
             Moves = new List<MoveEntry>
