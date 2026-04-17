@@ -161,6 +161,47 @@ public class IngameClassTests
         Assert.Equal(2, round);
     }
 
+    [Fact]
+    public async Task GamestateBroadcast_WithSpectators()
+    {
+        //Arrange
+        var socketP1 = new FakeWebSocket();
+        var socketP2 = new FakeWebSocket();
+        var socketS1 = new FakeWebSocket();
+
+        var player1 = new ConnectedClient(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "Player1",
+            PlayerRole.PLAYER,
+            socketP1
+        );
+        var player2 = new ConnectedClient(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "Player2",
+            PlayerRole.PLAYER,
+            socketP2
+        );
+        var spectator1 = new ConnectedClient(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            "Spectator1",
+            PlayerRole.SPECTATOR,
+            socketS1
+        );
+
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        //Act
+
+
+        //Assert
+
+        await Task.CompletedTask;
+    }
+
     // TODO: Once the phases are implemented, update this factory to return real phase instances.
     private class TestableIngameClass : IngameClass
     {
