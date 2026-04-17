@@ -41,13 +41,13 @@ public class IngameClass
         }
 
         _currentRound = 1;
-        await TransitionToPhase(PhaseType.SUPPLY_PHASE, true);
+        await TransitionToPhase(PhaseType.SUPPLY_PHASE);
     }
 
     /// <summary>
     /// Transitions the game to the specified phase and starts its lifecycle.
     /// </summary>
-    public async Task TransitionToPhase(PhaseType type, bool gameStart = false)
+    public async Task TransitionToPhase(PhaseType type, bool gameStart = true)
     {
         _phaseTimerCts?.Cancel();
 
