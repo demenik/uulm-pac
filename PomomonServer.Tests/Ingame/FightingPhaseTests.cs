@@ -42,6 +42,9 @@ namespace PomomonServer.Tests.Ingame
             // Target must have at least one Pom for the attack to be valid
             _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = targetId, X = 1, Y = 1, Type = PomType.FIRE });
 
+            // Ensure BoardState is updated with the added Poms
+            _ingame.Board.Initialize(_ingame);
+
             // Collect attacks
             await phase.HandleMessageAsync(player1, new PomFightData
             {
@@ -90,6 +93,9 @@ namespace PomomonServer.Tests.Ingame
             // Target has Poms in both territories for validation
             _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = targetId, X = 1, Y = 1, Type = PomType.FIRE });
             _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = targetId, X = 2, Y = 2, Type = PomType.FIRE });
+
+            // Ensure BoardState is updated with the added Poms
+            _ingame.Board.Initialize(_ingame);
 
             await phase.HandleMessageAsync(player1, new PomFightData
             {
