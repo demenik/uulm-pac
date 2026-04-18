@@ -49,7 +49,6 @@ public class IngameClass
 
     /// <summary>
     /// Broadcasts the current authoritative game state to all clients.
-    /// Note: This method implements the broadcast infrastructure only.
     /// </summary>
     private async Task SendGameStateAsync()
     {
@@ -58,17 +57,15 @@ public class IngameClass
             Players = _ingamePlayers.Values.Select(p => new GameStatePlayer
             {
                 PlayerId = p.Client.PlayerId,
-                // TODO: Replace with actual berry logic from "Initial-Ressourcen-Vergabe" issue
-                Berries = 0
+                Berries = p.Berries
             }).ToList(),
-            // TODO: Replace with actual Pom logic from
+            // TODO: Replace with actual Pom logic
             Poms = new List<Pom>(),
             // TODO: Replace with actual Territory logic
             Territory = new List<Territory>()
         };
 
         await _session.BroadcastMessage(gameState);
-        // TODO: Extend Broadcast to include spectator once spectator support is implemented in Session
     }
 
     /// <summary>
