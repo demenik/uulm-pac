@@ -20,6 +20,14 @@ public class IngameClass
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
     /// <summary>
+    /// Maps tile coordinates to the owning player's ID, representing territory control on the board.
+    /// </summary>
+    private readonly ConcurrentDictionary<(int X, int Y), Guid> _territories = new();
+
+    public int GetTerritoryCount(Guid playerId)
+        => _territories.Values.Count(id => id == playerId);
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="IngameClass"/> class and sets up event handlers.
     /// </summary>
     public IngameClass(Session session)
@@ -37,7 +45,7 @@ public class IngameClass
     {
         foreach (var player in _session.Players)
         {
-            _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player)); // TODO Maybe different lists for different roles (Player vs Spectators)
+            _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player)); // TODO Maybe list for Spectators
         }
 
         _currentRound = 1;
@@ -191,7 +199,12 @@ public class IngameClass
                     Berries = 0, // TODO: Get actual berry counts from game state
                 }).ToList(),
             Poms = new List<Pom>(), // TODO: Get actual list of Poms from game state
-            Territory = new List<Territory>(), // TODO: Get actual territory ownership from game state
+            Territory = _territories.Select(kvp => new Territory
+            {
+                X = kvp.Key.X,
+                Y = kvp.Key.Y,
+                OwnerId = kvp.Value,
+            }).ToList(),
         };
     }
 }
