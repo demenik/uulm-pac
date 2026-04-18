@@ -84,7 +84,7 @@ namespace PomomonServer.Ingame
         /// <inheritdoc />
         public override async Task OnTimerExpiredAsync()
         {
-           // TODO: Fights need to be evaluated before sending the broadcast (#26).
+            // TODO: Fights need to be evaluated before sending the broadcast (#26).
 
         }
 
