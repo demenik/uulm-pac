@@ -49,6 +49,8 @@ public class MovementPhase : IngamePhase
                 await player.Client.SendErrorAsync(ErrorCode.INVALID_MOVE_NON_ADJACENT, null);
                 return true;
             }
+
+            // TODO: Update game state
         }
 
         return true;
