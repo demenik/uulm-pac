@@ -49,6 +49,8 @@ public class IngameClass
         }
 
         _currentRound = 1;
+
+        DistributeStartTerritories();
         await TransitionToPhase(PhaseType.SUPPLY_PHASE);
     }
 
@@ -206,5 +208,27 @@ public class IngameClass
                 OwnerId = kvp.Value,
             }).ToList(),
         };
+    }
+
+    /// <summary>
+    /// Randomly assigns each player a starting territory from the list of acceptable start fields defined in the board configuration.
+    /// Ensures that no two players start on the same tile and that all assigned tiles are valid starting positions.
+    /// </summary>
+    private void DistributeStartTerritories()
+    {
+        var acceptableStartTerritories = _session.BoardConfig.Tiles
+            .Where(t => t.Type is TileType.STARTFIELD)
+            .ToList();
+
+        var random = new Random();
+        foreach (var player in Participants)
+        {
+            var randomIndex = random.Next(acceptableStartTerritories.Count);
+            var startingTile = acceptableStartTerritories[randomIndex];
+
+            _territories.TryAdd((startingTile.X, startingTile.Y) , player.Client.PlayerId);
+
+            acceptableStartTerritories.RemoveAt(randomIndex);
+        }
     }
 }
