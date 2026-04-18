@@ -59,6 +59,20 @@ namespace PomomonServer.Ingame
                         continue;
                     }
 
+                    //Rule-Check: Target player must have Poms on that territory
+                    int targetTeamSize = Ingame.Poms.Count(p =>
+                        p.OwnerId == request.Target && p.X == request.X && p.Y == request.Y
+                    );
+
+                    if (targetTeamSize == 0)
+                    {
+                        _ = player.Client.SendErrorAsync(
+                            ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY,
+                            null
+                            );
+                        continue;
+                    }
+
                     _collectedAttacks.Add((player, request));
                 }
                 return Task.FromResult(true);
@@ -70,9 +84,8 @@ namespace PomomonServer.Ingame
         /// <inheritdoc />
         public override async Task OnTimerExpiredAsync()
         {
-            var fightUpdate = new FightUpdateData { Attacks = CreateSortedAttackList() };
+           // TODO: Fights need to be evaluated before sending the broadcast (#26).
 
-            await Session.BroadcastMessage(fightUpdate);
         }
 
         /// <summary>
