@@ -37,7 +37,10 @@ public class IngameClass
     {
         foreach (var player in _session.Players)
         {
-            _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player));
+            if (player.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            {
+                _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player));
+            }
         }
 
         _currentRound = 1;
@@ -166,7 +169,7 @@ public class IngameClass
     {
         if (_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             ingamePlayer.ReconnectClient(client);
-        else
+        else if (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
         {
             _ingamePlayers.TryAdd(client.PlayerId, new IngamePlayer(client));
         }
