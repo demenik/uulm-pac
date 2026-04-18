@@ -46,9 +46,7 @@ namespace PomomonServer.Ingame
                     }
 
                     // Rule-check: Player must have Poms on that territory to attack
-                    int teamSize = Ingame.Poms.Count(p =>
-                        p.OwnerId == player.Client.PlayerId && p.X == request.X && p.Y == request.Y
-                    );
+                    int teamSize = Ingame.Board.GetTeamSize(request.X, request.Y, player.Client.PlayerId);
 
                     if (teamSize == 0)
                     {
@@ -60,9 +58,7 @@ namespace PomomonServer.Ingame
                     }
 
                     //Rule-Check: Target player must have Poms on that territory
-                    int targetTeamSize = Ingame.Poms.Count(p =>
-                        p.OwnerId == request.Target && p.X == request.X && p.Y == request.Y
-                    );
+                    int targetTeamSize = Ingame.Board.GetTeamSize(request.X, request.Y, request.Target);
 
                     if (targetTeamSize == 0)
                     {
@@ -103,26 +99,23 @@ namespace PomomonServer.Ingame
             {
                 // 2. Prepare for sorting by determining team sizes
                 var attacksInTerritory = group
-                    .Select(a =>
-                    {
-                        int teamSize = Ingame.Poms.Count(p =>
-                            p.OwnerId == a.Attacker.Client.PlayerId
-                            && p.X == a.Request.X
-                            && p.Y == a.Request.Y
-                        );
+                .Select(a =>
+                {
+                    int teamSize = Ingame.Board.GetTeamSize(a.Request.X, a.Request.Y, a.Attacker.Client.PlayerId);
 
-                        return new
-                        {
-                            a.Attacker,
-                            a.Request,
-                            TeamSize = teamSize,
-                            RandomSortKey = _random.Next(),
-                        };
-                    })
-                    // 3. Sort: TeamSize (ascending), then Randomly
-                    .OrderBy(a => a.TeamSize)
-                    .ThenBy(a => a.RandomSortKey)
-                    .ToList();
+                    return new
+                    {
+                        a.Attacker,
+                        a.Request,
+                        TeamSize = teamSize,
+                        RandomSortKey = _random.Next(),
+                    };
+                })
+
+                // 3. Sort: TeamSize (ascending), then Randomly
+                .OrderBy(a => a.TeamSize)
+                .ThenBy(a => a.RandomSortKey)
+                .ToList();
 
                 // 4. Flatten into the result list
                 foreach (var attack in attacksInTerritory)

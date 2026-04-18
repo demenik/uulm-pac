@@ -22,6 +22,11 @@ public class IngameClass
     /// </summary>
     public List<Pom> Poms => _poms;
 
+    /// <summary>
+    /// Gets the board state helper for this game session.
+    /// </summary>
+    public BoardState Board { get; }
+
     private IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
@@ -31,6 +36,7 @@ public class IngameClass
     public IngameClass(Session session)
     {
         _session = session;
+        Board = new BoardState(this);
 
         _session.OnPlayerLeft += HandlePlayerLeft;
         _session.OnPlayerReconnected += HandlePlayerReconnected;
