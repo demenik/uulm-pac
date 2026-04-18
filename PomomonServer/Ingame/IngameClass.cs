@@ -65,6 +65,7 @@ public class IngameClass
         };
 
         await _session.BroadcastMessage(gameState);
+        // TODO: Extend Broadcast to include spectator once spectator support is implemented in Session
     }
 
     /// <summary>
