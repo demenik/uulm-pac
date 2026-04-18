@@ -39,6 +39,9 @@ namespace PomomonServer.Tests.Ingame
             // Player 2 has 1 Pom at (1, 1)
             _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = player2Id, X = 1, Y = 1, Type = PomType.FIRE });
 
+            // Target must have at least one Pom for the attack to be valid
+            _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = targetId, X = 1, Y = 1, Type = PomType.FIRE });
+
             // Collect attacks
             await phase.HandleMessageAsync(player1, new PomFightData
             {
@@ -69,6 +72,7 @@ namespace PomomonServer.Tests.Ingame
 
             var player1Id = Guid.NewGuid();
             var player2Id = Guid.NewGuid();
+            var targetId = Guid.NewGuid();
 
             var player1 = CreateTestPlayer(player1Id);
             var player2 = CreateTestPlayer(player2Id);
@@ -83,12 +87,16 @@ namespace PomomonServer.Tests.Ingame
             _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = player2Id, X = 2, Y = 2, Type = PomType.FIRE });
             _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = player2Id, X = 2, Y = 2, Type = PomType.FIRE });
 
+            // Target has Poms in both territories for validation
+            _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = targetId, X = 1, Y = 1, Type = PomType.FIRE });
+            _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = targetId, X = 2, Y = 2, Type = PomType.FIRE });
+
             await phase.HandleMessageAsync(player1, new PomFightData
             {
                 Attacks = new List<FightRequestEntry>
                 {
-                    new FightRequestEntry { Target = Guid.NewGuid(), X = 1, Y = 1 },
-                    new FightRequestEntry { Target = Guid.NewGuid(), X = 2, Y = 2 }
+                    new FightRequestEntry { Target = targetId, X = 1, Y = 1 },
+                    new FightRequestEntry { Target = targetId, X = 2, Y = 2 }
                 }
             });
 
@@ -96,8 +104,8 @@ namespace PomomonServer.Tests.Ingame
             {
                 Attacks = new List<FightRequestEntry>
                 {
-                    new FightRequestEntry { Target = Guid.NewGuid(), X = 1, Y = 1 },
-                    new FightRequestEntry { Target = Guid.NewGuid(), X = 2, Y = 2 }
+                    new FightRequestEntry { Target = targetId, X = 1, Y = 1 },
+                    new FightRequestEntry { Target = targetId, X = 2, Y = 2 }
                 }
             });
 
@@ -118,9 +126,37 @@ namespace PomomonServer.Tests.Ingame
             Assert.Equal(player2Id, territory2Attacks[1].Attacker);
         }
 
+        [Fact]
+        public async Task HandleMessageAsync_RejectsAttack_WhenTargetHasNoPomsOnTerritory()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attackerId = Guid.NewGuid();
+            var targetId = Guid.NewGuid();
+            var attacker = CreateTestPlayer(attackerId);
+
+            // Attacker has 1 Pom at (1, 1)
+            _ingame.Poms.Add(new Pom { PomId = Guid.NewGuid(), OwnerId = attackerId, X = 1, Y = 1, Type = PomType.FIRE });
+
+            // Target has NO Poms at (1, 1)
+
+            // Act
+            await phase.HandleMessageAsync(attacker, new PomFightData
+            {
+                Attacks = new List<FightRequestEntry> { new FightRequestEntry { Target = targetId, X = 1, Y = 1 } }
+            });
+
+            // Assert
+            var field = typeof(FightingPhase).GetField("_collectedAttacks", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var collectedAttacks = (System.Collections.IEnumerable?)field?.GetValue(phase);
+
+            Assert.NotNull(collectedAttacks);
+            Assert.Empty(collectedAttacks);
+        }
+
         private IngamePlayer CreateTestPlayer(Guid id)
         {
-            // We use a dummy WebSocket to satisfy the constructor, but we don't use it.
+            // We use a placeholder WebSocket to satisfy the constructor, but we don't use it.
             // Since we don't call SendAsync in these specific tests, it won't throw.
             var client = new ConnectedClient(id, Guid.NewGuid(), "TestPlayer", PlayerRole.PLAYER, new Mock<WebSocket>().Object);
             return new IngamePlayer(client);
