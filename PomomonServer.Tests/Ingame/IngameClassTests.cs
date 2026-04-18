@@ -161,6 +161,33 @@ public class IngameClassTests
         Assert.Equal(2, round);
     }
 
+    [Fact]
+    public async Task TransitionToPhase_BroadcastsGameState()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        var socket = new FakeWebSocket();
+        var client = new ConnectedClient(
+            Guid.NewGuid(),
+            session.Id,
+            "Player1",
+            PlayerRole.PLAYER,
+            socket
+        );
+        await session.AddPlayerAsync(client);
+
+        // Act
+        await ingame.TransitionToPhase(PhaseType.SUPPLY_PHASE);
+
+        // Assert
+        Assert.Contains(
+            socket.SentMessages,
+            m => m.Contains("\"messageType\":\"GAMESTATE\"")
+        );
+    }
+
     // TODO: Once the phases are implemented, update this factory to return real phase instances.
     private class TestableIngameClass : IngameClass
     {

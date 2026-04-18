@@ -14,6 +14,12 @@ public class IngamePlayer
     public ConnectedClient Client { get; private set; }
 
     /// <summary>
+    /// Gets or sets the current amount of berries owned by the player.
+    /// </summary>
+    // TODO: Replace with actual berry logic from "Initial-Ressourcen-Vergabe" issue
+    public int Berries { get; set; } = 0;
+
+    /// <summary>
     /// Gets or sets a value indicating whether this player is ready for the next phase.
     /// </summary>
     public bool IsReady { get; set; }

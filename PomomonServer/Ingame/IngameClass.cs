@@ -45,6 +45,29 @@ public class IngameClass
     }
 
     /// <summary>
+    /// Broadcasts the current authoritative game state to all clients.
+    /// Note: This method implements the broadcast infrastructure only.
+    /// </summary>
+    private async Task SendGameStateAsync()
+    {
+        var gameState = new GameStateData
+        {
+            Players = _ingamePlayers.Values.Select(p => new GameStatePlayer
+            {
+                PlayerId = p.Client.PlayerId,
+                // TODO: Replace with actual berry logic from "Initial-Ressourcen-Vergabe" issue
+                Berries = 0
+            }).ToList(),
+            // TODO: Replace with actual Pom logic from
+            Poms = new List<Pom>(),
+            // TODO: Replace with actual Territory logic
+            Territory = new List<Territory>()
+        };
+
+        await _session.BroadcastMessage(gameState);
+    }
+
+    /// <summary>
     /// Transitions the game to the specified phase and starts its lifecycle.
     /// </summary>
     public async Task TransitionToPhase(PhaseType type)
@@ -57,6 +80,8 @@ public class IngameClass
         {
             await _currentPhase.StartAsync(_currentRound);
         }
+
+        await SendGameStateAsync();
     }
 
     /// <summary>
