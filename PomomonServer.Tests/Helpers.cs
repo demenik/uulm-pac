@@ -5,7 +5,7 @@ using PomomonServer.Models;
 using PomomonServer.Network;
 using PomomonServer.Services;
 
-namespace PomomonServer.Tests.Network
+namespace PomomonServer.Tests
 {
     public static class Helpers
     {

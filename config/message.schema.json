@@ -1,0 +1,2209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pomomon Message",
+  "description": "Message schema of the Pomomon Arena Champions protocol.",
+  "oneOf": [
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "CHARACTER_CHOSEN"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "character": {
+              "enum": [
+                "LUKAS",
+                "RAPHAEL",
+                "JANA",
+                "LARA",
+                "MORITZ",
+                "SIMON",
+                "INES",
+                "SABRINA",
+                "MIKA",
+                "VALENTIN",
+                "NONE"
+              ]
+            }
+          },
+          "required": [
+            "character"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "CONNECT"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "role": {
+              "enum": [
+                "PLAYER",
+                "AI",
+                "SPECTATOR"
+              ]
+            },
+            "sessionId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "name",
+            "role",
+            "sessionId"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "CONNECTED"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "reconnectToken": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "playerId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "reconnectToken",
+            "playerId"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "END_MESSAGE"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "poms": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "pomId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "ownerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": {
+                    "enum": [
+                      "WATER",
+                      "PLANT",
+                      "FIRE"
+                    ]
+                  },
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "fed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "pomId",
+                  "ownerId",
+                  "type"
+                ]
+              }
+            },
+            "territory": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "ownerId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  }
+                }
+              }
+            },
+            "eliminatedPlayers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "required": [
+            "poms",
+            "territory",
+            "eliminatedPlayers"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "ERROR"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "code": {
+              "enum": [
+                "SESSION_DOESNT_EXIST",
+                "GAME_ALREADY_RUNNING",
+                "MAX_PLAYER_COUNT_REACHED",
+                "NAME_ALREADY_TAKEN",
+                "PLAYER_DOESNT_EXIST",
+                "RECONNECT_TOKEN_DOESNT_EXIST",
+                "CHARACTER_NOT_AVAILABLE",
+                "SPECTATORS_CANT_PICK_CHARACTERS",
+                "ALREADY_CONNECTED",
+                "PLAYER_ALREADY_READY",
+                "KICKED",
+                "SELECTED_SAME_CHARACTER",
+                "CLIENT_NOT_CONNECTED",
+                "INVALID_ENUM",
+                "FORBIDDEN_PHASE_ACTION",
+                "TIMEOUT_ERROR",
+                "SPECTATOR_CANT_SUBMIT_ACTION",
+                "AI_UNABLE_TO_PAUSE",
+                "SPECTATORS_UNABLE_TO_PAUSE",
+                "CANT_PAUSE_IN_LOBBY",
+                "TERRITORY_POM_CAP_EXCEEDED_PLACEMENT",
+                "PLACEMENT_NOT_ALLOWED_TERRITORY",
+                "INSUFFICIENT_RESOURCES_PLACEMENT",
+                "POM_PLACEMENT_INVALID_TILE",
+                "INVALID_MOVE_NON_ADJACENT",
+                "INSUFFICIENT_RESOURCES_MOVEMENT",
+                "MOVED_POM_DOESNT_EXIST",
+                "TERRITORY_POM_CAP_EXCEEDED_MOVEMENT",
+                "POM_NOT_ON_TERRITORY_MOVE",
+                "MOVE_NOT_A_WATERROUTE",
+                "POM_MOVE_INVALID_TILE",
+                "POM_FIGHT_INVALID_TILE",
+                "POM_FIGHT_NO_TROOPS",
+                "ALREADY_ATTACKING_PLAYER_ON_TERRITORY",
+                "TARGET_HAS_NO_POM_ON_TERRITORY"
+              ]
+            }
+          },
+          "required": [
+            "reason",
+            "code"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "FIGHT_UPDATE"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "attacks": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "attacker": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "target": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "poms": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                },
+                "required": [
+                  "attacker",
+                  "target",
+                  "x",
+                  "y",
+                  "poms"
+                ]
+              }
+            }
+          },
+          "required": [
+            "attacks"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "GAME_START"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "GAMESTATE"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "players": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "playerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "berries": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  }
+                },
+                "required": [
+                  "playerId",
+                  "berries"
+                ]
+              }
+            },
+            "poms": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "pomId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "ownerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": {
+                    "enum": [
+                      "WATER",
+                      "PLANT",
+                      "FIRE"
+                    ]
+                  },
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "fed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "pomId",
+                  "ownerId",
+                  "type"
+                ]
+              }
+            },
+            "territory": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "ownerId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "uuid"
+                  },
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "players",
+            "poms",
+            "territory"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "HELLO_CLIENT"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sessions": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "sessionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "maxPlayers": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "connectedPlayers": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "gameRunning": {
+                    "type": "boolean"
+                  },
+                  "messageLimitPerSecond": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "gameConfig": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "match": {
+                        "type": "object",
+                        "properties": {
+                          "maxRounds": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "maxStrikes": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "pomsToCaptureTile": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "string",
+                                "integer"
+                              ],
+                              "pattern": "^-?(?:0|[1-9]\\d*)$"
+                            }
+                          },
+                          "pomFleeChance": {
+                            "type": [
+                              "string",
+                              "number"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                          },
+                          "maxPoms": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": [
+                                "string",
+                                "integer"
+                              ],
+                              "pattern": "^-?(?:0|[1-9]\\d*)$"
+                            }
+                          },
+                          "arenaExtraHunger": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          }
+                        },
+                        "required": [
+                          "pomsToCaptureTile",
+                          "maxPoms"
+                        ]
+                      },
+                      "durations": {
+                        "type": "object",
+                        "properties": {
+                          "lobby": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "supply": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "supplyAnimation": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "place": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "placeAnimation": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "move": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "moveAnimation": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "fighting": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "fightingAnimation": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "end": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          },
+                          "endAnimation": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                          }
+                        }
+                      },
+                      "economy": {
+                        "type": "object",
+                        "properties": {
+                          "start": {
+                            "type": "object",
+                            "properties": {
+                              "berries": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)$"
+                              },
+                              "poms": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": [
+                                    "string",
+                                    "integer"
+                                  ],
+                                  "pattern": "^-?(?:0|[1-9]\\d*)$"
+                                }
+                              }
+                            },
+                            "required": [
+                              "poms"
+                            ]
+                          },
+                          "income": {
+                            "type": "object",
+                            "properties": {
+                              "tile": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)$"
+                              },
+                              "farmBonus": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)$"
+                              }
+                            }
+                          },
+                          "cost": {
+                            "type": "object",
+                            "properties": {
+                              "waterRoutes": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)$"
+                              }
+                            }
+                          }
+                        },
+                        "required": [
+                          "start",
+                          "income",
+                          "cost"
+                        ]
+                      },
+                      "poms": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "cost": {
+                              "type": [
+                                "string",
+                                "integer"
+                              ],
+                              "pattern": "^-?(?:0|[1-9]\\d*)$"
+                            },
+                            "hunger": {
+                              "type": [
+                                "string",
+                                "integer"
+                              ],
+                              "pattern": "^-?(?:0|[1-9]\\d*)$"
+                            },
+                            "energy": {
+                              "type": [
+                                "string",
+                                "integer"
+                              ],
+                              "pattern": "^-?(?:0|[1-9]\\d*)$"
+                            },
+                            "strength": {
+                              "type": [
+                                "string",
+                                "integer"
+                              ],
+                              "pattern": "^-?(?:0|[1-9]\\d*)$"
+                            }
+                          }
+                        }
+                      },
+                      "battles": {
+                        "type": "object",
+                        "properties": {
+                          "calculationConstants": {
+                            "type": "object",
+                            "properties": {
+                              "efficiency": {
+                                "type": "object",
+                                "properties": {
+                                  "advantage": {
+                                    "type": [
+                                      "string",
+                                      "number"
+                                    ],
+                                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                                  },
+                                  "disadvantage": {
+                                    "type": [
+                                      "string",
+                                      "number"
+                                    ],
+                                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                                  }
+                                }
+                              },
+                              "terrain": {
+                                "type": "object",
+                                "properties": {
+                                  "unique": {
+                                    "type": [
+                                      "string",
+                                      "number"
+                                    ],
+                                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                                  },
+                                  "shared": {
+                                    "type": [
+                                      "string",
+                                      "number"
+                                    ],
+                                    "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                                  }
+                                }
+                              },
+                              "defenderBonus": {
+                                "type": [
+                                  "string",
+                                  "number"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                              },
+                              "dominanceFactor": {
+                                "type": [
+                                  "string",
+                                  "number"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                              },
+                              "winnerFactor": {
+                                "type": [
+                                  "string",
+                                  "number"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                              },
+                              "loserFactor": {
+                                "type": [
+                                  "string",
+                                  "number"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                              },
+                              "battleIntensity": {
+                                "type": [
+                                  "string",
+                                  "number"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
+                              }
+                            },
+                            "required": [
+                              "efficiency",
+                              "terrain"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "calculationConstants"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "match",
+                      "durations",
+                      "economy",
+                      "poms",
+                      "battles"
+                    ]
+                  },
+                  "boardConfig": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "tiles": {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "x": {
+                              "type": [
+                                "string",
+                                "integer"
+                              ],
+                              "pattern": "^-?(?:0|[1-9]\\d*)$"
+                            },
+                            "y": {
+                              "type": [
+                                "string",
+                                "integer"
+                              ],
+                              "pattern": "^-?(?:0|[1-9]\\d*)$"
+                            },
+                            "terrain": {
+                              "enum": [
+                                "SAVANNA",
+                                "GLACIER",
+                                "FOREST",
+                                "CANYON",
+                                "VOLCANICSOIL",
+                                "SWAMP"
+                              ]
+                            },
+                            "type": {
+                              "enum": [
+                                "NORMAL",
+                                "STARTFIELD",
+                                "ARENA",
+                                "BERRYFARM"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "terrain",
+                            "type"
+                          ]
+                        }
+                      },
+                      "waterRoutes": {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "array",
+                            "null"
+                          ],
+                          "items": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)$"
+                              },
+                              "y": {
+                                "type": [
+                                  "string",
+                                  "integer"
+                                ],
+                                "pattern": "^-?(?:0|[1-9]\\d*)$"
+                              }
+                            },
+                            "required": [
+                              "x",
+                              "y"
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "required": [
+                      "tiles",
+                      "waterRoutes"
+                    ]
+                  }
+                },
+                "required": [
+                  "sessionId",
+                  "gameConfig",
+                  "boardConfig"
+                ]
+              }
+            }
+          },
+          "required": [
+            "sessions"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "HELLO_SERVER"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "INVALID_MESSAGE"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "invalidMessage": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "invalidMessage"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "LEAVE_SESSION"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "MOVE_UPDATE"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "poms": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "pomId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "ownerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": {
+                    "enum": [
+                      "WATER",
+                      "PLANT",
+                      "FIRE"
+                    ]
+                  },
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "fed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "pomId",
+                  "ownerId",
+                  "type"
+                ]
+              }
+            },
+            "berriesAmount": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "playerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "spent": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "gained": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "total": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  }
+                },
+                "required": [
+                  "playerId",
+                  "spent",
+                  "gained",
+                  "total"
+                ]
+              }
+            }
+          },
+          "required": [
+            "poms",
+            "berriesAmount"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "PAUSED"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "timerStart": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "paused": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "PAUSE_REQUEST"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "pause": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "PHASE_START"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "phase": {
+              "enum": [
+                "SUPPLY_PHASE",
+                "PLACEMENT_PHASE",
+                "MOVEMENT_PHASE",
+                "FIGHT_PHASE",
+                "END_PHASE"
+              ]
+            },
+            "actionEnd": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "phaseEnd": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "round": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            }
+          },
+          "required": [
+            "phase",
+            "actionEnd",
+            "phaseEnd",
+            "round"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "PLACE_UPDATE"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "poms": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "pomId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "ownerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": {
+                    "enum": [
+                      "WATER",
+                      "PLANT",
+                      "FIRE"
+                    ]
+                  },
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "fed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "pomId",
+                  "ownerId",
+                  "type"
+                ]
+              }
+            },
+            "berriesAmount": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "playerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "spent": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "gained": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "total": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  }
+                },
+                "required": [
+                  "playerId",
+                  "spent",
+                  "gained",
+                  "total"
+                ]
+              }
+            }
+          },
+          "required": [
+            "poms",
+            "berriesAmount"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "PLAYER_INFO"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "timerStart": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "sessionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxPlayers": {
+              "type": [
+                "string",
+                "integer"
+              ],
+              "pattern": "^-?(?:0|[1-9]\\d*)$"
+            },
+            "roomId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "chatURL": {
+              "type": "string"
+            },
+            "players": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "playerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "enum": [
+                      "PLAYER",
+                      "AI",
+                      "SPECTATOR"
+                    ]
+                  },
+                  "character": {
+                    "enum": [
+                      "LUKAS",
+                      "RAPHAEL",
+                      "JANA",
+                      "LARA",
+                      "MORITZ",
+                      "SIMON",
+                      "INES",
+                      "SABRINA",
+                      "MIKA",
+                      "VALENTIN",
+                      "NONE"
+                    ]
+                  },
+                  "ready": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "playerId",
+                  "name",
+                  "role",
+                  "character"
+                ]
+              }
+            },
+            "spectators": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "gameRunning": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "sessionId",
+            "roomId",
+            "chatURL",
+            "players",
+            "spectators"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "POM_FIGHT"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "attacks": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "target": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  }
+                },
+                "required": [
+                  "target",
+                  "x",
+                  "y"
+                ]
+              }
+            }
+          },
+          "required": [
+            "attacks"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "POM_MOVEMENT"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "moves": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "pomId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "from": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                      },
+                      "y": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y"
+                    ]
+                  },
+                  "to": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                      },
+                      "y": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y"
+                    ]
+                  },
+                  "waterRoute": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "pomId",
+                  "from",
+                  "to"
+                ]
+              }
+            }
+          },
+          "required": [
+            "moves"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "POM_PLACEMENT"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "placements": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "amount": {
+                    "type": "object",
+                    "properties": {
+                      "WATER": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                      },
+                      "FIRE": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                      },
+                      "PLANT": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "amount"
+                ]
+              }
+            }
+          },
+          "required": [
+            "placements"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "READY"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "ready": {
+              "type": "boolean"
+            }
+          }
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "RECONNECT"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "playerId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "sessionId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "reconnectToken": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "required": [
+            "playerId",
+            "sessionId",
+            "reconnectToken"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "SUPPLY_UPDATE"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "poms": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "pomId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "ownerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "type": {
+                    "enum": [
+                      "WATER",
+                      "PLANT",
+                      "FIRE"
+                    ]
+                  },
+                  "x": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "y": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "fed": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "pomId",
+                  "ownerId",
+                  "type"
+                ]
+              }
+            },
+            "berriesAmount": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "playerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "spent": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "gained": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "total": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  }
+                },
+                "required": [
+                  "playerId",
+                  "spent",
+                  "gained",
+                  "total"
+                ]
+              }
+            }
+          },
+          "required": [
+            "poms",
+            "berriesAmount"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    },
+    {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "messageType": {
+          "const": "VICTORY"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "pomomonArenaChampion": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "winReason": {
+              "enum": [
+                "ALL_ARENAS_CONTROLLED",
+                "ONLY_PLAYER_WITH_POMS",
+                "MOST_ARENAS_CONTROLLED",
+                "MOST_TERRITORY_CONTROLLED",
+                "MOST_POMS_OWNED",
+                "MOST_BERRIES_OWNED",
+                "RANDOM_ALGO"
+              ]
+            },
+            "playerStats": {
+              "type": "array",
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "playerId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "boughtPoms": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "lostPoms": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "fledPoms": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "gainedTiles": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "lostTiles": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "gainedBerries": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "soldBerries": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "wonFights": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "lostFights": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "mostUsedPomType": {
+                    "enum": [
+                      "WATER",
+                      "PLANT",
+                      "FIRE"
+                    ]
+                  },
+                  "swimAmount": {
+                    "type": [
+                      "string",
+                      "integer"
+                    ],
+                    "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  }
+                },
+                "required": [
+                  "playerId"
+                ]
+              }
+            },
+            "roundStats": {
+              "type": "object",
+              "additionalProperties": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "territoryCount": {
+                      "type": [
+                        "string",
+                        "integer"
+                      ],
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "pomCount": {
+                      "type": [
+                        "string",
+                        "integer"
+                      ],
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "berryCount": {
+                      "type": [
+                        "string",
+                        "integer"
+                      ],
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "wonFights": {
+                      "type": [
+                        "string",
+                        "integer"
+                      ],
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "arenaCount": {
+                      "type": [
+                        "string",
+                        "integer"
+                      ],
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "berryFarmCount": {
+                      "type": [
+                        "string",
+                        "integer"
+                      ],
+                      "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "required": [
+            "pomomonArenaChampion",
+            "winReason",
+            "playerStats",
+            "roundStats"
+          ]
+        }
+      },
+      "required": [
+        "messageType",
+        "data"
+      ]
+    }
+  ]
+}
