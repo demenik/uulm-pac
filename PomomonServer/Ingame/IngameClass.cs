@@ -24,6 +24,9 @@ public class IngameClass
     /// </summary>
     private readonly ConcurrentDictionary<(int X, int Y), Guid> _territories = new();
 
+    /// <summary>
+    /// Gets the number of territories currently controlled by the specified player.
+    /// </summary>
     public int GetTerritoryCount(Guid playerId)
         => _territories.Values.Count(id => id == playerId);
 

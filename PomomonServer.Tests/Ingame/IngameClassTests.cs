@@ -219,6 +219,30 @@ public class IngameClassTests
         Assert.Contains(player1.PlayerId.ToString(), gameStateMsg);
         Assert.Contains(player2.PlayerId.ToString(), gameStateMsg);
         Assert.DoesNotContain(spectator1.PlayerId.ToString(), gameStateMsg);
+
+        Assert.Contains("\"ownerId\"", gameStateMsg);
+        Assert.Contains(player1.PlayerId.ToString(), gameStateMsg);
+        Assert.Contains(player2.PlayerId.ToString(), gameStateMsg);
+    }
+
+    [Fact]
+    public async Task HandleGameStarted_DistributesStartTerritoriesCorrectly()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+        var p1Id = Guid.NewGuid();
+        var p2Id = Guid.NewGuid();
+
+        await session.AddPlayerAsync(new ConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket()));
+        await session.AddPlayerAsync(new ConnectedClient(p2Id, session.Id, "P2", PlayerRole.PLAYER, new FakeWebSocket()));
+
+        // Act
+        await session.StartGame();
+
+        // Assert
+        Assert.Equal(1, ingame.GetTerritoryCount(p1Id));
+        Assert.Equal(1, ingame.GetTerritoryCount(p2Id));
     }
 
     // TODO: Once the phases are implemented, update this factory to return real phase instances.
