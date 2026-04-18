@@ -180,7 +180,7 @@ public class IngameClass
     /// <summary>
     /// Constructs and returns a comprehensive snapshot of the current game state, including player resources,
     /// </summary>
-    private GameStateData GetCurrentGameState()
+    private GameStateData GetCurrentGameState() // TODO: Send when spectator connected to running game
     {
         return new GameStateData
         {
