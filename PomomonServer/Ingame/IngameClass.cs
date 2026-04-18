@@ -229,7 +229,7 @@ public class IngameClass
             var randomIndex = random.Next(acceptableStartTerritories.Count);
             var startingTile = acceptableStartTerritories[randomIndex];
 
-            _territories.TryAdd((startingTile.X, startingTile.Y) , player.Client.PlayerId);
+            _territories.TryAdd((startingTile.X, startingTile.Y), player.Client.PlayerId);
 
             acceptableStartTerritories.RemoveAt(randomIndex);
         }
