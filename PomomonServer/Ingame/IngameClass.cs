@@ -216,6 +216,7 @@ public class IngameClass
     /// <summary>
     /// Randomly assigns each player a starting territory from the list of acceptable start fields defined in the board configuration.
     /// Ensures that no two players start on the same tile and that all assigned tiles are valid starting positions.
+    /// Not assigned starting territories are left as such and unoccupied.
     /// </summary>
     private void DistributeStartTerritories()
     {
