@@ -54,6 +54,7 @@ namespace PomomonServer.Tests.Ingame
 
             // Assert
             Assert.Equal(1, boardState.GetTeamSize(5, 5, player1));
+            Assert.Equal(1, boardState.GetTeamByType(5, 5, player1, PomType.WATER));
         }
 
         [Fact]
@@ -75,10 +76,10 @@ namespace PomomonServer.Tests.Ingame
             Assert.Equal(0, boardState.GetTeamSize(3, 3, player1));
 
             // Reflection to check if dictionary entry is actually removed (Memory Management)
-            var field = typeof(BoardState).GetField("_teamSizes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            var teamSizes = (System.Collections.IDictionary?)field?.GetValue(boardState);
-            Assert.NotNull(teamSizes);
-            Assert.Empty(teamSizes);
+            var field = typeof(BoardState).GetField("_territories", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var territories = (System.Collections.IDictionary?)field?.GetValue(boardState);
+            Assert.NotNull(territories);
+            Assert.Empty(territories);
         }
 
         [Fact]
@@ -96,6 +97,24 @@ namespace PomomonServer.Tests.Ingame
             // Assert
             Assert.Equal(0, boardState.GetTeamSize(1, 1, player1));
             Assert.Equal(1, boardState.GetTeamSize(2, 2, player1));
+            Assert.Equal(1, boardState.GetTeamByType(2, 2, player1, PomType.FIRE));
+        }
+
+        [Fact]
+        public void GetTeamByType_ReturnsCorrectValues()
+        {
+            // Arrange
+            var boardState = new BoardState(_ingame);
+            var player1 = Guid.NewGuid();
+            boardState.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player1, X = 1, Y = 1, Type = PomType.FIRE });
+            boardState.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player1, X = 1, Y = 1, Type = PomType.FIRE });
+            boardState.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player1, X = 1, Y = 1, Type = PomType.WATER });
+
+            // Act & Assert
+            Assert.Equal(2, boardState.GetTeamByType(1, 1, player1, PomType.FIRE));
+            Assert.Equal(1, boardState.GetTeamByType(1, 1, player1, PomType.WATER));
+            Assert.Equal(0, boardState.GetTeamByType(1, 1, player1, PomType.PLANT));
+            Assert.Equal(3, boardState.GetTeamSize(1, 1, player1));
         }
 
         [Fact]
