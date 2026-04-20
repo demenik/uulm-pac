@@ -16,6 +16,16 @@ public class IngameClass
     private int _currentRound = 1;
     private CancellationTokenSource? _phaseTimerCts;
 
+    /// <summary>
+    /// Gets the list of all Poms currently present in the game.
+    /// </summary>
+    public List<Pom> Poms => Board.AllPoms.ToList();
+
+    /// <summary>
+    /// Gets the board state helper for this game session.
+    /// </summary>
+    public BoardState Board { get; } = new();
+
     private IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
@@ -52,7 +62,6 @@ public class IngameClass
     {
         _phaseTimerCts?.Cancel();
 
-
         _currentPhase = CreatePhaseInstance(type);
 
         if (_currentPhase != null)
@@ -69,7 +78,9 @@ public class IngameClass
     {
         return type switch
         {
+            PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
             PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
+            // TODO: Add other phase classes
             _ => null,
         };
     }
@@ -193,7 +204,7 @@ public class IngameClass
                     PlayerId = p.Client.PlayerId,
                     Berries = 0, // TODO: Get actual berry counts from game state
                 }).ToList(),
-            Poms = new List<Pom>(), // TODO: Get actual list of Poms from game state
+            Poms = Board.AllPoms.ToList(),
             Territory = new List<Territory>(), // TODO: Get actual territory ownership from game state
         };
     }
