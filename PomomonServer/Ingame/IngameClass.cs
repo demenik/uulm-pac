@@ -102,10 +102,6 @@ public class IngameClass
 
     private async Task OnPhaseTimerExpired()
     {
-        if (_currentPhase != null)
-        {
-            await _currentPhase.OnTimerExpiredAsync();
-        }
         await AdvanceToNextPhase();
     }
 
@@ -113,6 +109,8 @@ public class IngameClass
     {
         if (_currentPhase == null)
             return;
+
+        await _currentPhase.OnTimerExpiredAsync();
 
         var nextPhase = _currentPhase.Type switch
         {
