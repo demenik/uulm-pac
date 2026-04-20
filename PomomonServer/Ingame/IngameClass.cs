@@ -47,7 +47,7 @@ public class IngameClass
     {
         foreach (var player in _session.Players)
         {
-            _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player));
+            _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player)); // TODO Maybe different lists for different roles (Player vs Spectators)
         }
 
         _currentRound = 1;
@@ -57,7 +57,8 @@ public class IngameClass
     /// <summary>
     /// Transitions the game to the specified phase and starts its lifecycle.
     /// </summary>
-    public async Task TransitionToPhase(PhaseType type)
+    /// <param name="gameStart">Decides, whether to send broadcast or not</param>
+    public async Task TransitionToPhase(PhaseType type, bool gameStart = true)
     {
         _phaseTimerCts?.Cancel();
 
@@ -65,6 +66,7 @@ public class IngameClass
 
         if (_currentPhase != null)
         {
+            if (!gameStart) await _session.BroadcastMessage(GetCurrentGameState());
             await _currentPhase.StartAsync(_currentRound);
         }
     }
@@ -77,6 +79,7 @@ public class IngameClass
         return type switch
         {
             PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
+            PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
             // TODO: Add other phase classes
             _ => null,
         };
@@ -186,5 +189,23 @@ public class IngameClass
     public async Task SignalPhaseDone()
     {
         await AdvanceToNextPhase();
+    }
+
+    /// <summary>
+    /// Constructs and returns a comprehensive snapshot of the current game state, including player resources,
+    /// </summary>
+    private GameStateData GetCurrentGameState() // TODO: Send when spectator connected to running game
+    {
+        return new GameStateData
+        {
+            Players = Participants.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+                .Select(p => new GameStatePlayer
+                {
+                    PlayerId = p.Client.PlayerId,
+                    Berries = 0, // TODO: Get actual berry counts from game state
+                }).ToList(),
+            Poms = Board.AllPoms.ToList(),
+            Territory = new List<Territory>(), // TODO: Get actual territory ownership from game state
+        };
     }
 }
