@@ -16,19 +16,18 @@ public class IngameClass
     private int _currentRound = 1;
     private CancellationTokenSource? _phaseTimerCts;
 
+    /// <summary>
+    /// Gets the list of all Poms currently present in the game.
+    /// </summary>
+    public List<Pom> Poms => Board.AllPoms.ToList();
+
+    /// <summary>
+    /// Gets the board state helper for this game session.
+    /// </summary>
+    public BoardState Board { get; } = new();
+
     private IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
-
-    /// <summary>
-    /// Maps tile coordinates to the owning player's ID, representing territory control on the board.
-    /// </summary>
-    private readonly ConcurrentDictionary<(int X, int Y), Guid> _territories = new();
-
-    /// <summary>
-    /// Gets the number of territories currently controlled by the specified player.
-    /// </summary>
-    public int GetTerritoryCount(Guid playerId)
-        => _territories.Values.Count(id => id == playerId);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IngameClass"/> class and sets up event handlers.
@@ -65,7 +64,6 @@ public class IngameClass
     {
         _phaseTimerCts?.Cancel();
 
-
         _currentPhase = CreatePhaseInstance(type);
 
         if (_currentPhase != null)
@@ -80,8 +78,13 @@ public class IngameClass
     /// </summary>
     protected virtual IngamePhase? CreatePhaseInstance(PhaseType type)
     {
-        // TODO: Add switch statement with phase classes
-        return null;
+        return type switch
+        {
+            PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
+            PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
+            // TODO: Add other phase classes
+            _ => null,
+        };
     }
 
     /// <summary>
@@ -203,7 +206,7 @@ public class IngameClass
                     PlayerId = p.Client.PlayerId,
                     Berries = 0, // TODO: Get actual berry counts from game state
                 }).ToList(),
-            Poms = new List<Pom>(), // TODO: Get actual list of Poms from game state
+            Poms = Board.AllPoms.ToList(),
             Territory = _territories.Select(kvp => new Territory
             {
                 X = kvp.Key.X,
