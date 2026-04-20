@@ -9,7 +9,8 @@ public class MovementPhaseTests
 {
     private readonly Session _session;
     private readonly IngameClass _ingame;
-    private readonly MovementPhase _phase;
+    private readonly PhaseTester<MovementPhase> _phaseTester;
+    private MovementPhase _phase => _phaseTester.Phase;
 
     public MovementPhaseTests()
     {
@@ -43,7 +44,7 @@ public class MovementPhaseTests
         var validatedBoard = BoardConfigValidator.ParseAndValidate(board.ToJson());
         _session = new Session(Guid.NewGuid(), MatchConfig.Default, validatedBoard, 10);
         _ingame = new IngameClass(_session);
-        _phase = new MovementPhase(_ingame, _session);
+        _phaseTester = new PhaseTester<MovementPhase>(new MovementPhase(_ingame, _session));
     }
 
     [Fact]
@@ -110,5 +111,25 @@ public class MovementPhaseTests
         // Assert
         Assert.True(result); // Message was handled
         Assert.Contains(socket.SentMessages, m => m.Contains("INVALID_MOVE_NON_ADJACENT"));
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_ValidMove_StoresDeferredAction()
+    {
+        // Arrange
+        var player = new IngamePlayer(new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket()));
+        var moveData = new PomMovementData
+        {
+            Moves = new List<MoveEntry>
+            {
+                new() { PomId = Guid.NewGuid(), From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 } }
+            }
+        };
+
+        // Act
+        await _phase.HandleMessageAsync(player, moveData);
+
+        // Assert
+        Assert.Equal(1, _phaseTester.GetDeferredActionCount(player.Client.PlayerId));
     }
 }
