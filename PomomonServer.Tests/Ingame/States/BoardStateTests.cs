@@ -107,14 +107,8 @@ namespace PomomonServer.Tests.Ingame.States
             // Assert (Part 2: Result)
             Assert.Equal(0, boardState.GetTeamSize(3, 3, player1));
 
-            // Reflection to check if dictionary entry is actually removed (Memory Management)
-            var field = typeof(BoardState).GetField(
-                "_territories",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
-            );
-            var territories = (System.Collections.IDictionary?)field?.GetValue(boardState);
-            Assert.NotNull(territories);
-            Assert.Empty(territories);
+            // Check if dictionary entry is actually removed (Memory Management)
+            Assert.Empty(boardState.Territories);
         }
 
         [Fact]

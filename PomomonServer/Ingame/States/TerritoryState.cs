@@ -12,7 +12,10 @@ public class TerritoryState
     /// </summary>
     public ConcurrentDictionary<Guid, PlayerTeamState> Teams { get; } = new();
 
-    public Guid? OwnerPlayerId { get; set; } // Optional: Track which player currently owns this territory (if any) TODO: Maybe add it to BoardState Territories as second value in a tuple?
+    /// <summary>
+    /// Gets or sets the ID of the player who currently owns this territory.
+    /// </summary>
+    public Guid? OwnerPlayerId { get; set; } // TODO: Maybe add it to BoardState Territories as second value in a tuple?
 
     /// <summary>
     /// Returns the team state for a player, creating it if it doesn't exist.

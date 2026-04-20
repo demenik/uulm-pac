@@ -60,6 +60,7 @@ public class IngameClass
     /// <summary>
     /// Transitions the game to the specified phase and starts its lifecycle.
     /// </summary>
+    /// <param name="type">The phase to transition to.</param>
     /// <param name="gameStart">Decides, whether to send broadcast or not</param>
     public async Task TransitionToPhase(PhaseType type, bool gameStart = true)
     {
