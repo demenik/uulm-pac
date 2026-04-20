@@ -33,9 +33,12 @@ public class MovementPhase : IngamePhase
     /// </returns>
     public override async Task<bool> HandleMessageAsync(IngamePlayer player, object payload)
     {
-        // ignore massages that are not movement-related
+        // ignore messages that are not movement-related
         if (payload is not PomMovementData movementData)
             return false;
+
+        // In the movement phase, a new message from a player replaces their previous move requests.
+        ClearDeferredActions(player);
 
         // Validate each move sent by the client
         foreach (var move in movementData.Moves)
@@ -47,10 +50,17 @@ public class MovementPhase : IngamePhase
             if (!Session.BoardConfig.GraphEdges.TryGetValue(from, out var neighbors) || !neighbors.Contains(to))
             {
                 await player.Client.SendErrorAsync(ErrorCode.INVALID_MOVE_NON_ADJACENT, null);
+                // If any move is invalid, we clear all movements for this player for safety.
+                ClearDeferredActions(player);
                 return true;
             }
 
-            // TODO: Update game state
+            // Store the action to be executed later
+            AddDeferredAction(player, async () =>
+            {
+                // TODO: Actual game state update for moving a Pom
+                await Task.CompletedTask;
+            });
         }
 
         return true;
