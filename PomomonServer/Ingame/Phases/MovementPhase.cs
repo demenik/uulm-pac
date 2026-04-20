@@ -46,8 +46,7 @@ public class MovementPhase : IngamePhase
             // Check if 'from' exists and if 'to' is a neighbor (direct or water route)
             if (!Session.BoardConfig.GraphEdges.TryGetValue(from, out var neighbors) || !neighbors.Contains(to))
             {
-                await player.Client.SendErrorAsync(ErrorCode.INVALID_MOVE_NON_ADJACENT, null);
-                return true;
+                throw new ProtocolViolationException(ErrorCode.INVALID_MOVE_NON_ADJACENT);
             }
 
             // TODO: Update game state

@@ -35,10 +35,10 @@ namespace PomomonServer.Ingame
                     // Check if target and attacker are the same
                     if (request.Target == player.Client.PlayerId)
                     {
-                        _ = player.Client.SendAsync(
-                            new InvalidMessageData { InvalidMessage = request.ToJson() }
+                        throw new ProtocolViolationException(
+                            ErrorCode.POM_FIGHT_INVALID_TILE,
+                            "You cannot attack yourself."
                         );
-                        break;
                     }
 
                     // Check if player already declared an attack on this territory in this phase
@@ -50,11 +50,9 @@ namespace PomomonServer.Ingame
 
                     if (alreadyAttacking)
                     {
-                        _ = player.Client.SendErrorAsync(
-                            ErrorCode.ALREADY_ATTACKING_PLAYER_ON_TERRITORY,
-                            null
+                        throw new ProtocolViolationException(
+                            ErrorCode.ALREADY_ATTACKING_PLAYER_ON_TERRITORY
                         );
-                        break;
                     }
 
                     // Rule-check: Player must have Poms on that territory to attack
@@ -66,8 +64,7 @@ namespace PomomonServer.Ingame
 
                     if (teamSize == 0)
                     {
-                        _ = player.Client.SendErrorAsync(ErrorCode.POM_FIGHT_NO_TROOPS, null);
-                        break;
+                        throw new ProtocolViolationException(ErrorCode.POM_FIGHT_NO_TROOPS);
                     }
 
                     //Rule-Check: Target player must have Poms on that territory
@@ -79,11 +76,9 @@ namespace PomomonServer.Ingame
 
                     if (targetTeamSize == 0)
                     {
-                        _ = player.Client.SendErrorAsync(
-                            ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY,
-                            null
+                        throw new ProtocolViolationException(
+                            ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY
                         );
-                        break;
                     }
 
                     _collectedAttacks.Add((player, request));
