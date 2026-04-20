@@ -8,7 +8,10 @@ namespace PomomonServer.Ingame
     /// </summary>
     public class FightingPhase : IngamePhase
     {
-        private readonly List<(IngamePlayer Attacker, FightRequestEntry Request)> _collectedAttacks = new();
+        private readonly List<(
+            IngamePlayer Attacker,
+            FightRequestEntry Request
+        )> _collectedAttacks = new();
         private readonly Random _random = new();
 
         /// <inheritdoc />
@@ -29,6 +32,15 @@ namespace PomomonServer.Ingame
             {
                 foreach (var request in fightData.Attacks)
                 {
+                    // Check if target and attacker are the same
+                    if (request.Target == player.Client.PlayerId)
+                    {
+                        _ = player.Client.SendAsync(
+                            new InvalidMessageData { InvalidMessage = request.ToJson() }
+                        );
+                        continue;
+                    }
+
                     // Check if player already declared an attack on this territory in this phase
                     bool alreadyAttacking = _collectedAttacks.Any(a =>
                         a.Attacker.Client.PlayerId == player.Client.PlayerId
@@ -46,26 +58,31 @@ namespace PomomonServer.Ingame
                     }
 
                     // Rule-check: Player must have Poms on that territory to attack
-                    int teamSize = Ingame.Board.GetTeamSize(request.X, request.Y, player.Client.PlayerId);
+                    int teamSize = Ingame.Board.GetTeamSize(
+                        request.X,
+                        request.Y,
+                        player.Client.PlayerId
+                    );
 
                     if (teamSize == 0)
                     {
-                        _ = player.Client.SendErrorAsync(
-                            ErrorCode.POM_FIGHT_NO_TROOPS,
-                            null
-                        );
+                        _ = player.Client.SendErrorAsync(ErrorCode.POM_FIGHT_NO_TROOPS, null);
                         continue;
                     }
 
                     //Rule-Check: Target player must have Poms on that territory
-                    int targetTeamSize = Ingame.Board.GetTeamSize(request.X, request.Y, request.Target);
+                    int targetTeamSize = Ingame.Board.GetTeamSize(
+                        request.X,
+                        request.Y,
+                        request.Target
+                    );
 
                     if (targetTeamSize == 0)
                     {
                         _ = player.Client.SendErrorAsync(
                             ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY,
                             null
-                            );
+                        );
                         continue;
                     }
 
@@ -81,7 +98,6 @@ namespace PomomonServer.Ingame
         public override async Task OnTimerExpiredAsync()
         {
             // TODO: Fights need to be evaluated before sending the broadcast.
-
         }
 
         /// <summary>
@@ -99,23 +115,26 @@ namespace PomomonServer.Ingame
             {
                 // 2. Prepare for sorting by determining team sizes
                 var attacksInTerritory = group
-                .Select(a =>
-                {
-                    int teamSize = Ingame.Board.GetTeamSize(a.Request.X, a.Request.Y, a.Attacker.Client.PlayerId);
-
-                    return new
+                    .Select(a =>
                     {
-                        a.Attacker,
-                        a.Request,
-                        TeamSize = teamSize,
-                        RandomSortKey = _random.Next(),
-                    };
-                })
+                        int teamSize = Ingame.Board.GetTeamSize(
+                            a.Request.X,
+                            a.Request.Y,
+                            a.Attacker.Client.PlayerId
+                        );
 
-                // 3. Sort: TeamSize (ascending), then Randomly
-                .OrderBy(a => a.TeamSize)
-                .ThenBy(a => a.RandomSortKey)
-                .ToList();
+                        return new
+                        {
+                            a.Attacker,
+                            a.Request,
+                            TeamSize = teamSize,
+                            RandomSortKey = _random.Next(),
+                        };
+                    })
+                    // 3. Sort: TeamSize (ascending), then Randomly
+                    .OrderBy(a => a.TeamSize)
+                    .ThenBy(a => a.RandomSortKey)
+                    .ToList();
 
                 // 4. Flatten into the result list
                 foreach (var attack in attacksInTerritory)
