@@ -356,7 +356,8 @@ namespace PomomonServer.Tests.Ingame
                 Guid.NewGuid(),
                 "TestPlayer",
                 PlayerRole.PLAYER,
-                new Mock<WebSocket>().Object
+                new Mock<WebSocket>().Object,
+                Helpers.CreateTestSessionManager()
             );
             return new IngamePlayer(client);
         }

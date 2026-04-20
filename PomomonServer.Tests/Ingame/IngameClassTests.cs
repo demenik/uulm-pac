@@ -172,26 +172,30 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
+        var sessionManager = Helpers.CreateTestSessionManager();
         var player1 = new ConnectedClient(
             Guid.NewGuid(),
             session.Id,
             "Player1",
             PlayerRole.PLAYER,
-            socketP1
+            socketP1,
+            sessionManager
         );
         var player2 = new ConnectedClient(
             Guid.NewGuid(),
             session.Id,
             "Player2",
             PlayerRole.PLAYER,
-            socketP2
+            socketP2,
+            sessionManager
         );
         var spectator1 = new ConnectedClient(
             Guid.NewGuid(),
             session.Id,
             "Spectator1",
             PlayerRole.SPECTATOR,
-            socketS1
+            socketS1,
+            sessionManager
         );
 
         await session.AddPlayerAsync(player1);

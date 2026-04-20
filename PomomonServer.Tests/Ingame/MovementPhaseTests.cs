@@ -50,7 +50,7 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_ValidAdjacentMove_ReturnsTrue()
     {
         // Arrange
-        var player = new IngamePlayer(new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket()));
+        var player = new IngamePlayer(Helpers.CreateTestConnectedClient(sessionId: _session.Id));
         var moveData = new PomMovementData
         {
             Moves = new List<MoveEntry>
@@ -71,7 +71,7 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_ValidWaterRouteMove_ReturnsTrue()
     {
         // Arrange
-        var player = new IngamePlayer(new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket()));
+        var player = new IngamePlayer(Helpers.CreateTestConnectedClient(sessionId: _session.Id));
         var moveData = new PomMovementData
         {
             Moves = new List<MoveEntry>
@@ -93,7 +93,7 @@ public class MovementPhaseTests
     {
         // Arrange
         var socket = new FakeWebSocket();
-        var client = new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, socket);
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id, socket: socket);
         var player = new IngamePlayer(client);
         var moveData = new PomMovementData
         {
