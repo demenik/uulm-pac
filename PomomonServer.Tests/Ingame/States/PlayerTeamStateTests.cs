@@ -1,4 +1,3 @@
-using Xunit;
 using PomomonServer.Ingame;
 using PomomonServer.Models;
 
@@ -11,11 +10,39 @@ namespace PomomonServer.Tests.Ingame
         {
             // Arrange
             var state = new PlayerTeamState();
+            var player1 = Guid.NewGuid();
 
             // Act
-            state.AddPom(PomType.FIRE);
-            state.AddPom(PomType.FIRE);
-            state.AddPom(PomType.WATER);
+            state.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player1,
+                    X = 0,
+                    Y = 0,
+                    Type = PomType.FIRE,
+                }
+            );
+            state.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player1,
+                    X = 0,
+                    Y = 0,
+                    Type = PomType.FIRE,
+                }
+            );
+            state.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player1,
+                    X = 0,
+                    Y = 0,
+                    Type = PomType.WATER,
+                }
+            );
 
             // Assert
             Assert.Equal(2, state.GetCountByType(PomType.FIRE));
@@ -28,26 +55,36 @@ namespace PomomonServer.Tests.Ingame
         {
             // Arrange
             var state = new PlayerTeamState();
-            state.AddPom(PomType.PLANT);
+            var pomId = Guid.NewGuid();
+            state.AddPom(
+                new Pom
+                {
+                    PomId = pomId,
+                    OwnerId = Guid.NewGuid(),
+                    X = 0,
+                    Y = 0,
+                    Type = PomType.PLANT,
+                }
+            );
 
             // Act
-            bool removed = state.RemovePom(PomType.PLANT);
+            bool removed = state.RemovePom(pomId);
 
             // Assert
             Assert.True(removed);
             Assert.Equal(0, state.GetCountByType(PomType.PLANT));
-            Assert.Empty(state.TypeCounts);
+            Assert.Empty(state.Poms);
             Assert.Equal(0, state.TotalCount);
         }
 
         [Fact]
-        public void RemovePom_ReturnsFalseIfTypeDoesNotExist()
+        public void RemovePom_ReturnsFalseIfPomDoesNotExist()
         {
             // Arrange
             var state = new PlayerTeamState();
 
             // Act
-            bool removed = state.RemovePom(PomType.FIRE);
+            bool removed = state.RemovePom(Guid.NewGuid());
 
             // Assert
             Assert.False(removed);
@@ -58,9 +95,37 @@ namespace PomomonServer.Tests.Ingame
         {
             // Arrange
             var state = new PlayerTeamState();
-            state.AddPom(PomType.FIRE);
-            state.AddPom(PomType.WATER);
-            state.AddPom(PomType.PLANT);
+            var ownerId = Guid.NewGuid();
+            state.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerId,
+                    X = 0,
+                    Y = 0,
+                    Type = PomType.FIRE,
+                }
+            );
+            state.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerId,
+                    X = 0,
+                    Y = 0,
+                    Type = PomType.WATER,
+                }
+            );
+            state.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerId,
+                    X = 0,
+                    Y = 0,
+                    Type = PomType.PLANT,
+                }
+            );
 
             // Assert
             Assert.Equal(3, state.TotalCount);
