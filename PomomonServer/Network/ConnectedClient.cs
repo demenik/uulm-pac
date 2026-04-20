@@ -190,7 +190,11 @@ namespace PomomonServer.Network
 
                         if (OnMessageReceived != null)
                         {
-                            await OnMessageReceived.Invoke(this, payload);
+                            var tasks = OnMessageReceived
+                                .GetInvocationList()
+                                .Cast<MessageRecievedHandler>()
+                                .Select(h => h(this, payload));
+                            await Task.WhenAll(tasks);
                         }
                     }
                     catch (ProtocolViolationException ex)
@@ -218,7 +222,11 @@ namespace PomomonServer.Network
             {
                 if (OnDisconnected != null)
                 {
-                    await OnDisconnected.Invoke(this);
+                    var tasks = OnDisconnected
+                        .GetInvocationList()
+                        .Cast<ClientDisconnectedHandler>()
+                        .Select(h => h(this));
+                    await Task.WhenAll(tasks);
                 }
             }
         }
