@@ -162,30 +162,63 @@ public class IngameClassTests
     }
 
     [Fact]
-    public async Task TransitionToPhase_BroadcastsGameState()
+    public async Task GamestateBroadcast_WithSpectators()
     {
-        // Arrange
+        //Arrange
+        var socketP1 = new FakeWebSocket();
+        var socketP2 = new FakeWebSocket();
+        var socketS1 = new FakeWebSocket();
+
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
-        var socket = new FakeWebSocket();
-        var client = new ConnectedClient(
+        var player1 = new ConnectedClient(
             Guid.NewGuid(),
             session.Id,
             "Player1",
             PlayerRole.PLAYER,
-            socket
+            socketP1
         );
-        await session.AddPlayerAsync(client);
-
-        // Act
-        await ingame.TransitionToPhase(PhaseType.SUPPLY_PHASE);
-
-        // Assert
-        Assert.Contains(
-            socket.SentMessages,
-            m => m.Contains("\"messageType\":\"GAMESTATE\"")
+        var player2 = new ConnectedClient(
+            Guid.NewGuid(),
+            session.Id,
+            "Player2",
+            PlayerRole.PLAYER,
+            socketP2
         );
+        var spectator1 = new ConnectedClient(
+            Guid.NewGuid(),
+            session.Id,
+            "Spectator1",
+            PlayerRole.SPECTATOR,
+            socketS1
+        );
+
+        await session.AddPlayerAsync(player1);
+        await session.AddPlayerAsync(player2);
+        await session.AddPlayerAsync(spectator1);
+
+        await session.StartGame(); // SUPPLY_PHASE
+
+        socketP1.ClearSentMessages();
+        socketP2.ClearSentMessages();
+        socketS1.ClearSentMessages();
+
+        //Act
+        await ingame.TransitionToPhase(PhaseType.PLACEMENT_PHASE, false);
+
+        //Assert
+
+        Assert.Contains(socketP1.SentMessages, m => m.Contains("GAMESTATE"));
+        Assert.Contains(socketP2.SentMessages, m => m.Contains("GAMESTATE"));
+
+        Assert.Contains(socketS1.SentMessages, m => m.Contains("GAMESTATE"));
+        Assert.Contains(socketS1.SentMessages, m => m.Contains("PHASE_START"));
+
+        var gameStateMsg = socketP1.SentMessages.First(m => m.Contains("GAMESTATE"));
+        Assert.Contains(player1.PlayerId.ToString(), gameStateMsg);
+        Assert.Contains(player2.PlayerId.ToString(), gameStateMsg);
+        Assert.DoesNotContain(spectator1.PlayerId.ToString(), gameStateMsg);
     }
 
     // TODO: Once the phases are implemented, update this factory to return real phase instances.
