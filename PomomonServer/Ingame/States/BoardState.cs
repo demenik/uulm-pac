@@ -5,6 +5,7 @@ namespace PomomonServer.Ingame
     /// <summary>
     /// Provides highly efficient, incremental access to the current state of the game board.
     /// Manages poms per territory using TerritoryState and PlayerTeamState.
+    /// This is the single source of truth for Poms in a session.
     /// </summary>
     public class BoardState
     {
@@ -12,22 +13,33 @@ namespace PomomonServer.Ingame
         private readonly Dictionary<(int X, int Y), TerritoryState> _territories = new();
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="BoardState"/> class and builds the initial state.
+        /// Initializes a new instance of the <see cref="BoardState"/> class.
+        /// Optionally populates the board with an initial list of Poms.
         /// </summary>
-        /// <param name="ingame">The ingame orchestrator providing the initial Pom list.</param>
-        public BoardState(IngameClass ingame)
+        /// <param name="initialPoms">Optional list of Poms to add to the board.</param>
+        public BoardState(IEnumerable<Pom>? initialPoms = null)
         {
-            Initialize(ingame);
+            if (initialPoms != null)
+            {
+                AddPoms(initialPoms);
+            }
         }
 
         /// <summary>
-        /// Performs the initial setup of the board state from a flat list of Poms.
-        /// Should only be called once during game start.
+        /// Gets all Poms currently present on the board.
         /// </summary>
-        public void Initialize(IngameClass ingame)
+        public IEnumerable<Pom> AllPoms =>
+            _territories
+                .Values.SelectMany(t => t.Teams.Values)
+                .SelectMany(team => team.Poms.Values);
+
+        /// <summary>
+        /// Adds multiple Poms to the board state.
+        /// </summary>
+        /// <param name="poms">The Poms to add.</param>
+        public void AddPoms(IEnumerable<Pom> poms)
         {
-            _territories.Clear();
-            foreach (var pom in ingame.Poms)
+            foreach (var pom in poms)
             {
                 AddPom(pom);
             }
@@ -70,7 +82,7 @@ namespace PomomonServer.Ingame
         {
             var territory = GetOrCreateTerritory(pom.X, pom.Y);
             var team = territory.GetOrCreateTeam(pom.OwnerId);
-            team.AddPom(pom.Type);
+            team.AddPom(pom);
         }
 
         /// <summary>
@@ -78,7 +90,7 @@ namespace PomomonServer.Ingame
         /// </summary>
         public void RemovePom(Pom pom)
         {
-            InternalRemove(pom.X, pom.Y, pom.OwnerId, pom.Type);
+            InternalRemove(pom.X, pom.Y, pom.OwnerId, pom.PomId);
         }
 
         /// <summary>
@@ -86,11 +98,14 @@ namespace PomomonServer.Ingame
         /// </summary>
         public void MovePom(Pom pom, int oldX, int oldY, int newX, int newY)
         {
-            InternalRemove(oldX, oldY, pom.OwnerId, pom.Type);
+            InternalRemove(oldX, oldY, pom.OwnerId, pom.PomId);
+
+            pom.X = newX;
+            pom.Y = newY;
 
             var targetTerritory = GetOrCreateTerritory(newX, newY);
             var targetTeam = targetTerritory.GetOrCreateTeam(pom.OwnerId);
-            targetTeam.AddPom(pom.Type);
+            targetTeam.AddPom(pom);
         }
 
         private TerritoryState GetOrCreateTerritory(int x, int y)
@@ -104,7 +119,7 @@ namespace PomomonServer.Ingame
             return territory;
         }
 
-        private void InternalRemove(int x, int y, Guid ownerId, PomType type)
+        private void InternalRemove(int x, int y, Guid ownerId, Guid pomId)
         {
             var key = (x, y);
             if (!_territories.TryGetValue(key, out var territory))
@@ -112,7 +127,7 @@ namespace PomomonServer.Ingame
 
             if (territory.Teams.TryGetValue(ownerId, out var team))
             {
-                team.RemovePom(type);
+                team.RemovePom(pomId);
 
                 // Pruning: Remove empty team
                 if (team.TotalCount == 0)
@@ -122,7 +137,6 @@ namespace PomomonServer.Ingame
             }
 
             // Pruning: Remove empty territory (e.g. no teams left and no future berries)
-            // TODO: In the future, check if berries or other items exist before removing territory
             if (territory.Teams.Count == 0)
             {
                 _territories.Remove(key);

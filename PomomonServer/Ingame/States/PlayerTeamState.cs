@@ -4,50 +4,43 @@ namespace PomomonServer.Ingame;
 
 /// <summary>
 /// Represents the state of a single player's team within a specific territory.
+/// Stores individual Pom objects for precise tracking.
 /// </summary>
 public class PlayerTeamState
 {
     /// <summary>
-    /// Stores the number of Poms for each type in this team.
+    /// Stores the Poms for this player in this territory, indexed by their unique ID.
     /// </summary>
-    public Dictionary<PomType, int> TypeCounts { get; } = new();
+    public Dictionary<Guid, Pom> Poms { get; } = new();
 
     /// <summary>
     /// Gets the total number of Poms across all types for this player in this territory.
     /// </summary>
-    public int TotalCount => TypeCounts.Values.Sum();
+    public int TotalCount => Poms.Count;
 
     /// <summary>
-    /// Adds a Pom of the specified type.
+    /// Adds a Pom to the team.
     /// </summary>
-    /// <param name="type">The type of Pom to add.</param>
-    public void AddPom(PomType type)
+    /// <param name="pom">The Pom object to add.</param>
+    public void AddPom(Pom pom)
     {
-        TypeCounts[type] = TypeCounts.GetValueOrDefault(type, 0) + 1;
+        Poms[pom.PomId] = pom;
     }
 
     /// <summary>
-    /// Removes a Pom of the specified type.
+    /// Removes a Pom from the team by its ID.
     /// </summary>
-    /// <param name="type">The type of Pom to remove.</param>
-    /// <returns>True if a Pom was removed, false if none existed.</returns>
-    public bool RemovePom(PomType type)
+    /// <param name="pomId">The ID of the Pom to remove.</param>
+    /// <returns>True if the Pom was found and removed, false otherwise.</returns>
+    public bool RemovePom(Guid pomId)
     {
-        if (!TypeCounts.TryGetValue(type, out var count))
-            return false;
-
-        if (count <= 1)
-            TypeCounts.Remove(type);
-        else
-            TypeCounts[type] = count - 1;
-
-        return true;
+        return Poms.Remove(pomId);
     }
 
     /// <summary>
-    /// Returns the number of Poms of a specific type for this player.
+    /// Returns the number of Poms of a specific type for this player in this territory.
     /// </summary>
     /// <param name="type">The Pom type to query.</param>
     /// <returns>The number of poms of this type.</returns>
-    public int GetCountByType(PomType type) => TypeCounts.GetValueOrDefault(type, 0);
+    public int GetCountByType(PomType type) => Poms.Values.Count(p => p.Type == type);
 }
