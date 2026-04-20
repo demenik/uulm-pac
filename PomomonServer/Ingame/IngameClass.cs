@@ -67,8 +67,11 @@ public class IngameClass
     /// </summary>
     protected virtual IngamePhase? CreatePhaseInstance(PhaseType type)
     {
-        // TODO: Add switch statement with phase classes
-        return null;
+        return type switch
+        {
+            PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
+            _ => null,
+        };
     }
 
     /// <summary>

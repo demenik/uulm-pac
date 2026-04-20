@@ -1,0 +1,114 @@
+using PomomonServer.Ingame;
+using PomomonServer.Models;
+using PomomonServer.Network;
+using PomomonServer.Services;
+
+namespace PomomonServer.Tests.Ingame;
+
+public class MovementPhaseTests
+{
+    private readonly Session _session;
+    private readonly IngameClass _ingame;
+    private readonly MovementPhase _phase;
+
+    public MovementPhaseTests()
+    {
+        var board = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new() { X = 0, Y = 0, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA },
+                new() { X = 1, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.FOREST },
+                new() { X = 3, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER },
+                new() { X = 0, Y = 1, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA }, // Connects (0,0) and (0,5) path
+                new() { X = 0, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new() { X = 0, Y = 3, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new() { X = 0, Y = 4, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new() { X = 0, Y = 5, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA },
+                new() { X = 4, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA }, // Connects (3,0) and (5,0)
+                new() { X = 5, Y = 0, Type = TileType.ARENA, Terrain = TerrainType.SAVANNA }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new()
+                {
+                    new() { X = 1, Y = 0 },
+                    new() { X = 2, Y = 0 },
+                    new() { X = 3, Y = 0 }
+                }
+            }
+        };
+
+        // Re-validate to build GraphEdges
+        var validatedBoard = BoardConfigValidator.ParseAndValidate(board.ToJson());
+        _session = new Session(Guid.NewGuid(), MatchConfig.Default, validatedBoard, 10);
+        _ingame = new IngameClass(_session);
+        _phase = new MovementPhase(_ingame, _session);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_ValidAdjacentMove_ReturnsTrue()
+    {
+        // Arrange
+        var player = new IngamePlayer(new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket()));
+        var moveData = new PomMovementData
+        {
+            Moves = new List<MoveEntry>
+            {
+                // (0,0) and (1,0) are direct neighbors
+                new() { PomId = Guid.NewGuid(), From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 } }
+            }
+        };
+
+        // Act
+        var result = await _phase.HandleMessageAsync(player, moveData);
+
+        // Assert
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_ValidWaterRouteMove_ReturnsTrue()
+    {
+        // Arrange
+        var player = new IngamePlayer(new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket()));
+        var moveData = new PomMovementData
+        {
+            Moves = new List<MoveEntry>
+            {
+                // (1,0) and (3,0) are connected via water route (1,0)->(2,0)->(3,0)
+                new() { PomId = Guid.NewGuid(), From = new Coordinate { X = 1, Y = 0 }, To = new Coordinate { X = 3, Y = 0 }, WaterRoute = true }
+            }
+        };
+
+        // Act
+        var result = await _phase.HandleMessageAsync(player, moveData);
+
+        // Assert
+        Assert.True(result);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_InvalidNonAdjacentMove_SendsError()
+    {
+        // Arrange
+        var socket = new FakeWebSocket();
+        var client = new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, socket);
+        var player = new IngamePlayer(client);
+        var moveData = new PomMovementData
+        {
+            Moves = new List<MoveEntry>
+            {
+                // (0,0) and (3,0) are NOT neighbors
+                new() { PomId = Guid.NewGuid(), From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 3, Y = 0 } }
+            }
+        };
+
+        // Act
+        var result = await _phase.HandleMessageAsync(player, moveData);
+
+        // Assert
+        Assert.True(result); // Message was handled
+        Assert.Contains(socket.SentMessages, m => m.Contains("INVALID_MOVE_NON_ADJACENT"));
+    }
+}
