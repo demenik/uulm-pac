@@ -38,7 +38,7 @@ namespace PomomonServer.Ingame
                         _ = player.Client.SendAsync(
                             new InvalidMessageData { InvalidMessage = request.ToJson() }
                         );
-                        continue;
+                        break;
                     }
 
                     // Check if player already declared an attack on this territory in this phase
@@ -54,7 +54,7 @@ namespace PomomonServer.Ingame
                             ErrorCode.ALREADY_ATTACKING_PLAYER_ON_TERRITORY,
                             null
                         );
-                        continue;
+                        break;
                     }
 
                     // Rule-check: Player must have Poms on that territory to attack
@@ -67,7 +67,7 @@ namespace PomomonServer.Ingame
                     if (teamSize == 0)
                     {
                         _ = player.Client.SendErrorAsync(ErrorCode.POM_FIGHT_NO_TROOPS, null);
-                        continue;
+                        break;
                     }
 
                     //Rule-Check: Target player must have Poms on that territory
@@ -83,7 +83,7 @@ namespace PomomonServer.Ingame
                             ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY,
                             null
                         );
-                        continue;
+                        break;
                     }
 
                     _collectedAttacks.Add((player, request));
