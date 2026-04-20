@@ -11,7 +11,6 @@ public class IngameClass
 {
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
-    private readonly List<Pom> _poms = new();
 
     private IngamePhase? _currentPhase;
     private int _currentRound = 1;
@@ -20,12 +19,12 @@ public class IngameClass
     /// <summary>
     /// Gets the list of all Poms currently present in the game.
     /// </summary>
-    public List<Pom> Poms => _poms;
+    public List<Pom> Poms => Board.AllPoms.ToList();
 
     /// <summary>
     /// Gets the board state helper for this game session.
     /// </summary>
-    public BoardState Board { get; }
+    public BoardState Board { get; } = new();
 
     private IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
@@ -36,7 +35,6 @@ public class IngameClass
     public IngameClass(Session session)
     {
         _session = session;
-        Board = new BoardState(this);
 
         _session.OnPlayerLeft += HandlePlayerLeft;
         _session.OnPlayerReconnected += HandlePlayerReconnected;
