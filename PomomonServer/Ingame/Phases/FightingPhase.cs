@@ -117,7 +117,7 @@ namespace PomomonServer.Ingame
                 var attacksInTerritory = group
                     .Select(a =>
                     {
-                        int teamSize = Ingame.Board.GetTeamSize(
+                        var teamSize = Ingame.Board.GetTeamSize(
                             a.Request.X,
                             a.Request.Y,
                             a.Attacker.Client.PlayerId

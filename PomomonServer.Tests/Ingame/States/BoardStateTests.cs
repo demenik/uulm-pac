@@ -1,7 +1,7 @@
-using PomomonServer.Ingame;
+using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 
-namespace PomomonServer.Tests.Ingame
+namespace PomomonServer.Tests.Ingame.States
 {
     public class BoardStateTests
     {

@@ -1,4 +1,6 @@
-namespace PomomonServer.Ingame;
+using System.Collections.Concurrent;
+
+namespace PomomonServer.Ingame.States;
 
 /// <summary>
 /// Represents the state of a specific territory on the board, containing multiple player teams.
@@ -8,7 +10,9 @@ public class TerritoryState
     /// <summary>
     /// Maps Player IDs to their specific team state in this territory.
     /// </summary>
-    public Dictionary<Guid, PlayerTeamState> Teams { get; } = new();
+    public ConcurrentDictionary<Guid, PlayerTeamState> Teams { get; } = new();
+
+    public Guid? OwnerPlayerId { get; set; } // Optional: Track which player currently owns this territory (if any) TODO: Maybe add it to BoardState Territories as second value in a tuple?
 
     /// <summary>
     /// Returns the team state for a player, creating it if it doesn't exist.
@@ -29,7 +33,7 @@ public class TerritoryState
     /// Removes a player's team entry from this territory.
     /// </summary>
     /// <param name="playerId">The ID of the player whose team should be removed.</param>
-    public void RemoveTeam(Guid playerId) => Teams.Remove(playerId);
+    public void RemoveTeam(Guid playerId) => Teams.TryRemove(playerId, out _);
 
     // TODO: Add support for field-specific items (e.g. Berries)
 }

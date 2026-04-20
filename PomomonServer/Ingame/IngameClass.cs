@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using PomomonServer.Models;
 using PomomonServer.Network;
+using PomomonServer.Ingame.States;
 
 namespace PomomonServer.Ingame;
 
@@ -207,11 +208,11 @@ public class IngameClass
                     Berries = 0, // TODO: Get actual berry counts from game state
                 }).ToList(),
             Poms = Board.AllPoms.ToList(),
-            Territory = _territories.Select(kvp => new Territory
+            Territory = Board.Territories.Select(kvp => new Territory
             {
                 X = kvp.Key.X,
                 Y = kvp.Key.Y,
-                OwnerId = kvp.Value,
+                OwnerId = kvp.Value.OwnerPlayerId,
             }).ToList(),
         };
     }
@@ -223,7 +224,7 @@ public class IngameClass
     /// </summary>
     private void DistributeStartTerritories()
     {
-        var acceptableStartTerritories = _session.BoardConfig.Tiles
+        var acceptableStartTerritories = _session.BoardConfig.Tiles // TODO: Incorporate boardconfig more to states??
             .Where(t => t.Type is TileType.STARTFIELD)
             .ToList();
 
@@ -233,9 +234,38 @@ public class IngameClass
             var randomIndex = random.Next(acceptableStartTerritories.Count);
             var startingTile = acceptableStartTerritories[randomIndex];
 
-            _territories.TryAdd((startingTile.X, startingTile.Y), player.Client.PlayerId);
+            // not sure if there is already initialization of the tiles/territories if so, not needed, we can just change the Owner
+            Board.Territories.AddOrUpdate(
+                (startingTile.X, startingTile.Y),
+                new TerritoryState { OwnerPlayerId = player.Client.PlayerId },
+                (coords, existing) =>
+                {
+                    existing.OwnerPlayerId = player.Client.PlayerId;
+                    return existing;
+                }
+            );
 
             acceptableStartTerritories.RemoveAt(randomIndex);
         }
+    }
+
+    /// <summary>
+    /// Returns the total number of territories currently owned by the specified player.
+    /// </summary>
+    /// <param name="playerId"></param>
+    /// <returns></returns>
+    public int GetTerritoryCount(Guid playerId)
+    {
+        // TODO: needs to be made efficient and territory count for each player need to be safed throughout each phase
+        var count = 0;
+
+        foreach (var kvp in Board.Territories)
+        {
+            if (kvp.Value.OwnerPlayerId == playerId)
+            {
+                count++;
+            }
+        }
+        return count;
     }
 }
