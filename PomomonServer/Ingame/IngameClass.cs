@@ -62,47 +62,21 @@ public class IngameClass
     }
 
     /// <summary>
-    /// Broadcasts the current authoritative game state to all clients.
-    /// </summary>
-    private async Task SendGameStateAsync()
-    {
-        var gameState = new GameStateData
-        {
-            Players = _ingamePlayers
-                .Values.Select(p => new GameStatePlayer
-                {
-                    PlayerId = p.Client.PlayerId,
-                    Berries = p.Berries,
-                })
-                .ToList(),
-            // TODO: Replace with actual Pom logic
-            Poms = new List<Pom>(),
-            // TODO: Replace with actual Territory logic
-            Territory = new List<Territory>(),
-        };
-
-        await _session.BroadcastMessage(gameState);
-    }
-
-    /// <summary>
     /// Transitions the game to the specified phase and starts its lifecycle.
     /// </summary>
     /// <param name="type">The phase to transition to.</param>
-    /// <param name="gameStart">Decides, whether to send broadcast or not</param>
-    public async Task TransitionToPhase(PhaseType type, bool gameStart = true)
+    public async Task TransitionToPhase(PhaseType type)
     {
         _phaseTimerCts?.Cancel();
 
         _currentPhase = CreatePhaseInstance(type);
 
+        await _session.BroadcastMessage(GetCurrentGameState());
+
         if (_currentPhase != null)
         {
-            if (!gameStart)
-                await _session.BroadcastMessage(GetCurrentGameState());
             await _currentPhase.StartAsync(_currentRound);
         }
-
-        await SendGameStateAsync();
     }
 
     /// <summary>
@@ -233,11 +207,10 @@ public class IngameClass
         return new GameStateData
         {
             Players = Participants
-                .Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
                 .Select(p => new GameStatePlayer
                 {
                     PlayerId = p.Client.PlayerId,
-                    Berries = 0, // TODO: Get actual berry counts from game state
+                    Berries = p.Berries,
                 })
                 .ToList(),
             Poms = Board.AllPoms.ToList(),
