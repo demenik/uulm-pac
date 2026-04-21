@@ -31,7 +31,8 @@ namespace PomomonServer.Tests.Network
                 sessionId,
                 "Ash",
                 PlayerRole.PLAYER,
-                new FakeWebSocket()
+                new FakeWebSocket(),
+                manager
             );
 
             // Act
@@ -65,7 +66,8 @@ namespace PomomonServer.Tests.Network
                 sessionId,
                 "Ash",
                 PlayerRole.PLAYER,
-                new FakeWebSocket()
+                new FakeWebSocket(),
+                manager
             );
 
             await manager.TryJoinSessionAsync(client, Guid.NewGuid());
@@ -89,7 +91,8 @@ namespace PomomonServer.Tests.Network
                 sessionId,
                 "Ash",
                 PlayerRole.PLAYER,
-                new FakeWebSocket()
+                new FakeWebSocket(),
+                manager
             );
 
             await manager.TryJoinSessionAsync(client, Guid.NewGuid());
@@ -117,7 +120,8 @@ namespace PomomonServer.Tests.Network
                     initialSession.SessionId,
                     $"Player{i}",
                     PlayerRole.PLAYER,
-                    new FakeWebSocket()
+                    new FakeWebSocket(),
+                    manager
                 );
                 var joined = await manager.TryJoinSessionAsync(client, Guid.NewGuid());
                 Assert.True(joined, $"Player {i} was declined joining session A.");

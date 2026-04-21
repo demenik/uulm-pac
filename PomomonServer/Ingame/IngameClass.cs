@@ -181,7 +181,7 @@ public class IngameClass
 
         if (!handled)
         {
-            await client.SendErrorAsync(
+            throw new ProtocolViolationException(
                 ErrorCode.FORBIDDEN_PHASE_ACTION,
                 $"The message type {payload.GetType().Name} is not permitted during the {_currentPhase?.Type.ToString() ?? "Lobby"} phase."
             );

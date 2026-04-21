@@ -50,7 +50,7 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_ValidAdjacentMove_ReturnsTrue()
     {
         // Arrange
-        var player = new IngamePlayer(new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket()));
+        var player = new IngamePlayer(Helpers.CreateTestConnectedClient(sessionId: _session.Id));
         var moveData = new PomMovementData
         {
             Moves = new List<MoveEntry>
@@ -71,7 +71,7 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_ValidWaterRouteMove_ReturnsTrue()
     {
         // Arrange
-        var player = new IngamePlayer(new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket()));
+        var player = new IngamePlayer(Helpers.CreateTestConnectedClient(sessionId: _session.Id));
         var moveData = new PomMovementData
         {
             Moves = new List<MoveEntry>
@@ -89,11 +89,10 @@ public class MovementPhaseTests
     }
 
     [Fact]
-    public async Task HandleMessageAsync_InvalidNonAdjacentMove_SendsError()
+    public async Task HandleMessageAsync_InvalidNonAdjacentMove_ThrowsProtocolViolationException()
     {
         // Arrange
-        var socket = new FakeWebSocket();
-        var client = new ConnectedClient(Guid.NewGuid(), _session.Id, "P1", PlayerRole.PLAYER, socket);
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
         var player = new IngamePlayer(client);
         var moveData = new PomMovementData
         {
@@ -104,11 +103,7 @@ public class MovementPhaseTests
             }
         };
 
-        // Act
-        var result = await _phase.HandleMessageAsync(player, moveData);
-
-        // Assert
-        Assert.True(result); // Message was handled
-        Assert.Contains(socket.SentMessages, m => m.Contains("INVALID_MOVE_NON_ADJACENT"));
+        // Act & Assert
+        await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, moveData));
     }
 }
