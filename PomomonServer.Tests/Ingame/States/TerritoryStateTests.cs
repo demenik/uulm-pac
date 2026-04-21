@@ -1,7 +1,7 @@
 using Xunit;
-using PomomonServer.Ingame;
+using PomomonServer.Ingame.States;
 
-namespace PomomonServer.Tests.Ingame
+namespace PomomonServer.Tests.Ingame.States
 {
     public class TerritoryStateTests
     {
