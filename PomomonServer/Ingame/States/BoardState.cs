@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using PomomonServer.Models;
 
 namespace PomomonServer.Ingame
@@ -10,7 +11,7 @@ namespace PomomonServer.Ingame
     public class BoardState
     {
         // Internal structure: (x, y) -> TerritoryState
-        private readonly Dictionary<(int X, int Y), TerritoryState> _territories = new();
+        private readonly ConcurrentDictionary<(int X, int Y), TerritoryState> _territories = new();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="BoardState"/> class.
@@ -110,13 +111,7 @@ namespace PomomonServer.Ingame
 
         private TerritoryState GetOrCreateTerritory(int x, int y)
         {
-            var key = (x, y);
-            if (!_territories.TryGetValue(key, out var territory))
-            {
-                territory = new TerritoryState();
-                _territories[key] = territory;
-            }
-            return territory;
+            return _territories.GetOrAdd((x, y), _ => new TerritoryState());
         }
 
         private void InternalRemove(int x, int y, Guid ownerId, Guid pomId)
@@ -139,10 +134,10 @@ namespace PomomonServer.Ingame
             // Pruning: Remove empty territory (e.g. no teams left and no future berries)
             if (territory.Teams.Count == 0)
             {
-                _territories.Remove(key);
+                _territories.TryRemove(key, out _);
             }
         }
 
-        // TODO: Future: Add GetBerryCount(int x, int y)
+        // TODO: Add GetBerryCount(int x, int y)
     }
 }
