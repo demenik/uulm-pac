@@ -11,12 +11,12 @@ namespace PomomonServer.Tests.Lobby
         {
             // Arrange
             var socket = new FakeWebSocket();
-            var client = new ConnectedClient(
-                Guid.NewGuid(),
-                Guid.NewGuid(),
-                "Ash",
-                PlayerRole.PLAYER,
-                socket
+            var client = Helpers.CreateTestConnectedClient(
+                playerId: Guid.NewGuid(),
+                sessionId: Guid.NewGuid(),
+                name: "Ash",
+                role: PlayerRole.PLAYER,
+                socket: socket
             );
 
             // Act
@@ -33,22 +33,22 @@ namespace PomomonServer.Tests.Lobby
         {
             // Arrange
             var socket1 = new FakeWebSocket();
-            var client1 = new ConnectedClient(
-                Guid.NewGuid(),
-                Guid.NewGuid(),
-                "Ash",
-                PlayerRole.PLAYER,
-                socket1
+            var client1 = Helpers.CreateTestConnectedClient(
+                playerId: Guid.NewGuid(),
+                sessionId: Guid.NewGuid(),
+                name: "Ash",
+                role: PlayerRole.PLAYER,
+                socket: socket1
             );
             var lobbyPlayer = new LobbyPlayer(client1);
 
             var socket2 = new FakeWebSocket();
-            var client2 = new ConnectedClient(
-                client1.PlayerId,
-                client1.SessionId,
-                "Ash",
-                PlayerRole.PLAYER,
-                socket2
+            var client2 = Helpers.CreateTestConnectedClient(
+                playerId: client1.PlayerId,
+                sessionId: client1.SessionId,
+                name: "Ash",
+                role: PlayerRole.PLAYER,
+                socket: socket2
             );
 
             // Act

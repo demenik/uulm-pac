@@ -319,32 +319,24 @@ namespace PomomonServer.Tests.Ingame
 
             // Target has NO Poms at (1, 1)
 
-            // Act
-            await phase.HandleMessageAsync(
-                attacker,
-                new PomFightData
-                {
-                    Attacks = new List<FightRequestEntry>
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(
+                    attacker,
+                    new PomFightData
                     {
-                        new FightRequestEntry
+                        Attacks = new List<FightRequestEntry>
                         {
-                            Target = targetId,
-                            X = 1,
-                            Y = 1,
+                            new FightRequestEntry
+                            {
+                                Target = targetId,
+                                X = 1,
+                                Y = 1,
+                            },
                         },
-                    },
-                }
+                    }
+                )
             );
-
-            // Assert
-            var field = typeof(FightingPhase).GetField(
-                "_collectedAttacks",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
-            );
-            var collectedAttacks = (System.Collections.IEnumerable?)field?.GetValue(phase);
-
-            Assert.NotNull(collectedAttacks);
-            Assert.Empty(collectedAttacks);
         }
 
         private IngamePlayer CreateTestPlayer(Guid id)
@@ -356,7 +348,8 @@ namespace PomomonServer.Tests.Ingame
                 Guid.NewGuid(),
                 "TestPlayer",
                 PlayerRole.PLAYER,
-                new Mock<WebSocket>().Object
+                new Mock<WebSocket>().Object,
+                Helpers.CreateTestSessionManager()
             );
             return new IngamePlayer(client);
         }

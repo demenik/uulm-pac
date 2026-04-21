@@ -56,7 +56,11 @@ namespace PomomonServer.Network
         public async Task StartGame()
         {
             IsGameRunning = true;
-            await (OnGameStarted?.Invoke() ?? Task.CompletedTask);
+            if (OnGameStarted != null)
+            {
+                var tasks = OnGameStarted.GetInvocationList().Cast<Func<Task>>().Select(h => h());
+                await Task.WhenAll(tasks);
+            }
         }
 
         /// <summary> Occurs when any connected player sends a message. </summary>
@@ -125,13 +129,24 @@ namespace PomomonServer.Network
                 {
                     if (OnPlayerMessage != null)
                     {
-                        await OnPlayerMessage.Invoke(client, payload);
+                        var tasks = OnPlayerMessage
+                            .GetInvocationList()
+                            .Cast<MessageRecievedHandler>()
+                            .Select(h => h(client, payload));
+                        await Task.WhenAll(tasks);
                     }
                 };
                 _clientMessageHandlers.TryAdd(client.PlayerId, handler);
                 client.OnMessageReceived += handler;
 
-                await (OnPlayerJoined?.Invoke(client) ?? Task.CompletedTask);
+                if (OnPlayerJoined != null)
+                {
+                    var tasks = OnPlayerJoined
+                        .GetInvocationList()
+                        .Cast<Func<ConnectedClient, Task>>()
+                        .Select(h => h(client));
+                    await Task.WhenAll(tasks);
+                }
                 return true;
             }
             return false;
@@ -160,7 +175,11 @@ namespace PomomonServer.Network
                 {
                     if (OnPlayerMessage != null)
                     {
-                        await OnPlayerMessage.Invoke(client, payload);
+                        var tasks = OnPlayerMessage
+                            .GetInvocationList()
+                            .Cast<MessageRecievedHandler>()
+                            .Select(h => h(client, payload));
+                        await Task.WhenAll(tasks);
                     }
                 };
                 _clientMessageHandlers.TryAdd(client.PlayerId, newHandler);
@@ -168,7 +187,14 @@ namespace PomomonServer.Network
 
                 _players[client.PlayerId] = client;
 
-                await (OnPlayerReconnected?.Invoke(client) ?? Task.CompletedTask);
+                if (OnPlayerReconnected != null)
+                {
+                    var tasks = OnPlayerReconnected
+                        .GetInvocationList()
+                        .Cast<Func<ConnectedClient, Task>>()
+                        .Select(h => h(client));
+                    await Task.WhenAll(tasks);
+                }
                 return true;
             }
             return false;
@@ -188,7 +214,14 @@ namespace PomomonServer.Network
                     client.OnMessageReceived -= oldHandler;
                 }
 
-                await (OnPlayerLeft?.Invoke(playerId) ?? Task.CompletedTask);
+                if (OnPlayerLeft != null)
+                {
+                    var tasks = OnPlayerLeft
+                        .GetInvocationList()
+                        .Cast<Func<Guid, Task>>()
+                        .Select(h => h(playerId));
+                    await Task.WhenAll(tasks);
+                }
                 await Task.FromResult(true);
             }
         }

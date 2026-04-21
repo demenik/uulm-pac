@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -11,6 +12,7 @@ public class IngameClass
 {
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
+    private readonly Random _random = new();
 
     private IngamePhase? _currentPhase;
     private int _currentRound = 1;
@@ -54,6 +56,8 @@ public class IngameClass
         }
 
         _currentRound = 1;
+
+        DistributeStartTerritories();
         await TransitionToPhase(PhaseType.SUPPLY_PHASE);
     }
 
@@ -83,6 +87,7 @@ public class IngameClass
     /// <summary>
     /// Transitions the game to the specified phase and starts its lifecycle.
     /// </summary>
+    /// <param name="type">The phase to transition to.</param>
     /// <param name="gameStart">Decides, whether to send broadcast or not</param>
     public async Task TransitionToPhase(PhaseType type, bool gameStart = true)
     {
@@ -205,7 +210,7 @@ public class IngameClass
 
         if (!handled)
         {
-            await client.SendErrorAsync(
+            throw new ProtocolViolationException(
                 ErrorCode.FORBIDDEN_PHASE_ACTION,
                 $"The message type {payload.GetType().Name} is not permitted during the {_currentPhase?.Type.ToString() ?? "Lobby"} phase."
             );
@@ -236,7 +241,66 @@ public class IngameClass
                 })
                 .ToList(),
             Poms = Board.AllPoms.ToList(),
-            Territory = new List<Territory>(), // TODO: Get actual territory ownership from game state
+            Territory = Board
+                .Territories.Select(kvp => new Territory
+                {
+                    X = kvp.Key.X,
+                    Y = kvp.Key.Y,
+                    OwnerId = kvp.Value.OwnerPlayerId,
+                })
+                .ToList(),
         };
+    }
+
+    /// <summary>
+    /// Randomly assigns each player a starting territory from the list of acceptable start fields defined in the board configuration.
+    /// Ensures that no two players start on the same tile and that all assigned tiles are valid starting positions.
+    /// Not assigned starting territories are left as such and unoccupied.
+    /// </summary>
+    private void DistributeStartTerritories()
+    {
+        var acceptableStartTerritories = _session
+            .BoardConfig.Tiles // TODO: Incorporate boardconfig more to states??
+            .Where(t => t.Type is TileType.STARTFIELD)
+            .ToList();
+
+        foreach (var player in Participants)
+        {
+            var randomIndex = _random.Next(acceptableStartTerritories.Count);
+            var startingTile = acceptableStartTerritories[randomIndex];
+
+            // not sure if there is already initialization of the tiles/territories if so, not needed, we can just change the Owner
+            Board.Territories.AddOrUpdate(
+                (startingTile.X, startingTile.Y),
+                new TerritoryState { OwnerPlayerId = player.Client.PlayerId },
+                (coords, existing) =>
+                {
+                    existing.OwnerPlayerId = player.Client.PlayerId;
+                    return existing;
+                }
+            );
+
+            acceptableStartTerritories.RemoveAt(randomIndex);
+        }
+    }
+
+    /// <summary>
+    /// Returns the total number of territories currently owned by the specified player.
+    /// </summary>
+    /// <param name="playerId"></param>
+    /// <returns></returns>
+    public int GetTerritoryCount(Guid playerId)
+    {
+        // TODO: needs to be made efficient and territory count for each player need to be safed throughout each phase
+        var count = 0;
+
+        foreach (var kvp in Board.Territories)
+        {
+            if (kvp.Value.OwnerPlayerId == playerId)
+            {
+                count++;
+            }
+        }
+        return count;
     }
 }
