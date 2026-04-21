@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using PomomonServer.Ingame;
 using PomomonServer.Models;
@@ -234,8 +235,12 @@ public class IngameClassTests
         var p1Id = Guid.NewGuid();
         var p2Id = Guid.NewGuid();
 
-        await session.AddPlayerAsync(new ConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket()));
-        await session.AddPlayerAsync(new ConnectedClient(p2Id, session.Id, "P2", PlayerRole.PLAYER, new FakeWebSocket()));
+        await session.AddPlayerAsync(
+            new ConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket())
+        );
+        await session.AddPlayerAsync(
+            new ConnectedClient(p2Id, session.Id, "P2", PlayerRole.PLAYER, new FakeWebSocket())
+        );
 
         // Act
         await session.StartGame();
@@ -243,6 +248,43 @@ public class IngameClassTests
         // Assert
         Assert.Equal(1, ingame.GetTerritoryCount(p1Id));
         Assert.Equal(1, ingame.GetTerritoryCount(p2Id));
+    }
+
+    [Fact]
+    public async Task HandleGameStarted_DistributesResourcesCorrectly()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        var session = new Session(Guid.NewGuid(), matchConfig, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+        var p1Id = Guid.NewGuid();
+
+        await session.AddPlayerAsync(
+            new ConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket())
+        );
+
+        // Act
+        await session.StartGame();
+
+        // Assert
+        var player =
+            typeof(IngameClass)
+                .GetField("_ingamePlayers", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .GetValue(ingame) as ConcurrentDictionary<Guid, IngamePlayer>;
+
+        Assert.NotNull(player);
+        Assert.True(player.TryGetValue(p1Id, out var ingamePlayer));
+        Assert.Equal(matchConfig.Economy.Start.Berries, ingamePlayer.Berries);
+
+        var expectedPomCount = matchConfig.Economy.Start.Poms.Values.Sum();
+        Assert.Equal(expectedPomCount, ingame.Poms.Count(p => p.OwnerId == p1Id));
+
+        // Verify Poms are in the starting territory
+        var territory = ingame.Board.Territories.Values.FirstOrDefault(t =>
+            t.OwnerPlayerId == p1Id
+        );
+        Assert.NotNull(territory);
+        Assert.Equal(expectedPomCount, territory.Teams[p1Id].TotalCount);
     }
 
     // TODO: Once the phases are implemented, update this factory to return real phase instances.
