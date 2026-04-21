@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using PomomonServer.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Ingame;
@@ -14,6 +12,11 @@ public class IngamePlayer
     /// Gets the underlying <see cref="ConnectedClient"/> for this player.
     /// </summary>
     public ConnectedClient Client { get; private set; }
+
+    /// <summary>
+    /// Gets or sets the current amount of berries this player possesses.
+    /// </summary>
+    public int Berries { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether this player is ready for the next phase.

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
+using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
-using PomomonServer.Ingame.States;
 
 namespace PomomonServer.Ingame;
 
@@ -54,7 +54,9 @@ public class IngameClass
 
         _currentRound = 1;
 
-        DistributeStartTerritories();
+        var assignments = DistributeStartTerritories();
+        DistributeStartResources(assignments);
+
         await TransitionToPhase(PhaseType.SUPPLY_PHASE);
     }
 
@@ -71,7 +73,8 @@ public class IngameClass
 
         if (_currentPhase != null)
         {
-            if (!gameStart) await _session.BroadcastMessage(GetCurrentGameState());
+            if (!gameStart)
+                await _session.BroadcastMessage(GetCurrentGameState());
             await _currentPhase.StartAsync(_currentRound);
         }
     }
@@ -203,30 +206,33 @@ public class IngameClass
     {
         return new GameStateData
         {
-            Players = Participants.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            Players = Participants
                 .Select(p => new GameStatePlayer
                 {
                     PlayerId = p.Client.PlayerId,
-                    Berries = 0, // TODO: Get actual berry counts from game state
-                }).ToList(),
+                    Berries = p.Berries,
+                })
+                .ToList(),
             Poms = Board.AllPoms.ToList(),
-            Territory = Board.Territories.Select(kvp => new Territory
-            {
-                X = kvp.Key.X,
-                Y = kvp.Key.Y,
-                OwnerId = kvp.Value.OwnerPlayerId,
-            }).ToList(),
+            Territory = Board
+                .Territories.Select(kvp => new Territory
+                {
+                    X = kvp.Key.X,
+                    Y = kvp.Key.Y,
+                    OwnerId = kvp.Value.OwnerPlayerId,
+                })
+                .ToList(),
         };
     }
 
     /// <summary>
-    /// Randomly assigns each player a starting territory from the list of acceptable start fields defined in the board configuration.
-    /// Ensures that no two players start on the same tile and that all assigned tiles are valid starting positions.
-    /// Not assigned starting territories are left as such and unoccupied.
+    /// Randomly assigns each player a starting territory and returns the mapping.
     /// </summary>
-    private void DistributeStartTerritories()
+    private Dictionary<Guid, (int X, int Y)> DistributeStartTerritories()
     {
-        var acceptableStartTerritories = _session.BoardConfig.Tiles // TODO: Incorporate boardconfig more to states??
+        var assignments = new Dictionary<Guid, (int X, int Y)>();
+        var acceptableStartTerritories = _session
+            .BoardConfig.Tiles // TODO: Incorporate boardconfig more to states??
             .Where(t => t.Type is TileType.STARTFIELD)
             .ToList();
 
@@ -234,19 +240,60 @@ public class IngameClass
         {
             var randomIndex = _random.Next(acceptableStartTerritories.Count);
             var startingTile = acceptableStartTerritories[randomIndex];
+            var coords = (startingTile.X, startingTile.Y);
 
             // not sure if there is already initialization of the tiles/territories if so, not needed, we can just change the Owner
             Board.Territories.AddOrUpdate(
-                (startingTile.X, startingTile.Y),
+                coords,
                 new TerritoryState { OwnerPlayerId = player.Client.PlayerId },
-                (coords, existing) =>
+                (c, existing) =>
                 {
                     existing.OwnerPlayerId = player.Client.PlayerId;
                     return existing;
                 }
             );
 
+            assignments[player.Client.PlayerId] = coords;
             acceptableStartTerritories.RemoveAt(randomIndex);
+        }
+
+        return assignments;
+    }
+
+    /// <summary>
+    /// Distributes initial berries and Poms to all players based on the match configuration.
+    /// Poms are placed in the player's assigned starting territory.
+    /// </summary>
+    private void DistributeStartResources(Dictionary<Guid, (int X, int Y)> assignments)
+    {
+        var economy = _session.MatchConfig.Economy.Start;
+
+        foreach (var player in Participants)
+        {
+            player.Berries = economy.Berries;
+
+            if (assignments.TryGetValue(player.Client.PlayerId, out var coords))
+            {
+                foreach (var pomTypeEntry in economy.Poms)
+                {
+                    var type = pomTypeEntry.Key;
+                    var count = pomTypeEntry.Value;
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        Board.AddPom(
+                            new Pom
+                            {
+                                PomId = Guid.NewGuid(),
+                                OwnerId = player.Client.PlayerId,
+                                Type = type,
+                                X = coords.X,
+                                Y = coords.Y,
+                            }
+                        );
+                    }
+                }
+            }
         }
     }
 
