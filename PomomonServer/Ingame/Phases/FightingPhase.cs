@@ -8,10 +8,10 @@ namespace PomomonServer.Ingame
     /// </summary>
     public class FightingPhase : IngamePhase
     {
-        private readonly List<(
+        private readonly Dictionary<(int X, int Y), List<(
             IngamePlayer Attacker,
             FightRequestEntry Request
-        )> _collectedAttacks = new();
+        )>> _collectedAttacksByTerritory = new();
         private readonly Random _random = new();
 
         /// <inheritdoc />
@@ -32,6 +32,8 @@ namespace PomomonServer.Ingame
             {
                 foreach (var request in fightData.Attacks)
                 {
+                    var territoryKey = (request.X, request.Y);
+
                     // Check if target and attacker are the same
                     if (request.Target == player.Client.PlayerId)
                     {
@@ -42,11 +44,8 @@ namespace PomomonServer.Ingame
                     }
 
                     // Check if player already declared an attack on this territory in this phase
-                    bool alreadyAttacking = _collectedAttacks.Any(a =>
-                        a.Attacker.Client.PlayerId == player.Client.PlayerId
-                        && a.Request.X == request.X
-                        && a.Request.Y == request.Y
-                    );
+                    bool alreadyAttacking = _collectedAttacksByTerritory.TryGetValue(territoryKey, out var attacksInTerritory)
+                                            && attacksInTerritory.Any(a => a.Attacker.Client.PlayerId == player.Client.PlayerId);
 
                     if (alreadyAttacking)
                     {
@@ -86,7 +85,11 @@ namespace PomomonServer.Ingame
                         break;
                     }
 
-                    _collectedAttacks.Add((player, request));
+                    if (!_collectedAttacksByTerritory.ContainsKey(territoryKey))
+                    {
+                        _collectedAttacksByTerritory[territoryKey] = new();
+                    }
+                    _collectedAttacksByTerritory[territoryKey].Add((player, request));
                 }
                 return Task.FromResult(true);
             }
@@ -97,7 +100,34 @@ namespace PomomonServer.Ingame
         /// <inheritdoc />
         public override async Task OnTimerExpiredAsync()
         {
-            // TODO: Fights need to be evaluated before sending the broadcast.
+            var attackEntries = CreateSortedAttackList();
+
+            // Prepare for parallel execution per territory
+            // To fulfill the requirement of territory independence, we process each territory group separately.
+            var tasks = _collectedAttacksByTerritory.Select(async territoryGroup =>
+            {
+                var (coords, attacks) = territoryGroup;
+                await ResolveTerritoryCombatAsync(coords.X, coords.Y, attacks);
+            });
+
+            await Task.WhenAll(tasks);
+
+            // Broadcast the results after all territories have been processed
+            await Session.BroadcastMessage(new FightUpdateData
+            {
+                Attacks = attackEntries
+            });
+        }
+
+        /// <summary>
+        /// Resolves all combat encounters within a single territory.
+        /// This ensures that combat in one territory does not affect others.
+        /// </summary>
+        private Task ResolveTerritoryCombatAsync(int x, int y, List<(IngamePlayer Attacker, FightRequestEntry Request)> attacks)
+        {
+            // TODO: Implement actual combat resolution logic.
+
+            return Task.CompletedTask;
         }
 
         /// <summary>
@@ -106,20 +136,19 @@ namespace PomomonServer.Ingame
         /// <returns>A list of <see cref="AttackEntry"/> objects representing the combat sequence.</returns>
         private List<AttackEntry> CreateSortedAttackList()
         {
-            // 1. Group by Territory (X, Y)
-            var groupedByTerritory = _collectedAttacks.GroupBy(a => (a.Request.X, a.Request.Y));
-
             var resultList = new List<AttackEntry>();
 
-            foreach (var group in groupedByTerritory)
+            foreach (var territoryGroup in _collectedAttacksByTerritory)
             {
+                var (coords, attacks) = territoryGroup;
+
                 // 2. Prepare for sorting by determining team sizes
-                var attacksInTerritory = group
+                var sortedAttacks = attacks
                     .Select(a =>
                     {
                         int teamSize = Ingame.Board.GetTeamSize(
-                            a.Request.X,
-                            a.Request.Y,
+                            coords.X,
+                            coords.Y,
                             a.Attacker.Client.PlayerId
                         );
 
@@ -137,17 +166,17 @@ namespace PomomonServer.Ingame
                     .ToList();
 
                 // 4. Flatten into the result list
-                foreach (var attack in attacksInTerritory)
+                foreach (var attack in sortedAttacks)
                 {
                     resultList.Add(
                         new AttackEntry
                         {
                             Attacker = attack.Attacker.Client.PlayerId,
                             Target = attack.Request.Target,
-                            X = attack.Request.X,
-                            Y = attack.Request.Y,
+                            X = coords.X,
+                            Y = coords.Y,
 
-                            Poms = new List<Guid>(),
+                            Poms = new List<Guid>(), // TODO: Populated during combat resolution
                         }
                     );
                 }
