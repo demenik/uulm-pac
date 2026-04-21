@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using PomomonServer.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Ingame;
@@ -16,10 +14,9 @@ public class IngamePlayer
     public ConnectedClient Client { get; private set; }
 
     /// <summary>
-    /// Gets or sets the current amount of berries owned by the player.
+    /// Gets or sets the current amount of berries this player possesses.
     /// </summary>
-    // TODO: Replace with actual berry logic from "Initial-Ressourcen-Vergabe" issue
-    public int Berries { get; set; } = 0;
+    public int Berries { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether this player is ready for the next phase.
