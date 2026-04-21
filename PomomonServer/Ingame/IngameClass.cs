@@ -12,6 +12,7 @@ public class IngameClass
 {
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
+    private readonly Random _random = new();
 
     private IngamePhase? _currentPhase;
     private int _currentRound = 1;
@@ -229,10 +230,9 @@ public class IngameClass
             .Where(t => t.Type is TileType.STARTFIELD)
             .ToList();
 
-        var random = new Random();
         foreach (var player in Participants)
         {
-            var randomIndex = random.Next(acceptableStartTerritories.Count);
+            var randomIndex = _random.Next(acceptableStartTerritories.Count);
             var startingTile = acceptableStartTerritories[randomIndex];
 
             // not sure if there is already initialization of the tiles/territories if so, not needed, we can just change the Owner
