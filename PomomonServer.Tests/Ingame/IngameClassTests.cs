@@ -263,9 +263,7 @@ public class IngameClassTests
         var ingame = new TestableIngameClass(session);
         var p1Id = Guid.NewGuid();
 
-        await session.AddPlayerAsync(
-            new ConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket())
-        );
+        await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER));
 
         // Act
         await session.StartGame();
