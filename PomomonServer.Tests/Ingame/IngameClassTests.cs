@@ -210,7 +210,7 @@ public class IngameClassTests
         socketS1.ClearSentMessages();
 
         //Act
-        await ingame.TransitionToPhase(PhaseType.PLACEMENT_PHASE, false);
+        await ingame.TransitionToPhase(PhaseType.PLACEMENT_PHASE);
 
         //Assert
 
@@ -240,10 +240,10 @@ public class IngameClassTests
         var p2Id = Guid.NewGuid();
 
         await session.AddPlayerAsync(
-            new ConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket())
+            Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER)
         );
         await session.AddPlayerAsync(
-            new ConnectedClient(p2Id, session.Id, "P2", PlayerRole.PLAYER, new FakeWebSocket())
+            Helpers.CreateTestConnectedClient(p2Id, session.Id, "P2", PlayerRole.PLAYER)
         );
 
         // Act
@@ -263,9 +263,7 @@ public class IngameClassTests
         var ingame = new TestableIngameClass(session);
         var p1Id = Guid.NewGuid();
 
-        await session.AddPlayerAsync(
-            new ConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER, new FakeWebSocket())
-        );
+        await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER));
 
         // Act
         await session.StartGame();

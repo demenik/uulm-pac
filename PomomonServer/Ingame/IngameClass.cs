@@ -49,7 +49,10 @@ public class IngameClass
     {
         foreach (var player in _session.Players)
         {
-            _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player)); // TODO Maybe list for Spectators
+            if (player.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            {
+                _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player));
+            }
         }
 
         _currentRound = 1;
@@ -64,17 +67,16 @@ public class IngameClass
     /// Transitions the game to the specified phase and starts its lifecycle.
     /// </summary>
     /// <param name="type">The phase to transition to.</param>
-    /// <param name="gameStart">Decides, whether to send broadcast or not</param>
-    public async Task TransitionToPhase(PhaseType type, bool gameStart = true)
+    public async Task TransitionToPhase(PhaseType type)
     {
         _phaseTimerCts?.Cancel();
 
         _currentPhase = CreatePhaseInstance(type);
 
+        await _session.BroadcastMessage(GetCurrentGameState());
+
         if (_currentPhase != null)
         {
-            if (!gameStart)
-                await _session.BroadcastMessage(GetCurrentGameState());
             await _currentPhase.StartAsync(_currentRound);
         }
     }
@@ -165,7 +167,7 @@ public class IngameClass
     {
         if (_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             ingamePlayer.ReconnectClient(client);
-        else
+        else if (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
         {
             _ingamePlayers.TryAdd(client.PlayerId, new IngamePlayer(client));
         }
