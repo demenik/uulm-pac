@@ -1,5 +1,6 @@
 using System.Net.WebSockets;
 using System.Text;
+using Microsoft.Extensions.Configuration;
 using PomomonServer.Ingame;
 using PomomonServer.Models;
 using PomomonServer.Network;
@@ -12,15 +13,43 @@ namespace PomomonServer.Tests
         /// <summary>
         /// Creates a fully initialized SessionManager with valid default configurations.
         /// </summary>
-        public static SessionManager CreateTestSessionManager()
+        public static SessionManager CreateTestSessionManager(IConfiguration? configuration = null)
         {
+            if (configuration == null)
+            {
+                var dict = new Dictionary<string, string> { { "MAX_PROTOCOL_VIOLATIONS", "3" } };
+                configuration = new ConfigurationBuilder().AddInMemoryCollection(dict!).Build();
+            }
+
             var configService = new ConfigService();
             configService.LoadConfigPairFromJson(
                 "lobby_test",
                 BoardConfig.Default.ToJson(),
                 MatchConfig.Default.ToJson()
             );
-            return new SessionManager(configService);
+            return new SessionManager(configService, configuration);
+        }
+
+        /// <summary>
+        /// Creates a ConnectedClient for testing purposes.
+        /// </summary>
+        public static ConnectedClient CreateTestConnectedClient(
+            Guid? playerId = null,
+            Guid? sessionId = null,
+            string name = "TestPlayer",
+            PlayerRole role = PlayerRole.PLAYER,
+            WebSocket? socket = null,
+            SessionManager? sessionManager = null
+        )
+        {
+            return new ConnectedClient(
+                playerId ?? Guid.NewGuid(),
+                sessionId ?? Guid.NewGuid(),
+                name,
+                role,
+                socket ?? new FakeWebSocket(),
+                sessionManager ?? CreateTestSessionManager()
+            );
         }
     }
 

@@ -1,0 +1,357 @@
+using System.Net.WebSockets;
+using Moq;
+using PomomonServer.Ingame;
+using PomomonServer.Models;
+using PomomonServer.Network;
+
+namespace PomomonServer.Tests.Ingame
+{
+    public class FightingPhaseTests
+    {
+        private readonly Mock<Session> _mockSession;
+        private readonly IngameClass _ingame;
+
+        public FightingPhaseTests()
+        {
+            var matchConfig = MatchConfig.Default;
+            var boardConfig = BoardConfig.Default;
+            _mockSession = new Mock<Session>(Guid.NewGuid(), matchConfig, boardConfig, 5);
+            _ingame = new IngameClass(_mockSession.Object);
+        }
+
+        [Fact]
+        public async Task CreateSortedAttackList_SortsByTeamSizeAscending()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var player1Id = Guid.NewGuid();
+            var player2Id = Guid.NewGuid();
+            var targetId = Guid.NewGuid();
+            var player1 = CreateTestPlayer(player1Id);
+            var player2 = CreateTestPlayer(player2Id);
+
+            // Player 1 has 3 Poms at (1, 1)
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player1Id,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player1Id,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player1Id,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+
+            // Player 2 has 1 Pom at (1, 1)
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player2Id,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+
+            // Target must have at least one Pom for the attack to be valid
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = targetId,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+
+            // Collect attacks
+            await phase.HandleMessageAsync(
+                player1,
+                new PomFightData
+                {
+                    Attacks = new List<FightRequestEntry>
+                    {
+                        new FightRequestEntry
+                        {
+                            Target = targetId,
+                            X = 1,
+                            Y = 1,
+                        },
+                    },
+                }
+            );
+
+            await phase.HandleMessageAsync(
+                player2,
+                new PomFightData
+                {
+                    Attacks = new List<FightRequestEntry>
+                    {
+                        new FightRequestEntry
+                        {
+                            Target = targetId,
+                            X = 1,
+                            Y = 1,
+                        },
+                    },
+                }
+            );
+
+            // Act
+            var method = typeof(FightingPhase).GetMethod(
+                "CreateSortedAttackList",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+            );
+            var result = (List<AttackEntry>?)method?.Invoke(phase, null);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal(2, result.Count);
+            Assert.Equal(player2Id, result[0].Attacker); // Player 2 (1 Pom) must be first
+            Assert.Equal(player1Id, result[1].Attacker); // Player 1 (3 Poms) must be second
+        }
+
+        [Fact]
+        public async Task CreateSortedAttackList_HandlesMultipleTerritoriesSeparately()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+
+            var player1Id = Guid.NewGuid();
+            var player2Id = Guid.NewGuid();
+            var targetId = Guid.NewGuid();
+
+            var player1 = CreateTestPlayer(player1Id);
+            var player2 = CreateTestPlayer(player2Id);
+
+            // Territory A (1,1): Player 1 (2 Poms), Player 2 (1 Pom) -> Player 2 goes first
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player1Id,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player1Id,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player2Id,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+
+            // Territory B (2,2): Player 1 (1 Pom), Player 2 (2 Poms) -> Player 1 goes first
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player1Id,
+                    X = 2,
+                    Y = 2,
+                    Type = PomType.FIRE,
+                }
+            );
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player2Id,
+                    X = 2,
+                    Y = 2,
+                    Type = PomType.FIRE,
+                }
+            );
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player2Id,
+                    X = 2,
+                    Y = 2,
+                    Type = PomType.FIRE,
+                }
+            );
+
+            // Target has Poms in both territories for validation
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = targetId,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = targetId,
+                    X = 2,
+                    Y = 2,
+                    Type = PomType.FIRE,
+                }
+            );
+
+            await phase.HandleMessageAsync(
+                player1,
+                new PomFightData
+                {
+                    Attacks = new List<FightRequestEntry>
+                    {
+                        new FightRequestEntry
+                        {
+                            Target = targetId,
+                            X = 1,
+                            Y = 1,
+                        },
+                        new FightRequestEntry
+                        {
+                            Target = targetId,
+                            X = 2,
+                            Y = 2,
+                        },
+                    },
+                }
+            );
+
+            await phase.HandleMessageAsync(
+                player2,
+                new PomFightData
+                {
+                    Attacks = new List<FightRequestEntry>
+                    {
+                        new FightRequestEntry
+                        {
+                            Target = targetId,
+                            X = 1,
+                            Y = 1,
+                        },
+                        new FightRequestEntry
+                        {
+                            Target = targetId,
+                            X = 2,
+                            Y = 2,
+                        },
+                    },
+                }
+            );
+
+            // Act
+            var method = typeof(FightingPhase).GetMethod(
+                "CreateSortedAttackList",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+            );
+            var result = (List<AttackEntry>?)method?.Invoke(phase, null);
+
+            // Assert
+            Assert.NotNull(result);
+            Assert.Equal(4, result.Count);
+
+            var territory1Attacks = result.Where(a => a.X == 1 && a.Y == 1).ToList();
+            Assert.Equal(player2Id, territory1Attacks[0].Attacker);
+            Assert.Equal(player1Id, territory1Attacks[1].Attacker);
+
+            var territory2Attacks = result.Where(a => a.X == 2 && a.Y == 2).ToList();
+            Assert.Equal(player1Id, territory2Attacks[0].Attacker);
+            Assert.Equal(player2Id, territory2Attacks[1].Attacker);
+        }
+
+        [Fact]
+        public async Task HandleMessageAsync_RejectsAttack_WhenTargetHasNoPomsOnTerritory()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attackerId = Guid.NewGuid();
+            var targetId = Guid.NewGuid();
+            var attacker = CreateTestPlayer(attackerId);
+
+            // Attacker has 1 Pom at (1, 1)
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = attackerId,
+                    X = 1,
+                    Y = 1,
+                    Type = PomType.FIRE,
+                }
+            );
+
+            // Target has NO Poms at (1, 1)
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(
+                    attacker,
+                    new PomFightData
+                    {
+                        Attacks = new List<FightRequestEntry>
+                        {
+                            new FightRequestEntry
+                            {
+                                Target = targetId,
+                                X = 1,
+                                Y = 1,
+                            },
+                        },
+                    }
+                )
+            );
+        }
+
+        private IngamePlayer CreateTestPlayer(Guid id)
+        {
+            // We use a placeholder WebSocket to satisfy the constructor, but we don't use it.
+            // Since we don't call SendAsync in these specific tests, it won't throw.
+            var client = new ConnectedClient(
+                id,
+                Guid.NewGuid(),
+                "TestPlayer",
+                PlayerRole.PLAYER,
+                new Mock<WebSocket>().Object,
+                Helpers.CreateTestSessionManager()
+            );
+            return new IngamePlayer(client);
+        }
+    }
+}
