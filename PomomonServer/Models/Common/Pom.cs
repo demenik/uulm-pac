@@ -65,4 +65,50 @@ namespace PomomonServer.Models
         /// </summary>
         FIRE,
     }
+
+    /// <summary>
+    /// Represents the result of an elemental type matchup.
+    /// </summary>
+    public enum EffectivenessType
+    {
+        /// <summary> The attacker has an advantage. </summary>
+        ADVANTAGE,
+
+        /// <summary> The matchup is neutral. </summary>
+        NEUTRAL,
+
+        /// <summary> The attacker has a disadvantage. </summary>
+        DISADVANTAGE,
+    }
+
+    /// <summary>
+    /// Provides extension methods for the <see cref="PomType"/> enum.
+    /// </summary>
+    public static class PomTypeExtensions
+    {
+        /// <summary>
+        /// Determines the effectiveness of this Pom type when attacking a target Pom type.
+        /// </summary>
+        /// <param name="attacker">The type of the attacking Pom.</param>
+        /// <param name="target">The type of the target Pom.</param>
+        /// <returns>The effectiveness of the matchup (Advantage, Neutral, or Disadvantage).</returns>
+        public static EffectivenessType GetEffectivenessAgainst(
+            this PomType attacker,
+            PomType target
+        )
+        {
+            if (attacker == target)
+            {
+                return EffectivenessType.NEUTRAL;
+            }
+
+            return (attacker, target) switch
+            {
+                (PomType.FIRE, PomType.PLANT) => EffectivenessType.ADVANTAGE,
+                (PomType.PLANT, PomType.WATER) => EffectivenessType.ADVANTAGE,
+                (PomType.WATER, PomType.FIRE) => EffectivenessType.ADVANTAGE,
+                _ => EffectivenessType.DISADVANTAGE,
+            };
+        }
+    }
 }
