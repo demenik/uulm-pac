@@ -13,9 +13,8 @@ public class MovementPhase : IngamePhase
     /// </summary>
     /// <param name="ingame">The ingame orchestrator.</param>
     /// <param name="session">The current session.</param>
-    public MovementPhase(IngameClass ingame, Session session) : base(ingame, session)
-    {
-    }
+    public MovementPhase(IngameClass ingame, Session session)
+        : base(ingame, session) { }
 
     /// <summary>
     /// Gets the type of this phase
@@ -37,6 +36,9 @@ public class MovementPhase : IngamePhase
         if (payload is not PomMovementData movementData)
             return false;
 
+        Dictionary<(int x, int y), int> netChanges = new();
+        List<Pom> pomsToMove = new();
+
         // Validate each move sent by the client
         foreach (var move in movementData.Moves)
         {
@@ -49,8 +51,54 @@ public class MovementPhase : IngamePhase
                 throw new ProtocolViolationException(ErrorCode.INVALID_MOVE_NON_ADJACENT);
             }
 
-            // TODO: Update game state
+            // Pom Existence & Ownership & Location Check
+            var pom = Ingame.Board.AllPoms.FirstOrDefault(p => p.PomId == move.PomId);
+            if (pom == null)
+            {
+                throw new ProtocolViolationException(ErrorCode.MOVED_POM_DOESNT_EXIST);
+            }
+
+            if (pom.OwnerId != player.Client.PlayerId)
+            {
+                throw new ProtocolViolationException(ErrorCode.MOVED_POM_DOESNT_EXIST);
+            }
+
+            if (pom.X != move.From.X || pom.Y != move.From.Y)
+            {
+                throw new ProtocolViolationException(ErrorCode.POM_NOT_ON_TERRITORY_MOVE);
+            }
+
+            netChanges[from] = netChanges.GetValueOrDefault(from) - 1;
+            netChanges[to] = netChanges.GetValueOrDefault(to) + 1;
+            pomsToMove.Add(pom);
         }
+
+        // Capacity Check
+        foreach (var (coords, change) in netChanges)
+        {
+            if (change <= 0)
+                continue;
+
+            if (!Session.BoardConfig.TileMap.TryGetValue(coords, out var tile))
+            {
+                throw new ProtocolViolationException(ErrorCode.POM_MOVE_INVALID_TILE);
+            }
+
+            var currentCount = Ingame.Board.GetTeamSize(coords.x, coords.y, player.Client.PlayerId);
+
+            // Get capacity for the tile type
+            if (!Session.MatchConfig.Match.MaxPoms.TryGetValue(tile.Type, out int capacity))
+            {
+                capacity = Session.MatchConfig.Match.MaxPoms.GetValueOrDefault(TileType.NORMAL, 0);
+            }
+
+            if (currentCount + change > capacity)
+            {
+                throw new ProtocolViolationException(ErrorCode.TERRITORY_POM_CAP_EXCEEDED_MOVEMENT);
+            }
+        }
+
+        // TODO: Update game state (Move Poms in BoardState and broadcast MOVE_UPDATE)
 
         return true;
     }
