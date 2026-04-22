@@ -119,6 +119,8 @@ namespace PomomonServer.Tests.Ingame
                 }
             );
 
+            await phase.OnTimerExpiredAsync();
+
             // Act
             var method = typeof(FightingPhase).GetMethod(
                 "CreateSortedAttackList",
@@ -275,6 +277,8 @@ namespace PomomonServer.Tests.Ingame
                     },
                 }
             );
+
+            await phase.OnTimerExpiredAsync();
 
             // Act
             var method = typeof(FightingPhase).GetMethod(
