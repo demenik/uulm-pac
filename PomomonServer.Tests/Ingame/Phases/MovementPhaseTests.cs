@@ -50,13 +50,26 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_ValidAdjacentMove_ReturnsTrue()
     {
         // Arrange
-        var player = new IngamePlayer(Helpers.CreateTestConnectedClient(sessionId: _session.Id));
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
+        var player = new IngamePlayer(client);
+        var pomId = Guid.NewGuid();
+
+        // Add Pom to board
+        _ingame.Board.AddPom(new Pom
+        {
+            PomId = pomId,
+            OwnerId = client.PlayerId,
+            X = 0,
+            Y = 0,
+            Type = PomType.FIRE
+        });
+
         var moveData = new PomMovementData
         {
             Moves = new List<MoveEntry>
             {
                 // (0,0) and (1,0) are direct neighbors
-                new() { PomId = Guid.NewGuid(), From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 } }
+                new() { PomId = pomId, From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 } }
             }
         };
 
@@ -71,13 +84,26 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_ValidWaterRouteMove_ReturnsTrue()
     {
         // Arrange
-        var player = new IngamePlayer(Helpers.CreateTestConnectedClient(sessionId: _session.Id));
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
+        var player = new IngamePlayer(client);
+        var pomId = Guid.NewGuid();
+
+        // Add Pom to board
+        _ingame.Board.AddPom(new Pom
+        {
+            PomId = pomId,
+            OwnerId = client.PlayerId,
+            X = 1,
+            Y = 0,
+            Type = PomType.WATER
+        });
+
         var moveData = new PomMovementData
         {
             Moves = new List<MoveEntry>
             {
                 // (1,0) and (3,0) are connected via water route (1,0)->(2,0)->(3,0)
-                new() { PomId = Guid.NewGuid(), From = new Coordinate { X = 1, Y = 0 }, To = new Coordinate { X = 3, Y = 0 }, WaterRoute = true }
+                new() { PomId = pomId, From = new Coordinate { X = 1, Y = 0 }, To = new Coordinate { X = 3, Y = 0 }, WaterRoute = true }
             }
         };
 
