@@ -8,10 +8,7 @@ namespace PomomonServer.Ingame
     /// </summary>
     public class FightingPhase : IngamePhase
     {
-        private readonly List<(
-            IngamePlayer Attacker,
-            FightRequestEntry Request
-        )> _collectedAttacks = new();
+        private List<(IngamePlayer Attacker, FightRequestEntry Request)> _collectedAttacks = new();
         private readonly Random _random = new();
 
         /// <inheritdoc />
@@ -30,28 +27,30 @@ namespace PomomonServer.Ingame
         {
             if (payload is PomFightData fightData)
             {
+                // In the fighting phase, a new message from a player replaces their previous fight requests.
+                ClearDeferredActions(player);
+
+                var territoriesInMessage = new HashSet<(int X, int Y)>();
+
                 foreach (var request in fightData.Attacks)
                 {
                     // Check if target and attacker are the same
                     if (request.Target == player.Client.PlayerId)
                     {
+                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(
                             ErrorCode.POM_FIGHT_INVALID_TILE,
                             "You cannot attack yourself."
                         );
                     }
 
-                    // Check if player already declared an attack on this territory in this phase
-                    bool alreadyAttacking = _collectedAttacks.Any(a =>
-                        a.Attacker.Client.PlayerId == player.Client.PlayerId
-                        && a.Request.X == request.X
-                        && a.Request.Y == request.Y
-                    );
-
-                    if (alreadyAttacking)
+                    // Check for duplicates in this message
+                    if (!territoriesInMessage.Add((request.X, request.Y)))
                     {
+                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(
-                            ErrorCode.ALREADY_ATTACKING_PLAYER_ON_TERRITORY
+                            ErrorCode.ALREADY_ATTACKING_PLAYER_ON_TERRITORY,
+                            "You cannot declare multiple attacks on the same territory in one message."
                         );
                     }
 
@@ -64,6 +63,7 @@ namespace PomomonServer.Ingame
 
                     if (teamSize == 0)
                     {
+                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(ErrorCode.POM_FIGHT_NO_TROOPS);
                     }
 
@@ -76,12 +76,28 @@ namespace PomomonServer.Ingame
 
                     if (targetTeamSize == 0)
                     {
+                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(
                             ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY
                         );
                     }
 
-                    _collectedAttacks.Add((player, request));
+                    // Check if player already declared an attack on this territory in this message
+                    // (We can't easily check against DeferredActions yet, but we can check the current message)
+                    // Actually, the current protocol likely expects a single message with all attacks.
+                    // If they send multiple, they are replaced. So we just need to ensure no duplicates in THIS message.
+                    // But wait, the original code checked _collectedAttacks.
+                    // If we clear at start, we only need to check against what we just added for this player.
+
+                    // Add as deferred action
+                    AddDeferredAction(
+                        player,
+                        () =>
+                        {
+                            _collectedAttacks.Add((player, request));
+                            return Task.CompletedTask;
+                        }
+                    );
                 }
                 return Task.FromResult(true);
             }
@@ -92,6 +108,9 @@ namespace PomomonServer.Ingame
         /// <inheritdoc />
         public override async Task OnTimerExpiredAsync()
         {
+            _collectedAttacks.Clear();
+            await base.OnTimerExpiredAsync();
+
             // TODO: Fights need to be evaluated before sending the broadcast.
         }
 
