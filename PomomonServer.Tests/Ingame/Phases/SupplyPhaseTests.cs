@@ -144,5 +144,35 @@ namespace PomomonServer.Tests.Ingame.Phases
             Assert.Equal(6, player.Berries);
             Assert.True(pom.Fed);
         }
+
+        [Fact]
+        public void ResetHunger_ClearsFedStatusForAllPoms()
+        {
+            // Arrange
+            var pom = new Pom { PomId = Guid.NewGuid(), OwnerId = Guid.NewGuid(), Type = PomType.WATER, X = 0, Y = 0 };
+            _ingame.Board.AddPom(pom);
+            pom.Fed = true;
+
+            // Act
+            var method = typeof(SupplyPhase).GetMethod("ResetHunger", 
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            method!.Invoke(_phase, null);
+
+            // Assert
+            Assert.False(pom.Fed);
+        }
+
+        [Fact]
+        public void AddPom_SetsFedStatusToTrue()
+        {
+            // Arrange
+            var pom = new Pom { PomId = Guid.NewGuid(), OwnerId = Guid.NewGuid(), Type = PomType.WATER, X = 0, Y = 0 };
+            
+            // Act
+            _ingame.Board.AddPom(pom);
+
+            // Assert
+            Assert.True(pom.Fed);
+        }
     }
 }
