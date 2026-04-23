@@ -134,5 +134,54 @@ namespace PomomonServer.Ingame.Phases
 
             return rawAttackPower;
         }
+
+        /// <summary>
+        /// Evaluates the outcome of a combat between an attacker and a defender.
+        /// Applies the defender bonus and determines the winner based on the power comparison.
+        /// </summary>
+        /// <param name="attackerRawPower">The raw attack power of the attacking team.</param>
+        /// <param name="defenderRawPower">The raw attack power of the defending team.</param>
+        /// <param name="matchConfig">The match configuration containing the defender bonus.</param>
+        /// <returns>A <see cref="CombatOutcome"/> representing the results of the combat.</returns>
+        public static CombatOutcome EvaluateCombatOutcome(
+            float attackerRawPower,
+            float defenderRawPower,
+            MatchConfig matchConfig
+        )
+        {
+            float defenderBonus = matchConfig.Battles.CalculationConstants.DefenderBonus;
+            float defenderPower = defenderRawPower * defenderBonus;
+
+            // Winner is Attacker if P_A > P_D, else Winner is Defender (tie goes to defender)
+            bool isAttackerWinner = attackerRawPower > defenderPower;
+
+            return new CombatOutcome
+            {
+                AttackerPower = attackerRawPower,
+                DefenderPower = defenderPower,
+                IsAttackerWinner = isAttackerWinner,
+            };
+        }
+    }
+
+    /// <summary>
+    /// Represents the outcome of a combat evaluation.
+    /// </summary>
+    public record CombatOutcome
+    {
+        /// <summary>
+        /// The final attack power of the attacker.
+        /// </summary>
+        public float AttackerPower { get; init; }
+
+        /// <summary>
+        /// The final attack power of the defender (including bonus).
+        /// </summary>
+        public float DefenderPower { get; init; }
+
+        /// <summary>
+        /// Whether the attacker won the combat.
+        /// </summary>
+        public bool IsAttackerWinner { get; init; }
     }
 }
