@@ -32,12 +32,15 @@ public class MovementPhase : IngamePhase
     /// </returns>
     public override async Task<bool> HandleMessageAsync(IngamePlayer player, object payload)
     {
-        // ignore massages that are not movement-related
+        // ignore messages that are not movement-related
         if (payload is not PomMovementData movementData)
             return false;
 
         Dictionary<(int x, int y), int> netChanges = new();
         List<Pom> pomsToMove = new();
+
+        // In the movement phase, a new message from a player replaces their previous move requests.
+        ClearDeferredActions(player);
 
         // Validate each move sent by the client
         foreach (var move in movementData.Moves)
@@ -46,8 +49,13 @@ public class MovementPhase : IngamePhase
             var to = (move.To.X, move.To.Y);
 
             // Check if 'from' exists and if 'to' is a neighbor (direct or water route)
-            if (!Session.BoardConfig.GraphEdges.TryGetValue(from, out var neighbors) || !neighbors.Contains(to))
+            if (
+                !Session.BoardConfig.GraphEdges.TryGetValue(from, out var neighbors)
+                || !neighbors.Contains(to)
+            )
             {
+                // If any move is invalid, we clear all movements for this player for safety.
+                ClearDeferredActions(player);
                 throw new ProtocolViolationException(ErrorCode.INVALID_MOVE_NON_ADJACENT);
             }
 
@@ -71,6 +79,15 @@ public class MovementPhase : IngamePhase
             netChanges[from] = netChanges.GetValueOrDefault(from) - 1;
             netChanges[to] = netChanges.GetValueOrDefault(to) + 1;
             pomsToMove.Add(pom);
+            // Store the action to be executed later
+            AddDeferredAction(
+                player,
+                async () =>
+                {
+                    // TODO: Actual game state update for moving a Pom
+                    await Task.CompletedTask;
+                }
+            );
         }
 
         // Capacity Check

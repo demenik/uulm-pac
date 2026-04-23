@@ -9,7 +9,8 @@ public class MovementPhaseTests
 {
     private readonly Session _session;
     private readonly IngameClass _ingame;
-    private readonly MovementPhase _phase;
+    private readonly PhaseTester<MovementPhase> _phaseTester;
+    private MovementPhase _phase => _phaseTester.Phase;
 
     public MovementPhaseTests()
     {
@@ -43,7 +44,7 @@ public class MovementPhaseTests
         var validatedBoard = BoardConfigValidator.ParseAndValidate(board.ToJson());
         _session = new Session(Guid.NewGuid(), MatchConfig.Default, validatedBoard, 10);
         _ingame = new IngameClass(_session);
-        _phase = new MovementPhase(_ingame, _session);
+        _phaseTester = new PhaseTester<MovementPhase>(new MovementPhase(_ingame, _session));
     }
 
     [Fact]
@@ -131,5 +132,25 @@ public class MovementPhaseTests
 
         // Act & Assert
         await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, moveData));
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_ValidMove_StoresDeferredAction()
+    {
+        // Arrange
+        var player = new IngamePlayer(Helpers.CreateTestConnectedClient(sessionId: _session.Id, name: "P1"));
+        var moveData = new PomMovementData
+        {
+            Moves = new List<MoveEntry>
+            {
+                new() { PomId = Guid.NewGuid(), From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 } }
+            }
+        };
+
+        // Act
+        await _phase.HandleMessageAsync(player, moveData);
+
+        // Assert
+        Assert.Equal(1, _phaseTester.GetDeferredActionCount(player.Client.PlayerId));
     }
 }

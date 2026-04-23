@@ -19,6 +19,11 @@ public abstract class IngamePhase
     protected readonly Session Session;
 
     /// <summary>
+    /// A dictionary of actions per player that should be executed at the end of the phase.
+    /// </summary>
+    protected readonly Dictionary<Guid, List<Func<Task>>> DeferredActions = new();
+
+    /// <summary>
     /// Gets the <see cref="PhaseType"/> representing this phase.
     /// </summary>
     public abstract PhaseType Type { get; }
@@ -32,6 +37,29 @@ public abstract class IngamePhase
     {
         Ingame = ingame;
         Session = session;
+    }
+
+    /// <summary>
+    /// Stores an action that should be executed at the end of the phase for a specific player.
+    /// </summary>
+    /// <param name="player">The player performing the action.</param>
+    /// <param name="action">The action to be deferred.</param>
+    protected void AddDeferredAction(IngamePlayer player, Func<Task> action)
+    {
+        if (!DeferredActions.ContainsKey(player.Client.PlayerId))
+        {
+            DeferredActions[player.Client.PlayerId] = new List<Func<Task>>();
+        }
+        DeferredActions[player.Client.PlayerId].Add(action);
+    }
+
+    /// <summary>
+    /// Clears all deferred actions for a specific player.
+    /// </summary>
+    /// <param name="player">The player whose actions should be cleared.</param>
+    protected void ClearDeferredActions(IngamePlayer player)
+    {
+        DeferredActions.Remove(player.Client.PlayerId);
     }
 
     /// <summary>
@@ -85,9 +113,16 @@ public abstract class IngamePhase
     public abstract Task<bool> HandleMessageAsync(IngamePlayer player, object payload);
 
     /// <summary>
-    /// Executed when the phase's total duration expires.
+    /// Executed when the phase's total duration expires. Executes all deferred actions.
     /// </summary>
-    public virtual Task OnTimerExpiredAsync() => Task.CompletedTask;
-
-
+    public virtual async Task OnTimerExpiredAsync()
+    {
+        foreach (var actionList in DeferredActions.Values)
+        {
+            foreach (var action in actionList)
+            {
+                await action();
+            }
+        }
+    }
 }
