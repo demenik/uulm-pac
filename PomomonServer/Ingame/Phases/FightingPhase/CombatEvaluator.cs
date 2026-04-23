@@ -66,34 +66,61 @@ namespace PomomonServer.Ingame.Phases
         }
 
         /// <summary>
-        /// Calculates the raw attack power of a team including type advantages.
+        /// Calculates the modified combat strength (KS'_{X,t}) for a specific Pom type.
+        /// Formula (3): KS'_{X,t} = KS_{X,t} * T_t
+        /// </summary>
+        /// <param name="team">The player team state.</param>
+        /// <param name="type">The Pom type.</param>
+        /// <param name="terrain">The terrain of the territory.</param>
+        /// <param name="matchConfig">The match configuration.</param>
+        /// <returns>The modified combat strength.</returns>
+        public static float CalculateModifiedCombatStrength(
+            PlayerTeamState team,
+            PomType type,
+            TerrainType terrain,
+            MatchConfig matchConfig
+        )
+        {
+            int count = team.GetCountByType(type);
+            if (count == 0)
+                return 0f;
+
+            float baseStrength = matchConfig.Poms[type].Strength;
+            float terrainMod = matchConfig.GetTerrainModifier(terrain, type);
+
+            return count * baseStrength * terrainMod;
+        }
+
+        /// <summary>
+        /// Calculates the raw attack power of a team including type advantages and terrain modifiers.
         /// Formula (4): P_X^{roh} = \sum_{j \in {F,W,P}} KS'_{X,j} * M_{X,j}
         /// </summary>
         /// <param name="team">The attacking player's team state.</param>
         /// <param name="defenderDistribution">The type distribution of the defending team.</param>
+        /// <param name="terrain">The terrain of the territory.</param>
         /// <param name="matchConfig">The match configuration for stats and efficiency.</param>
-        /// <param name="terrainModifiers">The terrain modifiers for each type in this territory (defaults to 1.0f if not yet implemented).</param>
         /// <returns>The raw attack power.</returns>
         public static float CalculateRawAttackPower(
             PlayerTeamState team,
             Dictionary<PomType, float> defenderDistribution,
-            MatchConfig matchConfig,
-            Dictionary<PomType, float>? terrainModifiers = null
+            TerrainType terrain,
+            MatchConfig matchConfig
         )
         {
             float rawAttackPower = 0f;
 
             foreach (PomType type in Enum.GetValues<PomType>())
             {
-                int count = team.GetCountByType(type);
-                if (count == 0)
+                // KS'_{X,j}
+                float modifiedCombatStrength = CalculateModifiedCombatStrength(
+                    team,
+                    type,
+                    terrain,
+                    matchConfig
+                );
+
+                if (modifiedCombatStrength == 0)
                     continue;
-
-                float baseStrength = matchConfig.Poms[type].Strength;
-                float terrainMod = terrainModifiers?.GetValueOrDefault(type, 1.0f) ?? 1.0f;
-
-                // KS'_{X,j} = KS_{X,j} * T_j
-                float modifiedCombatStrength = count * baseStrength * terrainMod;
 
                 // M_{X,j}
                 float typeAdvantage = CalculateTypeAdvantageModifier(
