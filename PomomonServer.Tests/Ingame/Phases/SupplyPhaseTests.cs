@@ -149,13 +149,22 @@ namespace PomomonServer.Tests.Ingame.Phases
         public void ResetHunger_ClearsFedStatusForAllPoms()
         {
             // Arrange
-            var pom = new Pom { PomId = Guid.NewGuid(), OwnerId = Guid.NewGuid(), Type = PomType.WATER, X = 0, Y = 0 };
+            var pom = new Pom
+            {
+                PomId = Guid.NewGuid(),
+                OwnerId = Guid.NewGuid(),
+                Type = PomType.WATER,
+                X = 0,
+                Y = 0,
+            };
             _ingame.Board.AddPom(pom);
             pom.Fed = true;
 
             // Act
-            var method = typeof(SupplyPhase).GetMethod("ResetHunger", 
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var method = typeof(SupplyPhase).GetMethod(
+                "ResetHunger",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+            );
             method!.Invoke(_phase, null);
 
             // Assert
@@ -166,8 +175,15 @@ namespace PomomonServer.Tests.Ingame.Phases
         public void AddPom_SetsFedStatusToTrue()
         {
             // Arrange
-            var pom = new Pom { PomId = Guid.NewGuid(), OwnerId = Guid.NewGuid(), Type = PomType.WATER, X = 0, Y = 0 };
-            
+            var pom = new Pom
+            {
+                PomId = Guid.NewGuid(),
+                OwnerId = Guid.NewGuid(),
+                Type = PomType.WATER,
+                X = 0,
+                Y = 0,
+            };
+
             // Act
             _ingame.Board.AddPom(pom);
 
