@@ -138,12 +138,25 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_ValidMove_StoresDeferredAction()
     {
         // Arrange
-        var player = new IngamePlayer(Helpers.CreateTestConnectedClient(sessionId: _session.Id, name: "P1"));
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id, name: "P1");
+        var player = new IngamePlayer(client);
+        var pomId = Guid.NewGuid();
+
+        // Add Pom to board
+        _ingame.Board.AddPom(new Pom
+        {
+            PomId = pomId,
+            OwnerId = client.PlayerId,
+            X = 0,
+            Y = 0,
+            Type = PomType.FIRE
+        });
+
         var moveData = new PomMovementData
         {
             Moves = new List<MoveEntry>
             {
-                new() { PomId = Guid.NewGuid(), From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 } }
+                new() { PomId = pomId, From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 } }
             }
         };
 
