@@ -90,7 +90,7 @@ namespace PomomonServer.Ingame
         {
             var incomeConfig = Session.MatchConfig.Economy.Income;
             var playerTerritories = Ingame
-                .Board.Territories.Where(kvp => kvp.Value.Teams.ContainsKey(player.Client.PlayerId))
+                .Board.Territories.Where(kvp => kvp.Value.OwnerPlayerId == player.Client.PlayerId)
                 .ToList();
 
             int totalIncome = 0;
@@ -99,7 +99,7 @@ namespace PomomonServer.Ingame
             {
                 totalIncome += incomeConfig.Tile;
 
-                if (tileTypes.TryGetValue(kvp.Key, out var type) && type == TileType.ARENA)
+                if (tileTypes.TryGetValue(kvp.Key, out var type) && type == TileType.BERRYFARM)
                 {
                     totalIncome += incomeConfig.FarmBonus;
                 }
