@@ -63,10 +63,7 @@ namespace PomomonServer.Ingame
         /// <summary>
         /// Handles income and feeding for a single player.
         /// </summary>
-        private BerryInfo ProcessSupply(
-            IngamePlayer player,
-            Dictionary<(int X, int Y), TileType> tileTypes
-        )
+        private BerryInfo ProcessSupply(IngamePlayer player, Dictionary<(int X, int Y), TileType> tileTypes)
         {
             int initialBerries = player.Berries;
 
@@ -89,13 +86,26 @@ namespace PomomonServer.Ingame
         /// <summary>
         /// Calculates berry income based on owned territories and farm bonuses.
         /// </summary>
-        private int CalculateIncome(
-            IngamePlayer player,
-            Dictionary<(int X, int Y), TileType> tileTypes
-        )
+        private int CalculateIncome(IngamePlayer player, Dictionary<(int X, int Y), TileType> tileTypes)
         {
-            // TODO: Implement income
-            return 0;
+            var incomeConfig = Session.MatchConfig.Economy.Income;
+            var playerTerritories = Ingame
+                .Board.Territories.Where(kvp => kvp.Value.Teams.ContainsKey(player.Client.PlayerId))
+                .ToList();
+
+            int totalIncome = 0;
+
+            foreach (var kvp in playerTerritories)
+            {
+                totalIncome += incomeConfig.Tile;
+
+                if (tileTypes.TryGetValue(kvp.Key, out var type) && type == TileType.ARENA)
+                {
+                    totalIncome += incomeConfig.FarmBonus;
+                }
+            }
+
+            return totalIncome;
         }
 
         /// <summary>
@@ -111,8 +121,7 @@ namespace PomomonServer.Ingame
                 .Board.Territories.Where(kvp => kvp.Value.Teams.ContainsKey(player.Client.PlayerId))
                 .ToList();
 
-            if (!playerTerritories.Any())
-                return;
+            if (playerTerritories.Count == 0) return;
 
             // Shuffle territories to ensure random processing order each round.
             var shuffledTerritories = playerTerritories.OrderBy(_ => _random.Next()).ToList();
