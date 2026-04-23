@@ -97,7 +97,7 @@ namespace PomomonServer.Tests.Ingame.Phases
         }
 
         [Fact]
-        public void CalculateRawAttackPower_MixedTeam()
+        public void CalculateRawAttackPower_MixedTeam_WithTerrain()
         {
             var owner = Guid.NewGuid();
             var attackerTeam = new PlayerTeamState();
@@ -119,14 +119,94 @@ namespace PomomonServer.Tests.Ingame.Phases
                 { PomType.PLANT, 1.0f },
             };
 
+            // Savanna is unique for Fire (Default 1.25)
             var power = CombatEvaluator.CalculateRawAttackPower(
                 attackerTeam,
                 defenderDist,
+                TerrainType.SAVANNA,
                 _config
             );
 
-            // Calculation: 1 * 7 * Advantage (1.5) = 10.5
-            Assert.Equal(10.5f, power);
+            // Calculation: 1 * 7 * Advantage (1.5) * Terrain (1.25) = 13.125
+            Assert.Equal(13.125f, power);
+        }
+
+        [Fact]
+        public void CalculateRawAttackPower_CanyonExampleFromLastenheft()
+        {
+            // Set up config according to the example
+            var customConfig = MatchConfig.Default;
+            customConfig.Battles.CalculationConstants.Efficiency.Advantage = 1.25f;
+            customConfig.Battles.CalculationConstants.Efficiency.Disadvantage = 0.85f;
+            customConfig.Battles.CalculationConstants.Terrain.Shared = 1.15f;
+            customConfig.Battles.CalculationConstants.Terrain.Unique = 1.3f;
+
+            customConfig.Poms[PomType.FIRE].Strength = 7;
+            customConfig.Poms[PomType.WATER].Strength = 5;
+            customConfig.Poms[PomType.PLANT].Strength = 6;
+
+            var ownerA = Guid.NewGuid();
+            var teamA = new PlayerTeamState();
+            // Team A: 6 Fire, 2 Water
+            for (int i = 0; i < 6; i++)
+                teamA.AddPom(
+                    new Pom
+                    {
+                        PomId = Guid.NewGuid(),
+                        OwnerId = ownerA,
+                        Type = PomType.FIRE,
+                    }
+                );
+            for (int i = 0; i < 2; i++)
+                teamA.AddPom(
+                    new Pom
+                    {
+                        PomId = Guid.NewGuid(),
+                        OwnerId = ownerA,
+                        Type = PomType.WATER,
+                    }
+                );
+
+            var ownerB = Guid.NewGuid();
+            var teamB = new PlayerTeamState();
+            // Team B: 1 Fire, 1 Water, 5 Plant
+            teamB.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerB,
+                    Type = PomType.FIRE,
+                }
+            );
+            teamB.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerB,
+                    Type = PomType.WATER,
+                }
+            );
+            for (int i = 0; i < 5; i++)
+                teamB.AddPom(
+                    new Pom
+                    {
+                        PomId = Guid.NewGuid(),
+                        OwnerId = ownerB,
+                        Type = PomType.PLANT,
+                    }
+                );
+
+            var distB = CombatEvaluator.CalculateTypeDistribution(teamB);
+
+            var powerA = CombatEvaluator.CalculateRawAttackPower(
+                teamA,
+                distB,
+                TerrainType.CANYON,
+                customConfig
+            );
+
+            // Value from Lastenheft: ~66.569
+            Assert.Equal(66.569f, powerA, 3);
         }
     }
 }
