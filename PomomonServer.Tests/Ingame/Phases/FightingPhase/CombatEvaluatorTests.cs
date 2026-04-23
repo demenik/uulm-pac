@@ -208,5 +208,34 @@ namespace PomomonServer.Tests.Ingame.Phases
             // Value from Lastenheft: ~66.569
             Assert.Equal(66.569f, powerA, 3);
         }
+
+        [Fact]
+        public void EvaluateCombatOutcome_AppliesDefenderBonusAndTieBreaker()
+        {
+            var config = MatchConfig.Default;
+            config.Battles.CalculationConstants.DefenderBonus = 1.1f;
+
+            // Case 1: Attacker has more power, but less than defender with bonus
+            // P_A = 100, P_D_raw = 95 => P_D = 95 * 1.1 = 104.5
+            // P_A < P_D => Defender wins
+            var result1 = CombatEvaluator.EvaluateCombatOutcome(100f, 95f, config);
+            Assert.False(result1.IsAttackerWinner);
+
+            // Case 2: Attacker has more power than defender with bonus
+            // P_A = 110, P_D_raw = 95 => P_D = 95 * 1.1 = 104.5
+            // P_A > P_D => Attacker wins
+            var result2 = CombatEvaluator.EvaluateCombatOutcome(110f, 95f, config);
+            Assert.True(result2.IsAttackerWinner);
+
+            // Case 3: Exact tie after bonus
+            // P_A = 110, P_D_raw = 100 => P_D = 100 * 1.1 = 110
+            // P_A == P_D => Defender wins
+            var result3 = CombatEvaluator.EvaluateCombatOutcome(110f, 100f, config);
+            Assert.False(result3.IsAttackerWinner);
+
+            // Case 4: Defender raw power is already higher
+            var result4 = CombatEvaluator.EvaluateCombatOutcome(80f, 90f, config);
+            Assert.False(result4.IsAttackerWinner);
+        }
     }
 }
