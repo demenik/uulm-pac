@@ -244,6 +244,28 @@ public class MovementPhaseTests
     }
 
     [Fact]
+    public async Task HandleMessageAsync_DuplicatePomInMessage_ThrowsProtocolViolationException()
+    {
+        // Arrange
+        var player = await SetupRegisteredPlayerAsync();
+        var pomId = Guid.NewGuid();
+
+        _ingame.Board.AddPom(new Pom { PomId = pomId, OwnerId = player.Client.PlayerId, X = 0, Y = 0, Type = PomType.FIRE });
+
+        var moveData = new PomMovementData
+        {
+            Moves = new List<MoveEntry>
+            {
+                new() { PomId = pomId, From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 } },
+                new() { PomId = pomId, From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 } }
+            }
+        };
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, moveData));
+    }
+
+    [Fact]
     public async Task HandleMessageAsync_ValidAdjacentMove_ExecutesAtPhaseEnd()
     {
         // Arrange

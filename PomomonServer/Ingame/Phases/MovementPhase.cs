@@ -58,12 +58,19 @@ public class MovementPhase : IngamePhase
 
         Dictionary<(int x, int y), int> netChanges = new();
         List<(Pom Pom, Coordinate From, Coordinate To)> validatedMoves = new();
+        HashSet<Guid> seenPomIds = new();
         int totalToll = 0;
         HashSet<((int, int), (int, int))> newlyPaidRoutes = new();
 
         // 1. Structural and Ownership Validation
         foreach (var move in movementData.Moves)
         {
+            // Ensure each Pom is only moved once per message
+            if (!seenPomIds.Add(move.PomId))
+            {
+                throw new ProtocolViolationException(ErrorCode.MOVED_POM_DOESNT_EXIST, "You can move a Pom only once per Movement phase.");
+            }
+
             var from = (move.From.X, move.From.Y);
             var to = (move.To.X, move.To.Y);
 
