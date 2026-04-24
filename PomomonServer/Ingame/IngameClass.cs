@@ -29,6 +29,9 @@ public class IngameClass
     /// </summary>
     public BoardState Board { get; } = new();
 
+    public readonly List<GameStateData> GameHistory = [];
+    private void SaveRoundSnapshot() => GameHistory.Add(GetCurrentGameState());
+
     internal IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
@@ -94,7 +97,7 @@ public class IngameClass
             PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
             PhaseType.END_PHASE => new EndPhase(this, _session),
             // TODO: Add other phase classes
-            _ => null,
+            _ => null
         };
     }
 
@@ -117,7 +120,7 @@ public class IngameClass
                 }
                 catch (OperationCanceledException)
                 {
-                    // Timer was cancelled (e.g., phase skipped or forced transition)
+                    // Timer was canceled (e.g., phase skipped or forced transition)
                 }
             },
             token
@@ -149,6 +152,7 @@ public class IngameClass
         if (nextPhase == PhaseType.SUPPLY_PHASE)
         {
             _currentRound++;
+            SaveRoundSnapshot();
             if (_currentRound > _session.MatchConfig.Match.MaxRounds)
             {
                 // TODO: Trigger Victory/End of Match logic
@@ -213,7 +217,7 @@ public class IngameClass
                 .Select(p => new GameStatePlayer
                 {
                     PlayerId = p.Client.PlayerId,
-                    Berries = p.Berries,
+                    Berries = p.Berries
                 })
                 .ToList(),
             Poms = Board.AllPoms.ToList(),
@@ -222,7 +226,7 @@ public class IngameClass
                 {
                     X = kvp.Key.X,
                     Y = kvp.Key.Y,
-                    OwnerId = kvp.Value.OwnerPlayerId,
+                    OwnerId = kvp.Value.OwnerPlayerId
                 })
                 .ToList(),
         };
@@ -249,7 +253,7 @@ public class IngameClass
             Board.Territories.AddOrUpdate(
                 coords,
                 new TerritoryState { OwnerPlayerId = player.Client.PlayerId },
-                (c, existing) =>
+                (_, existing) =>
                 {
                     existing.OwnerPlayerId = player.Client.PlayerId;
                     return existing;
