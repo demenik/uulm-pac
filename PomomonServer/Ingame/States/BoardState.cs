@@ -83,6 +83,7 @@ public class BoardState
     /// </summary>
     public void AddPom(Pom pom)
     {
+        pom.Fed = true;
         var territory = GetOrCreateTerritory(pom.X, pom.Y);
         var team = territory.GetOrCreateTeam(pom.OwnerId);
         team.AddPom(pom);

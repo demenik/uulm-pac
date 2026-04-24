@@ -82,13 +82,6 @@ namespace PomomonServer.Ingame
                         );
                     }
 
-                    // Check if player already declared an attack on this territory in this message
-                    // (We can't easily check against DeferredActions yet, but we can check the current message)
-                    // Actually, the current protocol likely expects a single message with all attacks.
-                    // If they send multiple, they are replaced. So we just need to ensure no duplicates in THIS message.
-                    // But wait, the original code checked _collectedAttacks.
-                    // If we clear at start, we only need to check against what we just added for this player.
-
                     // Add as deferred action
                     AddDeferredAction(
                         player,
