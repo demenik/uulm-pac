@@ -48,7 +48,7 @@ public class EndPhase : IngamePhase
         await Session.BroadcastMessage(new EndMessageData
         {
             Poms = pomsThatFled,
-            Territory = [] ,
+            Territory = [],
             EliminatedPlayers = []
         });
 

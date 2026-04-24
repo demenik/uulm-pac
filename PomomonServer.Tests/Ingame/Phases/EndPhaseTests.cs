@@ -16,7 +16,7 @@ public class EndPhaseTests
     private readonly Guid _sessionId = Guid.NewGuid();
 
     private readonly IngamePlayer _player1;
-    private  readonly IngamePlayer _player2;
+    private readonly IngamePlayer _player2;
 
     public EndPhaseTests()
     {
