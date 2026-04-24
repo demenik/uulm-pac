@@ -51,10 +51,9 @@ public class MovementPhase : IngamePhase
             return false;
 
         Dictionary<(int x, int y), int> netChanges = new();
-        List<Pom> pomsToMove = new();
-
-        // In the movement phase, a new message from a player replaces their previous move requests.
-        ClearDeferredActions(player);
+        List<(Pom Pom, Coordinate To)> validatedMoves = new();
+        int totalToll = 0;
+        HashSet<((int, int), (int, int))> newlyPaidRoutes = new();
 
         // Validate each move sent by the client
         foreach (var move in movementData.Moves)
@@ -68,36 +67,25 @@ public class MovementPhase : IngamePhase
                 || !neighbors.Contains(to)
             )
             {
-                // If any move is invalid, we clear all movements for this player for safety.
-                ClearDeferredActions(player);
                 throw new ProtocolViolationException(ErrorCode.INVALID_MOVE_NON_ADJACENT);
             }
 
-            // 2. Water route toll check
+            // Water route toll check
             if (_waterRouteLookup.Contains((from, to)))
             {
-                if (!player.PaidWaterRoutes.Contains((from, to)))
+                if (
+                    !player.PaidWaterRoutes.Contains((from, to))
+                    && !newlyPaidRoutes.Contains((from, to))
+                )
                 {
-                    int toll = Session.MatchConfig.Economy.Cost.WaterRoutes;
-                    if (player.Berries < toll)
-                    {
-                        ClearDeferredActions(player);
-                        throw new ProtocolViolationException(ErrorCode.INSUFFICIENT_RESOURCES_MOVEMENT);
-                    }
-
-                    player.Berries -= toll;
-                    player.PaidWaterRoutes.Add((from, to));
+                    totalToll += Session.MatchConfig.Economy.Cost.WaterRoutes;
+                    newlyPaidRoutes.Add((from, to));
                 }
             }
 
             // Pom Existence & Ownership & Location Check
             var pom = Ingame.Board.AllPoms.FirstOrDefault(p => p.PomId == move.PomId);
-            if (pom == null)
-            {
-                throw new ProtocolViolationException(ErrorCode.MOVED_POM_DOESNT_EXIST);
-            }
-
-            if (pom.OwnerId != player.Client.PlayerId)
+            if (pom == null || pom.OwnerId != player.Client.PlayerId)
             {
                 throw new ProtocolViolationException(ErrorCode.MOVED_POM_DOESNT_EXIST);
             }
@@ -109,16 +97,13 @@ public class MovementPhase : IngamePhase
 
             netChanges[from] = netChanges.GetValueOrDefault(from) - 1;
             netChanges[to] = netChanges.GetValueOrDefault(to) + 1;
-            pomsToMove.Add(pom);
-            // Store the action to be executed later
-            AddDeferredAction(
-                player,
-                async () =>
-                {
-                    // TODO: Actual game state update for moving a Pom
-                    await Task.CompletedTask;
-                }
-            );
+            validatedMoves.Add((pom, move.To));
+        }
+
+        // Berry Sufficiency Check
+        if (player.Berries < totalToll)
+        {
+            throw new ProtocolViolationException(ErrorCode.INSUFFICIENT_RESOURCES_MOVEMENT);
         }
 
         // Capacity Check
@@ -137,7 +122,10 @@ public class MovementPhase : IngamePhase
             // Get capacity for the tile type
             if (!Session.MatchConfig.Match.MaxPoms.TryGetValue(tile.Type, out int capacity))
             {
-                capacity = Session.MatchConfig.Match.MaxPoms.GetValueOrDefault(TileType.NORMAL, 0);
+                capacity = Session.MatchConfig.Match.MaxPoms.GetValueOrDefault(
+                    TileType.NORMAL,
+                    0
+                );
             }
 
             if (currentCount + change > capacity)
@@ -146,7 +134,26 @@ public class MovementPhase : IngamePhase
             }
         }
 
-        // TODO: Update game state (Move Poms in BoardState and broadcast MOVE_UPDATE)
+        // Apply changes and register actions
+        ClearDeferredActions(player);
+
+        player.Berries -= totalToll;
+        foreach (var route in newlyPaidRoutes)
+        {
+            player.PaidWaterRoutes.Add(route);
+        }
+
+        foreach (var (pom, to) in validatedMoves)
+        {
+            AddDeferredAction(
+                player,
+                async () =>
+                {
+                    // TODO: Actual game state update for moving a Pom
+                    await Task.CompletedTask;
+                }
+            );
+        }
 
         return true;
     }
