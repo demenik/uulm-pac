@@ -1,5 +1,6 @@
 using Moq;
 using PomomonServer.Ingame;
+using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -189,6 +190,43 @@ namespace PomomonServer.Tests.Ingame.Phases
 
             // Assert
             Assert.True(pom.Fed);
+        }
+
+        [Fact]
+        public void CalculateIncome_BasedOnTiles()
+        {
+            // Arrange
+            var playerId = Guid.NewGuid();
+            var player = CreateTestPlayer(playerId, "Player1", 0);
+
+            var playerId2 = Guid.NewGuid();
+            var player2 = CreateTestPlayer(playerId2, "Player2", 0);
+
+            var tileTypes = new Dictionary<(int X, int Y), TileType>
+            {
+                { (0, 0), TileType.NORMAL },
+                { (1, 0), TileType.BERRYFARM },
+                { (0, 1), TileType.ARENA },
+                { (1, 1), TileType.BERRYFARM },
+            };
+
+            _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = playerId };
+            _ingame.Board.Territories[(1, 0)] = new TerritoryState { OwnerPlayerId = playerId };
+            _ingame.Board.Territories[(0, 1)] = new TerritoryState { OwnerPlayerId = playerId };
+            _ingame.Board.Territories[(1, 1)] = new TerritoryState { OwnerPlayerId = playerId2 };
+
+            // Act
+            var method = typeof(SupplyPhase).GetMethod(
+                "CalculateIncome",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+            );
+            var playerIncome = (int)method!.Invoke(_phase, [player, tileTypes])!;
+            int player2Income = (int)method!.Invoke(_phase, [player2, tileTypes])!;
+
+            // Assert
+            Assert.Equal(9, playerIncome);
+
+            Assert.Equal(5, player2Income);
         }
     }
 }
