@@ -145,6 +145,11 @@ public class IngameClass
 
         if (nextPhase == PhaseType.SUPPLY_PHASE)
         {
+            foreach (var player in _ingamePlayers.Values)
+            {
+                player.ResetRoundState();
+            }
+
             _currentRound++;
             if (_currentRound > _session.MatchConfig.Match.MaxRounds)
             {

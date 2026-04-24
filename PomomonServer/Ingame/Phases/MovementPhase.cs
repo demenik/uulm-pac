@@ -8,13 +8,27 @@ namespace PomomonServer.Ingame;
 /// </summary>
 public class MovementPhase : IngamePhase
 {
+    private readonly HashSet<((int x, int y) from, (int x, int y) to)> _waterRouteLookup;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="MovementPhase"/> class.
     /// </summary>
     /// <param name="ingame">The ingame orchestrator.</param>
     /// <param name="session">The current session.</param>
     public MovementPhase(IngameClass ingame, Session session)
-        : base(ingame, session) { }
+        : base(ingame, session)
+    {
+        _waterRouteLookup = new HashSet<((int, int), (int, int))>();
+        foreach (var route in session.BoardConfig.WaterRoutes)
+        {
+            var start = (route[0].X, route[0].Y);
+            var end = (route[^1].X, route[^1].Y);
+
+            // Water routes are bi-directional
+            _waterRouteLookup.Add((start, end));
+            _waterRouteLookup.Add((end, start));
+        }
+    }
 
     /// <summary>
     /// Gets the type of this phase
@@ -57,6 +71,23 @@ public class MovementPhase : IngamePhase
                 // If any move is invalid, we clear all movements for this player for safety.
                 ClearDeferredActions(player);
                 throw new ProtocolViolationException(ErrorCode.INVALID_MOVE_NON_ADJACENT);
+            }
+
+            // 2. Water route toll check
+            if (_waterRouteLookup.Contains((from, to)))
+            {
+                if (!player.PaidWaterRoutes.Contains((from, to)))
+                {
+                    int toll = Session.MatchConfig.Economy.Cost.WaterRoutes;
+                    if (player.Berries < toll)
+                    {
+                        ClearDeferredActions(player);
+                        throw new ProtocolViolationException(ErrorCode.INSUFFICIENT_RESOURCES_MOVEMENT);
+                    }
+
+                    player.Berries -= toll;
+                    player.PaidWaterRoutes.Add((from, to));
+                }
             }
 
             // Pom Existence & Ownership & Location Check
