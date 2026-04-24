@@ -13,9 +13,7 @@ public class MovementPhase : IngamePhase
     /// </summary>
     /// <param name="ingame">The ingame orchestrator.</param>
     /// <param name="session">The current session.</param>
-    public MovementPhase(IngameClass ingame, Session session) : base(ingame, session)
-    {
-    }
+    public MovementPhase(IngameClass ingame, Session session) : base(ingame, session) { }
 
     /// <summary>
     /// Gets the type of this phase
