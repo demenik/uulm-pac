@@ -52,6 +52,10 @@ public class MovementPhase : IngamePhase
 
         Guid playerId = player.Client.PlayerId;
 
+        var playerPomsLookup = Ingame.Board.Territories.Values
+            .SelectMany(t => t.Teams.TryGetValue(playerId, out var team) ? team.Poms.Values : Enumerable.Empty<Pom>())
+            .ToDictionary(p => p.PomId);
+
         Dictionary<(int x, int y), int> netChanges = new();
         List<(Pom Pom, Coordinate From, Coordinate To)> validatedMoves = new();
         int totalToll = 0;
@@ -79,9 +83,7 @@ public class MovementPhase : IngamePhase
                 }
             }
 
-            // Existence & Ownership Check
-            var pom = Ingame.Board.AllPoms.FirstOrDefault(p => p.PomId == move.PomId);
-            if (pom == null || pom.OwnerId != playerId)
+            if (!playerPomsLookup.TryGetValue(move.PomId, out var pom))
             {
                 throw new ProtocolViolationException(ErrorCode.MOVED_POM_DOESNT_EXIST);
             }
