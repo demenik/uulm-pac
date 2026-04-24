@@ -47,23 +47,29 @@ public class MovementPhaseTests
         _phaseTester = new PhaseTester<MovementPhase>(new MovementPhase(_ingame, _session));
     }
 
+    private async Task<IngamePlayer> SetupRegisteredPlayerAsync(string name = "P1")
+    {
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id, name: name);
+        await _session.AddPlayerAsync(client);
+
+        // This is a bit hacky because we don't want to trigger the full HandleGameStarted logic multiple times
+        // but we need the player in _ingamePlayers.
+        var participantsField = typeof(IngameClass).GetField("_ingamePlayers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var playersMap = (System.Collections.Concurrent.ConcurrentDictionary<Guid, IngamePlayer>)participantsField!.GetValue(_ingame)!;
+
+        var player = new IngamePlayer(client);
+        playersMap.TryAdd(client.PlayerId, player);
+        return player;
+    }
+
     [Fact]
     public async Task HandleMessageAsync_ValidAdjacentMove_ReturnsTrue()
     {
         // Arrange
-        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client);
+        var player = await SetupRegisteredPlayerAsync();
         var pomId = Guid.NewGuid();
 
-        // Add Pom to board
-        _ingame.Board.AddPom(new Pom
-        {
-            PomId = pomId,
-            OwnerId = client.PlayerId,
-            X = 0,
-            Y = 0,
-            Type = PomType.FIRE
-        });
+        _ingame.Board.AddPom(new Pom { PomId = pomId, OwnerId = player.Client.PlayerId, X = 0, Y = 0, Type = PomType.FIRE });
 
         var moveData = new PomMovementData
         {
@@ -85,13 +91,12 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_ValidWaterRouteMove_DeductsBerries()
     {
         // Arrange
-        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client);
+        var player = await SetupRegisteredPlayerAsync();
         player.Berries = 10;
         int expectedBerries = 10 - _session.MatchConfig.Economy.Cost.WaterRoutes;
         var pomId = Guid.NewGuid();
 
-        _ingame.Board.AddPom(new Pom { PomId = pomId, OwnerId = client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
+        _ingame.Board.AddPom(new Pom { PomId = pomId, OwnerId = player.Client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
 
         var moveData = new PomMovementData
         {
@@ -103,6 +108,7 @@ public class MovementPhaseTests
 
         // Act
         await _phase.HandleMessageAsync(player, moveData);
+        await _phase.OnTimerExpiredAsync();
 
         // Assert
         Assert.Equal(expectedBerries, player.Berries);
@@ -113,15 +119,14 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_SameWaterRouteMoveTwice_DeductsBerriesOnce()
     {
         // Arrange
-        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client);
+        var player = await SetupRegisteredPlayerAsync();
         player.Berries = 10;
         int cost = _session.MatchConfig.Economy.Cost.WaterRoutes;
         var pomId1 = Guid.NewGuid();
         var pomId2 = Guid.NewGuid();
 
-        _ingame.Board.AddPom(new Pom { PomId = pomId1, OwnerId = client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
-        _ingame.Board.AddPom(new Pom { PomId = pomId2, OwnerId = client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
+        _ingame.Board.AddPom(new Pom { PomId = pomId1, OwnerId = player.Client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
+        _ingame.Board.AddPom(new Pom { PomId = pomId2, OwnerId = player.Client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
 
         var moveData = new PomMovementData
         {
@@ -134,6 +139,7 @@ public class MovementPhaseTests
 
         // Act
         await _phase.HandleMessageAsync(player, moveData);
+        await _phase.OnTimerExpiredAsync();
 
         // Assert
         Assert.Equal(10 - cost, player.Berries);
@@ -143,15 +149,14 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_OppositeWaterRouteMove_DeductsBerriesTwice()
     {
         // Arrange
-        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client);
+        var player = await SetupRegisteredPlayerAsync();
         player.Berries = 10;
         int cost = _session.MatchConfig.Economy.Cost.WaterRoutes;
         var pomId1 = Guid.NewGuid();
         var pomId2 = Guid.NewGuid();
 
-        _ingame.Board.AddPom(new Pom { PomId = pomId1, OwnerId = client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
-        _ingame.Board.AddPom(new Pom { PomId = pomId2, OwnerId = client.PlayerId, X = 3, Y = 0, Type = PomType.WATER });
+        _ingame.Board.AddPom(new Pom { PomId = pomId1, OwnerId = player.Client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
+        _ingame.Board.AddPom(new Pom { PomId = pomId2, OwnerId = player.Client.PlayerId, X = 3, Y = 0, Type = PomType.WATER });
 
         var moveData = new PomMovementData
         {
@@ -164,6 +169,7 @@ public class MovementPhaseTests
 
         // Act
         await _phase.HandleMessageAsync(player, moveData);
+        await _phase.OnTimerExpiredAsync();
 
         // Assert
         Assert.Equal(10 - (2 * cost), player.Berries);
@@ -173,12 +179,11 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_InsufficientBerries_ThrowsProtocolViolationException()
     {
         // Arrange
-        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client);
+        var player = await SetupRegisteredPlayerAsync();
         player.Berries = 0;
         var pomId = Guid.NewGuid();
 
-        _ingame.Board.AddPom(new Pom { PomId = pomId, OwnerId = client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
+        _ingame.Board.AddPom(new Pom { PomId = pomId, OwnerId = player.Client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
 
         var moveData = new PomMovementData
         {
@@ -198,20 +203,11 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_ValidWaterRouteMove_ReturnsTrue()
     {
         // Arrange
-        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client);
+        var player = await SetupRegisteredPlayerAsync();
         player.Berries = 10;
         var pomId = Guid.NewGuid();
 
-        // Add Pom to board
-        _ingame.Board.AddPom(new Pom
-        {
-            PomId = pomId,
-            OwnerId = client.PlayerId,
-            X = 1,
-            Y = 0,
-            Type = PomType.WATER
-        });
+        _ingame.Board.AddPom(new Pom { PomId = pomId, OwnerId = player.Client.PlayerId, X = 1, Y = 0, Type = PomType.WATER });
 
         var moveData = new PomMovementData
         {
@@ -233,8 +229,7 @@ public class MovementPhaseTests
     public async Task HandleMessageAsync_InvalidNonAdjacentMove_ThrowsProtocolViolationException()
     {
         // Arrange
-        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client);
+        var player = await SetupRegisteredPlayerAsync();
         var moveData = new PomMovementData
         {
             Moves = new List<MoveEntry>
@@ -249,22 +244,13 @@ public class MovementPhaseTests
     }
 
     [Fact]
-    public async Task HandleMessageAsync_ValidMove_StoresDeferredAction()
+    public async Task HandleMessageAsync_ValidAdjacentMove_ExecutesAtPhaseEnd()
     {
         // Arrange
-        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id, name: "P1");
-        var player = new IngamePlayer(client);
+        var player = await SetupRegisteredPlayerAsync();
         var pomId = Guid.NewGuid();
 
-        // Add Pom to board
-        _ingame.Board.AddPom(new Pom
-        {
-            PomId = pomId,
-            OwnerId = client.PlayerId,
-            X = 0,
-            Y = 0,
-            Type = PomType.FIRE
-        });
+        _ingame.Board.AddPom(new Pom { PomId = pomId, OwnerId = player.Client.PlayerId, X = 0, Y = 0, Type = PomType.FIRE });
 
         var moveData = new PomMovementData
         {
@@ -276,8 +262,12 @@ public class MovementPhaseTests
 
         // Act
         await _phase.HandleMessageAsync(player, moveData);
+        Assert.Equal(0, _ingame.Board.GetTeamSize(1, 0, player.Client.PlayerId)); // Not moved yet
+
+        await _phase.OnTimerExpiredAsync();
 
         // Assert
-        Assert.Equal(1, _phaseTester.GetDeferredActionCount(player.Client.PlayerId));
+        Assert.Equal(1, _ingame.Board.GetTeamSize(1, 0, player.Client.PlayerId));
+        Assert.Equal(0, _ingame.Board.GetTeamSize(0, 0, player.Client.PlayerId));
     }
 }
