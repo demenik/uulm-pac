@@ -28,7 +28,7 @@ public class IngameClass
     /// </summary>
     public BoardState Board { get; } = new();
 
-    private IEnumerable<IngamePlayer> Participants =>
+    internal IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
     /// <summary>
@@ -88,6 +88,7 @@ public class IngameClass
     {
         return type switch
         {
+            PhaseType.SUPPLY_PHASE => new SupplyPhase(this, _session),
             PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
             PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
             // TODO: Add other phase classes
