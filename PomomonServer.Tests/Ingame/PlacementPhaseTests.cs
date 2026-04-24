@@ -1,0 +1,151 @@
+using PomomonServer.Ingame;
+using PomomonServer.Ingame.Phases;
+using PomomonServer.Ingame.States;
+using PomomonServer.Models;
+using PomomonServer.Network;
+
+namespace PomomonServer.Tests.Ingame;
+
+public class PlacementPhaseTests
+{
+    private readonly Session _session;
+    private readonly IngameClass _ingame;
+    private readonly PhaseTester<PlacementPhase> _phaseTester;
+    private PlacementPhase _phase => _phaseTester.Phase;
+
+    public PlacementPhaseTests()
+    {
+        var board = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new() { X = 0, Y = 0, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA },
+                new() { X = 1, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.FOREST },
+            },
+            WaterRoutes = new List<List<Coordinate>>()
+        };
+
+        foreach (var tile in board.Tiles)
+        {
+            board.TileMap[(tile.X, tile.Y)] = tile;
+        }
+
+        _session = new Session(Guid.NewGuid(), MatchConfig.Default, board, 10);
+        _ingame = new IngameClass(_session);
+        _phaseTester = new PhaseTester<PlacementPhase>(new PlacementPhase(_ingame, _session));
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_SufficientBerries_Success()
+    {
+        // Arrange
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
+        var player = new IngamePlayer(client) { Berries = 100 };
+        _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
+
+        var placementData = new PomPlacementData
+        {
+            Placements = new List<PlacementEntry>
+            {
+                new() { X = 0, Y = 0, Amount = new PomAmount { Fire = 1 } }
+            }
+        };
+
+        // Act
+        var result = await _phase.HandleMessageAsync(player, placementData);
+
+        // Assert
+        Assert.True(result);
+        Assert.Equal(1, _phaseTester.GetDeferredActionCount(client.PlayerId));
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_InsufficientBerries_ThrowsException()
+    {
+        // Arrange
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
+        var player = new IngamePlayer(client) { Berries = 0 };
+        _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
+
+        var placementData = new PomPlacementData
+        {
+            Placements = new List<PlacementEntry>
+            {
+                new() { X = 0, Y = 0, Amount = new PomAmount { Fire = 1 } }
+            }
+        };
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, placementData));
+        Assert.Equal(ErrorCode.INSUFFICIENT_RESOURCES_PLACEMENT, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_ExceedCapacity_ThrowsException()
+    {
+        // Arrange
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
+        var player = new IngamePlayer(client) { Berries = 100 };
+        _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
+
+        // MatchConfig.Default.Match.MaxPoms[TileType.STARTFIELD] is 10
+        var placementData = new PomPlacementData
+        {
+            Placements = new List<PlacementEntry>
+            {
+                new() { X = 0, Y = 0, Amount = new PomAmount { Fire = 11 } }
+            }
+        };
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, placementData));
+        Assert.Equal(ErrorCode.TERRITORY_POM_CAP_EXCEEDED_PLACEMENT, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_NotOwnedTerritory_ThrowsException()
+    {
+        // Arrange
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
+        var player = new IngamePlayer(client) { Berries = 100 };
+        _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = Guid.NewGuid() }; // Owned by someone else
+
+        var placementData = new PomPlacementData
+        {
+            Placements = new List<PlacementEntry>
+            {
+                new() { X = 0, Y = 0, Amount = new PomAmount { Fire = 1 } }
+            }
+        };
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, placementData));
+        Assert.Equal(ErrorCode.PLACEMENT_NOT_ALLOWED_TERRITORY, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task OnTimerExpiredAsync_ExecutesPlacementAndDeduction()
+    {
+        // Arrange
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
+        var player = new IngamePlayer(client) { Berries = 10 };
+        _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
+
+        var placementData = new PomPlacementData
+        {
+            Placements = new List<PlacementEntry>
+            {
+                new() { X = 0, Y = 0, Amount = new PomAmount { Fire = 1 } } // Cost for Fire is 4
+            }
+        };
+
+        await _phase.HandleMessageAsync(player, placementData);
+
+        // Act
+        await _phase.OnTimerExpiredAsync();
+
+        // Assert
+        Assert.Equal(6, player.Berries); // 10 - 4 = 6
+        Assert.Equal(1, _ingame.Board.GetTeamSize(0, 0, client.PlayerId));
+    }
+}
