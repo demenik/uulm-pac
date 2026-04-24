@@ -38,6 +38,11 @@ public class EndPhase : IngamePhase
             .Where(_ => _random.NextDouble() < fleeChance)
             .ToList();
 
+        foreach (var pom in pomsThatFled)
+        {
+            Ingame.Board.RemovePom(pom);
+        }
+
         // TODO: Implement territory ownership updates and player elimination logic here.
         // It would be best to always safe the gamestate throughout every round, so we can use it for the Victory screen aswell as for the territory ownership updates
         await Session.BroadcastMessage(new EndMessageData
@@ -46,5 +51,7 @@ public class EndPhase : IngamePhase
             Territory = [] ,
             EliminatedPlayers = []
         });
+
+        await base.StartAsync(round);
     }
 }
