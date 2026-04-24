@@ -1,24 +1,50 @@
-﻿using PomomonServer.Models;
+﻿using PomomonServer.Ingame.States;
+using PomomonServer.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Ingame.Phases;
 
+/// <summary>
+/// Represents the end phase of a round, where the server finalizes the state of the game,
+/// including feeding Poms, updating territory ownership, and eliminating players as necessary.
+/// </summary>
 public class EndPhase : IngamePhase
 {
+    private readonly Random _random = new();
 
-    public override PhaseType Type => PhaseType.END_PHASE;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="EndPhase"/> class.
+    /// </summary>
+    /// <param name="ingame">The ingame orchestrator.</param>
+    /// <param name="session">The current session.</param>
     public EndPhase(IngameClass ingame, Session session)
         : base(ingame, session) { }
 
-    public override Task StartAsync(int round)
-    {
-        return base.StartAsync(round);
-    }
+    /// <inheritdoc/>>
+    public override PhaseType Type => PhaseType.END_PHASE;
 
 
     /// <inheritdoc />
     public override Task<bool> HandleMessageAsync(IngamePlayer player, object payload)
         => Task.FromResult(false); // This phase does not allow any messages from the client.
 
+    /// <inheritdoc />
+    public override async Task StartAsync(int round)
+    {
+        var hungryPoms = Ingame.Board.AllPoms.Where(pom => !pom.Fed).ToList();
+        var fleeChance = Session.MatchConfig.Match.PomFleeChance;
+        var pomsThatFled = hungryPoms
+            .Where(_ => _random.NextDouble() < fleeChance)
+            .ToList();
+
+        // TODO: Implement territory ownership updates and player elimination logic here.
+        // It would be best to always safe the gamestate throughout every round, so we can use it for the Victory screen aswell as for the territory ownership updates
+        await Session.BroadcastMessage(new EndMessageData
+        {
+            Poms = pomsThatFled,
+            Territory = [] ,
+            EliminatedPlayers = []
+        });
+    }
 }
