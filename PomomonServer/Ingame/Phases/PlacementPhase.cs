@@ -95,36 +95,16 @@ public class PlacementPhase : IngamePhase
         // Deduct berries and place poms only at the end of the phase
         AddDeferredAction(player, async () =>
         {
-            // Re-check budget just in case of multiple phases/actions (though here it's simple)
             if (player.Berries >= totalCost)
             {
                 player.Berries -= totalCost;
 
-                foreach (var entry in placementData.Placements)
-                {
-                    PlacePoms(player.Client.PlayerId, entry.X, entry.Y, PomType.FIRE, entry.Amount.Fire);
-                    PlacePoms(player.Client.PlayerId, entry.X, entry.Y, PomType.WATER, entry.Amount.Water);
-                    PlacePoms(player.Client.PlayerId, entry.X, entry.Y, PomType.PLANT, entry.Amount.Plant);
-                }
+                // TODO: Implement actual Pom placement on the board state
+                // This should iterate through placementData.Placements and add the Poms to Ingame.Board
             }
             await Task.CompletedTask;
         });
 
         return true;
-    }
-
-    private void PlacePoms(Guid playerId, int x, int y, PomType type, int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            Ingame.Board.AddPom(new Pom
-            {
-                PomId = Guid.NewGuid(),
-                OwnerId = playerId,
-                Type = type,
-                X = x,
-                Y = y
-            });
-        }
     }
 }

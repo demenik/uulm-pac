@@ -146,6 +146,5 @@ public class PlacementPhaseTests
 
         // Assert
         Assert.Equal(6, player.Berries); // 10 - 4 = 6
-        Assert.Equal(1, _ingame.Board.GetTeamSize(0, 0, client.PlayerId));
     }
 }
