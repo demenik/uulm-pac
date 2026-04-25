@@ -289,6 +289,166 @@ public class IngameClassTests
         Assert.Equal(expectedPomCount, territory.Teams[p1Id].TotalCount);
     }
 
+    [Fact]
+    public void GetChangedTerritories_ReturnsChange_WhenStrongestTeamMeetsThresholdAndOwnerDiffers()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        var strongestOwner = Guid.NewGuid();
+        var previousOwner = Guid.NewGuid();
+
+        ingame.Board.GetOrCreateTerritory(2, 0).OwnerPlayerId = previousOwner;
+        AddPoms(ingame, strongestOwner, 2, 0, 4);
+        AddPoms(ingame, previousOwner, 2, 0, 1);
+
+        // Act
+        var changed = ingame.GetChangedTerritories();
+
+        // Assert
+        var entry = Assert.Single(changed);
+        Assert.Equal(2, entry.X);
+        Assert.Equal(0, entry.Y);
+        Assert.Equal(strongestOwner, entry.OwnerId);
+    }
+
+    [Fact]
+    public void GetChangedTerritories_ReturnsNoChange_WhenTieForFirst()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        var ownerA = Guid.NewGuid();
+        var ownerB = Guid.NewGuid();
+
+        ingame.Board.GetOrCreateTerritory(1, 1).OwnerPlayerId = Guid.NewGuid();
+        AddPoms(ingame, ownerA, 1, 1, 2);
+        AddPoms(ingame, ownerB, 1, 1, 2);
+
+        // Act
+        var changed = ingame.GetChangedTerritories();
+
+        // Assert
+        Assert.Empty(changed);
+    }
+
+    [Fact]
+    public void GetChangedTerritories_ReturnsNoChange_WhenStrongestTeamBelowThreshold()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        var strongestOwner = Guid.NewGuid();
+        var previousOwner = Guid.NewGuid();
+
+        ingame.Board.GetOrCreateTerritory(0, 1).OwnerPlayerId = previousOwner;
+        AddPoms(ingame, strongestOwner, 0, 1, 3);
+        AddPoms(ingame, previousOwner, 0, 1, 1);
+
+        // Act
+        var changed = ingame.GetChangedTerritories();
+
+        // Assert
+        Assert.Empty(changed);
+    }
+
+    [Fact]
+    public void GetChangedTerritories_ReturnsNoChange_WhenOwnerAlreadyStrongest()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        var currentOwner = Guid.NewGuid();
+        var otherOwner = Guid.NewGuid();
+
+        ingame.Board.GetOrCreateTerritory(1, 0).OwnerPlayerId = currentOwner;
+        AddPoms(ingame, currentOwner, 1, 0, 3);
+        AddPoms(ingame, otherOwner, 1, 0, 1);
+
+        // Act
+        var changed = ingame.GetChangedTerritories();
+
+        // Assert
+        Assert.Empty(changed);
+    }
+
+    [Fact]
+    public void GetChangedTerritories_SkipsTerritory_WhenTileMapHasNoEntry()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.Match.PomsToCaptureTile[TileType.NORMAL] = 1;
+
+        var session = new Session(Guid.NewGuid(), matchConfig, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        var strongestOwner = Guid.NewGuid();
+        var previousOwner = Guid.NewGuid();
+
+        ingame.Board.GetOrCreateTerritory(99, 99).OwnerPlayerId = previousOwner;
+        AddPoms(ingame, strongestOwner, 99, 99, 2);
+
+        // Act
+        var changed = ingame.GetChangedTerritories();
+
+        // Assert
+        Assert.Empty(changed);
+    }
+
+    [Fact]
+    public void ApplyTerritoryOwnershipChanges_UpdatesOwners_AndCreatesMissingTerritory_AndSavesSnapshot()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        var existingOwner = Guid.NewGuid();
+        var updatedOwner = Guid.NewGuid();
+        var newTerritoryOwner = Guid.NewGuid();
+
+        ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId = existingOwner;
+        var historyBefore = ingame.GameHistory.Count;
+
+        var changes = new List<Territory>
+        {
+            new() { X = 0, Y = 0, OwnerId = updatedOwner },
+            new() { X = 2, Y = 0, OwnerId = newTerritoryOwner }
+        };
+
+        // Act
+        ingame.ApplyTerritoryOwnershipChanges(changes);
+
+        // Assert
+        Assert.Equal(updatedOwner, ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId);
+        Assert.Equal(newTerritoryOwner, ingame.Board.GetOrCreateTerritory(2, 0).OwnerPlayerId);
+        Assert.Equal(historyBefore + 1, ingame.GameHistory.Count);
+
+        var snapshot = ingame.GameHistory.Last();
+        Assert.Contains(snapshot.Territory, t => t.X == 0 && t.Y == 0 && t.OwnerId == updatedOwner);
+        Assert.Contains(snapshot.Territory, t => t.X == 2 && t.Y == 0 && t.OwnerId == newTerritoryOwner);
+    }
+
+    [Fact]
+    public void ApplyTerritoryOwnershipChanges_WithEmptyList_StillSavesSnapshot()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        ingame.Board.GetOrCreateTerritory(1, 1).OwnerPlayerId = Guid.NewGuid();
+        var historyBefore = ingame.GameHistory.Count;
+
+        // Act
+        ingame.ApplyTerritoryOwnershipChanges([]);
+
+        // Assert
+        Assert.Equal(historyBefore + 1, ingame.GameHistory.Count);
+    }
+
     // TODO: Once the phases are implemented, update this factory to return real phase instances.
     private class TestableIngameClass : IngameClass
     {
@@ -325,6 +485,20 @@ public class IngameClassTests
         {
             WasCalled = true;
             return Task.FromResult(HandledResult);
+        }
+    }
+    private static void AddPoms(IngameClass ingame, Guid ownerId, int x, int y, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            ingame.Board.AddPom(new Pom
+            {
+                PomId = Guid.NewGuid(),
+                OwnerId = ownerId,
+                Type = PomType.FIRE,
+                X = x,
+                Y = y,
+            });
         }
     }
 }

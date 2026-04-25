@@ -356,11 +356,11 @@ public class IngameClass
 
             int minPomsForCapture = tile.Type switch
             {
-                TileType.NORMAL     => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
-                TileType.ARENA      => listMinPomsForCapture.GetValueOrDefault(TileType.ARENA),
-                TileType.BERRYFARM  => listMinPomsForCapture.GetValueOrDefault(TileType.BERRYFARM),
+                TileType.NORMAL => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
+                TileType.ARENA => listMinPomsForCapture.GetValueOrDefault(TileType.ARENA),
+                TileType.BERRYFARM => listMinPomsForCapture.GetValueOrDefault(TileType.BERRYFARM),
                 TileType.STARTFIELD => listMinPomsForCapture.GetValueOrDefault(TileType.STARTFIELD),
-                _                   => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL)
+                _ => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL)
             };
 
             if (strongest.Count < minPomsForCapture)
