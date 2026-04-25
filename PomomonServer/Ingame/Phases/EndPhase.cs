@@ -32,7 +32,7 @@ public class EndPhase : IngamePhase
     /// <inheritdoc />
     public override async Task StartAsync(int round)
     {
-        var hungryPoms = Ingame.Board.AllPoms.Where(pom => !pom.Fed).ToList();
+        var hungryPoms = Ingame.Board.AllPoms.Where(pom => !pom.Fed && !pom.IsNewThisRound).ToList();
         var fleeChance = Session.MatchConfig.Match.PomFleeChance;
         var pomsThatFled = hungryPoms
             .Where(_ => _random.NextDouble() < fleeChance)
@@ -41,6 +41,11 @@ public class EndPhase : IngamePhase
         foreach (var pom in pomsThatFled)
         {
             Ingame.Board.RemovePom(pom);
+        }
+
+        foreach (var pom in Ingame.Board.AllPoms)
+        {
+            pom.IsNewThisRound = false;
         }
 
         var changedTerritories = Ingame.GetChangedTerritories();

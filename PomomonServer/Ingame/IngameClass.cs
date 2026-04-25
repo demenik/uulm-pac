@@ -35,7 +35,10 @@ public class IngameClass
     public readonly List<GameStateData> GameHistory = [];
     private void SaveRoundSnapshot() => GameHistory.Add(GetCurrentGameState());
 
-    internal IEnumerable<IngamePlayer> Participants =>
+    /// <summary>
+    /// Gets all active players (Players and AI) participating in the match.
+    /// </summary>
+    public IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
     /// <summary>
@@ -154,6 +157,11 @@ public class IngameClass
 
         if (nextPhase == PhaseType.SUPPLY_PHASE)
         {
+            foreach (var player in _ingamePlayers.Values)
+            {
+                player.ResetRoundState();
+            }
+
             _currentRound++;
             if (_currentRound > _session.MatchConfig.Match.MaxRounds)
             {

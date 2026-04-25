@@ -64,6 +64,8 @@ public class EndPhaseTests
 
         _ingame.Board.AddPom(pom1);
         _ingame.Board.AddPom(pom2);
+        pom1.IsNewThisRound = false;
+        pom2.IsNewThisRound = false;
         pom1.Fed = false;
         pom2.Fed = true;
 
@@ -88,6 +90,8 @@ public class EndPhaseTests
 
         _ingame.Board.AddPom(pom1);
         _ingame.Board.AddPom(pom2);
+        pom1.IsNewThisRound = false;
+        pom2.IsNewThisRound = false;
         pom1.Fed = false;
         pom2.Fed = true;
 
@@ -100,5 +104,25 @@ public class EndPhaseTests
         Assert.Equal(2, _ingame.Board.AllPoms.Count());
         Assert.Contains(pom1, _ingame.Board.AllPoms);
         Assert.Contains(pom2, _ingame.Board.AllPoms);
+    }
+
+    [Fact]
+    public async Task StartAsync_NewPomDoesNotFlee_EvenIfUnfed()
+    {
+        // Arrange
+        _mockSession.Object.MatchConfig.Match.PomFleeChance = 1.0f;
+
+        var pom1 = CreateTestPom(PomType.FIRE, Guid.NewGuid(), _player1.Client.PlayerId, 0, 0, false);
+        _ingame.Board.AddPom(pom1);
+        pom1.Fed = false;
+
+        var endPhase = new EndPhase(_ingame, _mockSession.Object);
+
+        // Act
+        await endPhase.StartAsync(1);
+
+        // Assert
+        Assert.Contains(pom1, _ingame.Board.AllPoms);
+        Assert.False(pom1.IsNewThisRound);
     }
 }
