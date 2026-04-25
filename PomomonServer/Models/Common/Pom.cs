@@ -43,6 +43,13 @@ namespace PomomonServer.Models
         /// </summary>
         [JsonPropertyName("fed")]
         public bool Fed { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the Pom was created in the current round.
+        /// New Poms are protected from fleeing in their first EndPhase.
+        /// </summary>
+        [JsonIgnore]
+        public bool IsNewThisRound { get; set; } = true;
     }
 
     /// <summary>
