@@ -8,10 +8,10 @@ namespace PomomonServer.Ingame
     /// </summary>
     public class FightingPhase : IngamePhase
     {
-        private readonly Dictionary<(int X, int Y), List<(
-            IngamePlayer Attacker,
-            FightRequestEntry Request
-        )>> _collectedAttacksByTerritory = new();
+        private readonly Dictionary<
+            (int X, int Y),
+            List<(IngamePlayer Attacker, FightRequestEntry Request)>
+        > _collectedAttacksByTerritory = new();
         private readonly Random _random = new();
 
         /// <inheritdoc />
@@ -30,6 +30,11 @@ namespace PomomonServer.Ingame
         {
             if (payload is PomFightData fightData)
             {
+                // In the fighting phase, a new message from a player replaces their previous fight requests.
+                ClearDeferredActions(player);
+
+                var territoriesInMessage = new HashSet<(int X, int Y)>();
+
                 foreach (var request in fightData.Attacks)
                 {
                     var territoryKey = (request.X, request.Y);
@@ -37,23 +42,30 @@ namespace PomomonServer.Ingame
                     // Check if target and attacker are the same
                     if (request.Target == player.Client.PlayerId)
                     {
-                        _ = player.Client.SendAsync(
-                            new InvalidMessageData { InvalidMessage = request.ToJson() }
+                        ClearDeferredActions(player);
+                        throw new ProtocolViolationException(
+                            ErrorCode.POM_FIGHT_INVALID_TILE,
+                            "You cannot attack yourself."
                         );
-                        break;
                     }
 
                     // Check if player already declared an attack on this territory in this phase
-                    bool alreadyAttacking = _collectedAttacksByTerritory.TryGetValue(territoryKey, out var attacksInTerritory)
-                                            && attacksInTerritory.Any(a => a.Attacker.Client.PlayerId == player.Client.PlayerId);
+                    bool alreadyAttacking =
+                        _collectedAttacksByTerritory.TryGetValue(
+                            territoryKey,
+                            out var attacksInTerritory
+                        )
+                        && attacksInTerritory.Any(a =>
+                            a.Attacker.Client.PlayerId == player.Client.PlayerId
+                        );
 
                     if (alreadyAttacking)
                     {
-                        _ = player.Client.SendErrorAsync(
+                        ClearDeferredActions(player);
+                        throw new ProtocolViolationException(
                             ErrorCode.ALREADY_ATTACKING_PLAYER_ON_TERRITORY,
-                            null
+                            "You cannot declare multiple attacks on the same territory in one message."
                         );
-                        break;
                     }
 
                     // Rule-check: Player must have Poms on that territory to attack
@@ -65,8 +77,8 @@ namespace PomomonServer.Ingame
 
                     if (teamSize == 0)
                     {
-                        _ = player.Client.SendErrorAsync(ErrorCode.POM_FIGHT_NO_TROOPS, null);
-                        break;
+                        ClearDeferredActions(player);
+                        throw new ProtocolViolationException(ErrorCode.POM_FIGHT_NO_TROOPS);
                     }
 
                     //Rule-Check: Target player must have Poms on that territory
@@ -78,11 +90,10 @@ namespace PomomonServer.Ingame
 
                     if (targetTeamSize == 0)
                     {
-                        _ = player.Client.SendErrorAsync(
-                            ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY,
-                            null
+                        ClearDeferredActions(player);
+                        throw new ProtocolViolationException(
+                            ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY
                         );
-                        break;
                     }
 
                     if (!_collectedAttacksByTerritory.ContainsKey(territoryKey))
@@ -113,17 +124,18 @@ namespace PomomonServer.Ingame
             await Task.WhenAll(tasks);
 
             // Broadcast the results after all territories have been processed
-            await Session.BroadcastMessage(new FightUpdateData
-            {
-                Attacks = attackEntries
-            });
+            await Session.BroadcastMessage(new FightUpdateData { Attacks = attackEntries });
         }
 
         /// <summary>
         /// Resolves all combat encounters within a single territory.
         /// This ensures that combat in one territory does not affect others.
         /// </summary>
-        private Task ResolveTerritoryCombatAsync(int x, int y, List<(IngamePlayer Attacker, FightRequestEntry Request)> attacks)
+        private Task ResolveTerritoryCombatAsync(
+            int x,
+            int y,
+            List<(IngamePlayer Attacker, FightRequestEntry Request)> attacks
+        )
         {
             // TODO: Implement actual combat resolution logic.
 

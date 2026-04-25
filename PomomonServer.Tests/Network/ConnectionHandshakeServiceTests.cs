@@ -107,7 +107,8 @@ namespace PomomonServer.Tests.Network
                 sessionId,
                 "Ash",
                 PlayerRole.PLAYER,
-                new FakeWebSocket()
+                new FakeWebSocket(),
+                sessionManager
             );
             await sessionManager.TryJoinSessionAsync(mockClient, token);
 

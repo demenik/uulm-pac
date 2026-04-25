@@ -173,7 +173,8 @@ namespace PomomonServer.Network
                 connectData.SessionId,
                 connectData.Name,
                 connectData.Role,
-                socket
+                socket,
+                _sessionManager
             );
 
             if (await _sessionManager.TryJoinSessionAsync(client, reconnectToken))
@@ -208,6 +209,15 @@ namespace PomomonServer.Network
                 return;
             }
 
+            if (_sessionManager.IsKicked(reconnectData.PlayerId))
+            {
+                await SendErrorAndCloseAsync(
+                    socket,
+                    (ErrorCode.KICKED, "You have been kicked from this session.")
+                );
+                return;
+            }
+
             var connectedData = new ConnectedData
             {
                 PlayerId = reconnectData.PlayerId,
@@ -220,7 +230,8 @@ namespace PomomonServer.Network
                 reconnectData.SessionId,
                 existingPlayerInfo.Name,
                 existingPlayerInfo.Role,
-                socket
+                socket,
+                _sessionManager
             );
 
             if (await _sessionManager.TryReconnectAsync(client, reconnectData.ReconnectToken))

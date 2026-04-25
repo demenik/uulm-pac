@@ -185,11 +185,10 @@ public class LobbyClass
                 await HandleLeaveSession(lobbyPlayer, data);
                 break;
             default:
-                await client.SendErrorAsync(
+                throw new ProtocolViolationException(
                     ErrorCode.FORBIDDEN_PHASE_ACTION,
                     "This message is not allowed at this time."
                 );
-                break;
         }
     }
 
@@ -197,14 +196,12 @@ public class LobbyClass
     {
         if (player.Client.Role == PlayerRole.SPECTATOR)
         {
-            await player.Client.SendErrorAsync(ErrorCode.SPECTATORS_CANT_PICK_CHARACTERS, null);
-            return;
+            throw new ProtocolViolationException(ErrorCode.SPECTATORS_CANT_PICK_CHARACTERS);
         }
 
         if (player.IsReady)
         {
-            await player.Client.SendErrorAsync(ErrorCode.PLAYER_ALREADY_READY, null);
-            return;
+            throw new ProtocolViolationException(ErrorCode.PLAYER_ALREADY_READY);
         }
 
         if (data.Character != CharacterType.NONE)
@@ -233,20 +230,18 @@ public class LobbyClass
     {
         if (player.Client.Role == PlayerRole.SPECTATOR)
         {
-            await player.Client.SendErrorAsync(
+            throw new ProtocolViolationException(
                 ErrorCode.FORBIDDEN_PHASE_ACTION,
                 "Spectators cannot be ready."
             );
-            return;
         }
 
         if (data.Ready && player.SelectedCharacter == CharacterType.NONE)
         {
-            await player.Client.SendErrorAsync(
+            throw new ProtocolViolationException(
                 ErrorCode.FORBIDDEN_PHASE_ACTION,
                 "You must select a character before you can be ready."
             );
-            return;
         }
 
         player.IsReady = data.Ready;

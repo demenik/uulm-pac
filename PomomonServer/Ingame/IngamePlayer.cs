@@ -14,6 +14,11 @@ public class IngamePlayer
     public ConnectedClient Client { get; private set; }
 
     /// <summary>
+    /// Gets or sets the current amount of berries this player possesses.
+    /// </summary>
+    public int Berries { get; set; }
+
+    /// <summary>
     /// Gets or sets a value indicating whether this player is ready for the next phase.
     /// </summary>
     public bool IsReady { get; set; }
@@ -22,17 +27,11 @@ public class IngamePlayer
     /// Initializes a new instance of the <see cref="IngamePlayer"/> class.
     /// </summary>
     /// <param name="client">The <see cref="ConnectedClient"/> to be wrapped.</param>
-    public IngamePlayer(ConnectedClient client)
-    {
-        Client = client;
-    }
+    public IngamePlayer(ConnectedClient client) => Client = client;
 
     /// <summary>
     /// Reconnects the new <see cref="ConnectedClient"/> to this <see cref="IngamePlayer"/> instance.
     /// </summary>
     /// <param name="client">The <see cref="ConnectedClient"/> to be reconnected.</param>
-    public void ReconnectClient(ConnectedClient client)
-    {
-        this.Client = client;
-    }
+    public void ReconnectClient(ConnectedClient client) => this.Client = client;
 }

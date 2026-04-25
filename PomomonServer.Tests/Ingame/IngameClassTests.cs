@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using PomomonServer.Ingame;
 using PomomonServer.Models;
@@ -15,12 +16,12 @@ public class IngameClassTests
         _ = new TestableIngameClass(session);
 
         var socket = new FakeWebSocket();
-        var client = new ConnectedClient(
-            Guid.NewGuid(),
-            session.Id,
-            "Player1",
-            PlayerRole.PLAYER,
-            socket
+        var client = Helpers.CreateTestConnectedClient(
+            playerId: Guid.NewGuid(),
+            sessionId: session.Id,
+            name: "Player1",
+            role: PlayerRole.PLAYER,
+            socket: socket
         );
         await session.AddPlayerAsync(client);
 
@@ -91,12 +92,12 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
         var socket = new FakeWebSocket();
-        var client = new ConnectedClient(
-            Guid.NewGuid(),
-            session.Id,
-            "P1",
-            PlayerRole.PLAYER,
-            socket
+        var client = Helpers.CreateTestConnectedClient(
+            playerId: Guid.NewGuid(),
+            sessionId: session.Id,
+            name: "P1",
+            role: PlayerRole.PLAYER,
+            socket: socket
         );
 
         await session.AddPlayerAsync(client);
@@ -172,26 +173,30 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
+        var sessionManager = Helpers.CreateTestSessionManager();
         var player1 = new ConnectedClient(
             Guid.NewGuid(),
             session.Id,
             "Player1",
             PlayerRole.PLAYER,
-            socketP1
+            socketP1,
+            sessionManager
         );
         var player2 = new ConnectedClient(
             Guid.NewGuid(),
             session.Id,
             "Player2",
             PlayerRole.PLAYER,
-            socketP2
+            socketP2,
+            sessionManager
         );
         var spectator1 = new ConnectedClient(
             Guid.NewGuid(),
             session.Id,
             "Spectator1",
             PlayerRole.SPECTATOR,
-            socketS1
+            socketS1,
+            sessionManager
         );
 
         await session.AddPlayerAsync(player1);
@@ -205,7 +210,7 @@ public class IngameClassTests
         socketS1.ClearSentMessages();
 
         //Act
-        await ingame.TransitionToPhase(PhaseType.PLACEMENT_PHASE, false);
+        await ingame.TransitionToPhase(PhaseType.PLACEMENT_PHASE);
 
         //Assert
 
@@ -219,6 +224,69 @@ public class IngameClassTests
         Assert.Contains(player1.PlayerId.ToString(), gameStateMsg);
         Assert.Contains(player2.PlayerId.ToString(), gameStateMsg);
         Assert.DoesNotContain(spectator1.PlayerId.ToString(), gameStateMsg);
+
+        Assert.Contains("\"ownerId\"", gameStateMsg);
+        Assert.Contains(player1.PlayerId.ToString(), gameStateMsg);
+        Assert.Contains(player2.PlayerId.ToString(), gameStateMsg);
+    }
+
+    [Fact]
+    public async Task HandleGameStarted_DistributesStartTerritoriesCorrectly()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+        var p1Id = Guid.NewGuid();
+        var p2Id = Guid.NewGuid();
+
+        await session.AddPlayerAsync(
+            Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER)
+        );
+        await session.AddPlayerAsync(
+            Helpers.CreateTestConnectedClient(p2Id, session.Id, "P2", PlayerRole.PLAYER)
+        );
+
+        // Act
+        await session.StartGame();
+
+        // Assert
+        Assert.Equal(1, ingame.GetTerritoryCount(p1Id));
+        Assert.Equal(1, ingame.GetTerritoryCount(p2Id));
+    }
+
+    [Fact]
+    public async Task HandleGameStarted_DistributesResourcesCorrectly()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        var session = new Session(Guid.NewGuid(), matchConfig, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+        var p1Id = Guid.NewGuid();
+
+        await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER));
+
+        // Act
+        await session.StartGame();
+
+        // Assert
+        var player =
+            typeof(IngameClass)
+                .GetField("_ingamePlayers", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .GetValue(ingame) as ConcurrentDictionary<Guid, IngamePlayer>;
+
+        Assert.NotNull(player);
+        Assert.True(player.TryGetValue(p1Id, out var ingamePlayer));
+        Assert.Equal(matchConfig.Economy.Start.Berries, ingamePlayer.Berries);
+
+        var expectedPomCount = matchConfig.Economy.Start.Poms.Values.Sum();
+        Assert.Equal(expectedPomCount, ingame.Poms.Count(p => p.OwnerId == p1Id));
+
+        // Verify Poms are in the starting territory
+        var territory = ingame.Board.Territories.Values.FirstOrDefault(t =>
+            t.OwnerPlayerId == p1Id
+        );
+        Assert.NotNull(territory);
+        Assert.Equal(expectedPomCount, territory.Teams[p1Id].TotalCount);
     }
 
     // TODO: Once the phases are implemented, update this factory to return real phase instances.

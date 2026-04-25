@@ -1,5 +1,7 @@
 using System.Net.WebSockets;
 using System.Text;
+using Microsoft.Extensions.Configuration;
+using PomomonServer.Ingame;
 using PomomonServer.Models;
 using PomomonServer.Network;
 using PomomonServer.Services;
@@ -11,15 +13,85 @@ namespace PomomonServer.Tests
         /// <summary>
         /// Creates a fully initialized SessionManager with valid default configurations.
         /// </summary>
-        public static SessionManager CreateTestSessionManager()
+        public static SessionManager CreateTestSessionManager(IConfiguration? configuration = null)
         {
+            if (configuration == null)
+            {
+                var dict = new Dictionary<string, string> { { "MAX_PROTOCOL_VIOLATIONS", "3" } };
+                configuration = new ConfigurationBuilder().AddInMemoryCollection(dict!).Build();
+            }
+
             var configService = new ConfigService();
             configService.LoadConfigPairFromJson(
                 "lobby_test",
                 BoardConfig.Default.ToJson(),
                 MatchConfig.Default.ToJson()
             );
-            return new SessionManager(configService);
+            return new SessionManager(configService, configuration);
+        }
+
+        /// <summary>
+        /// Creates a ConnectedClient for testing purposes.
+        /// </summary>
+        public static ConnectedClient CreateTestConnectedClient(
+            Guid? playerId = null,
+            Guid? sessionId = null,
+            string name = "TestPlayer",
+            PlayerRole role = PlayerRole.PLAYER,
+            WebSocket? socket = null,
+            SessionManager? sessionManager = null
+        )
+        {
+            return new ConnectedClient(
+                playerId ?? Guid.NewGuid(),
+                sessionId ?? Guid.NewGuid(),
+                name,
+                role,
+                socket ?? new FakeWebSocket(),
+                sessionManager ?? CreateTestSessionManager()
+            );
+        }
+    }
+
+    /// <summary>
+    /// A generic wrapper for IngamePhase and its subclasses to allow testing protected members like DeferredActions.
+    /// </summary>
+    /// <typeparam name="T">The type of the phase to test.</typeparam>
+    public class PhaseTester<T>
+        where T : IngamePhase
+    {
+        private readonly T _phase;
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="PhaseTester{T}"/> class.
+        /// </summary>
+        /// <param name="phase">The phase instance to wrap.</param>
+        public PhaseTester(T phase)
+        {
+            _phase = phase;
+        }
+
+        /// <summary>
+        /// Gets the wrapped phase instance.
+        /// </summary>
+        public T Phase => _phase;
+
+        /// <summary>
+        /// Uses reflection to get the count of deferred actions for a specific player from the base IngamePhase.
+        /// </summary>
+        /// <param name="playerId">The ID of the player.</param>
+        /// <returns>The number of stored deferred actions.</returns>
+        public int GetDeferredActionCount(Guid playerId)
+        {
+            var field = typeof(IngamePhase).GetField(
+                "DeferredActions",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+            );
+            if (field == null)
+                return 0;
+
+            var dict = (Dictionary<Guid, List<Func<Task>>>)field.GetValue(_phase)!;
+            return dict.TryGetValue(playerId, out var actions) ? actions.Count : 0;
         }
     }
 

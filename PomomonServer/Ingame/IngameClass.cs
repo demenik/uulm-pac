@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -11,6 +12,7 @@ public class IngameClass
 {
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
+    private readonly Random _random = new();
 
     private IngamePhase? _currentPhase;
     private int _currentRound = 1;
@@ -26,7 +28,7 @@ public class IngameClass
     /// </summary>
     public BoardState Board { get; } = new();
 
-    private IEnumerable<IngamePlayer> Participants =>
+    internal IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
     /// <summary>
@@ -47,26 +49,34 @@ public class IngameClass
     {
         foreach (var player in _session.Players)
         {
-            _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player)); // TODO Maybe different lists for different roles (Player vs Spectators)
+            if (player.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            {
+                _ingamePlayers.TryAdd(player.PlayerId, new IngamePlayer(player));
+            }
         }
 
         _currentRound = 1;
+
+        var assignments = DistributeStartTerritories();
+        DistributeStartResources(assignments);
+
         await TransitionToPhase(PhaseType.SUPPLY_PHASE);
     }
 
     /// <summary>
     /// Transitions the game to the specified phase and starts its lifecycle.
     /// </summary>
-    /// <param name="gameStart">Decides, whether to send broadcast or not</param>
-    public async Task TransitionToPhase(PhaseType type, bool gameStart = true)
+    /// <param name="type">The phase to transition to.</param>
+    public async Task TransitionToPhase(PhaseType type)
     {
         _phaseTimerCts?.Cancel();
 
         _currentPhase = CreatePhaseInstance(type);
 
+        await _session.BroadcastMessage(GetCurrentGameState());
+
         if (_currentPhase != null)
         {
-            if (!gameStart) await _session.BroadcastMessage(GetCurrentGameState());
             await _currentPhase.StartAsync(_currentRound);
         }
     }
@@ -78,6 +88,7 @@ public class IngameClass
     {
         return type switch
         {
+            PhaseType.SUPPLY_PHASE => new SupplyPhase(this, _session),
             PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
             PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
             // TODO: Add other phase classes
@@ -113,10 +124,6 @@ public class IngameClass
 
     private async Task OnPhaseTimerExpired()
     {
-        if (_currentPhase != null)
-        {
-            await _currentPhase.OnTimerExpiredAsync();
-        }
         await AdvanceToNextPhase();
     }
 
@@ -124,6 +131,8 @@ public class IngameClass
     {
         if (_currentPhase == null)
             return;
+
+        await _currentPhase.OnTimerExpiredAsync();
 
         var nextPhase = _currentPhase.Type switch
         {
@@ -157,7 +166,7 @@ public class IngameClass
     {
         if (_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             ingamePlayer.ReconnectClient(client);
-        else
+        else if (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
         {
             _ingamePlayers.TryAdd(client.PlayerId, new IngamePlayer(client));
         }
@@ -176,7 +185,7 @@ public class IngameClass
 
         if (!handled)
         {
-            await client.SendErrorAsync(
+            throw new ProtocolViolationException(
                 ErrorCode.FORBIDDEN_PHASE_ACTION,
                 $"The message type {payload.GetType().Name} is not permitted during the {_currentPhase?.Type.ToString() ?? "Lobby"} phase."
             );
@@ -198,14 +207,114 @@ public class IngameClass
     {
         return new GameStateData
         {
-            Players = Participants.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+            Players = Participants
                 .Select(p => new GameStatePlayer
                 {
                     PlayerId = p.Client.PlayerId,
-                    Berries = 0, // TODO: Get actual berry counts from game state
-                }).ToList(),
+                    Berries = p.Berries,
+                })
+                .ToList(),
             Poms = Board.AllPoms.ToList(),
-            Territory = new List<Territory>(), // TODO: Get actual territory ownership from game state
+            Territory = Board
+                .Territories.Select(kvp => new Territory
+                {
+                    X = kvp.Key.X,
+                    Y = kvp.Key.Y,
+                    OwnerId = kvp.Value.OwnerPlayerId,
+                })
+                .ToList(),
         };
+    }
+
+    /// <summary>
+    /// Randomly assigns each player a starting territory and returns the mapping.
+    /// </summary>
+    private Dictionary<Guid, (int X, int Y)> DistributeStartTerritories()
+    {
+        var assignments = new Dictionary<Guid, (int X, int Y)>();
+        var acceptableStartTerritories = _session
+            .BoardConfig.Tiles // TODO: Incorporate boardconfig more to states??
+            .Where(t => t.Type is TileType.STARTFIELD)
+            .ToList();
+
+        foreach (var player in Participants)
+        {
+            var randomIndex = _random.Next(acceptableStartTerritories.Count);
+            var startingTile = acceptableStartTerritories[randomIndex];
+            var coords = (startingTile.X, startingTile.Y);
+
+            // not sure if there is already initialization of the tiles/territories if so, not needed, we can just change the Owner
+            Board.Territories.AddOrUpdate(
+                coords,
+                new TerritoryState { OwnerPlayerId = player.Client.PlayerId },
+                (c, existing) =>
+                {
+                    existing.OwnerPlayerId = player.Client.PlayerId;
+                    return existing;
+                }
+            );
+
+            assignments[player.Client.PlayerId] = coords;
+            acceptableStartTerritories.RemoveAt(randomIndex);
+        }
+
+        return assignments;
+    }
+
+    /// <summary>
+    /// Distributes initial berries and Poms to all players based on the match configuration.
+    /// Poms are placed in the player's assigned starting territory.
+    /// </summary>
+    private void DistributeStartResources(Dictionary<Guid, (int X, int Y)> assignments)
+    {
+        var economy = _session.MatchConfig.Economy.Start;
+
+        foreach (var player in Participants)
+        {
+            player.Berries = economy.Berries;
+
+            if (assignments.TryGetValue(player.Client.PlayerId, out var coords))
+            {
+                foreach (var pomTypeEntry in economy.Poms)
+                {
+                    var type = pomTypeEntry.Key;
+                    var count = pomTypeEntry.Value;
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        Board.AddPom(
+                            new Pom
+                            {
+                                PomId = Guid.NewGuid(),
+                                OwnerId = player.Client.PlayerId,
+                                Type = type,
+                                X = coords.X,
+                                Y = coords.Y,
+                            }
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Returns the total number of territories currently owned by the specified player.
+    /// </summary>
+    /// <param name="playerId"></param>
+    /// <returns></returns>
+    public int GetTerritoryCount(Guid playerId)
+    {
+        // TODO: needs to be made efficient and territory count for each player need to be safed throughout each phase
+        var count = 0;
+
+        foreach (var kvp in Board.Territories)
+        {
+            if (kvp.Value.OwnerPlayerId == playerId)
+            {
+                count++;
+            }
+        }
+        return count;
     }
 }
