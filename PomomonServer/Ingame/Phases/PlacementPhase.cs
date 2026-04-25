@@ -81,7 +81,7 @@ public class PlacementPhase : IngamePhase
                 ? TileType.NORMAL
                 : tile.Type;
 
-            int maxPoms = Session.MatchConfig.Match.MaxPoms.TryGetValue(lookupType, out var limit) ? limit : 0;
+            int maxPoms = Session.MatchConfig.Match.MaxPoms.GetValueOrDefault(lookupType);
 
             if (existingPoms + newPoms > maxPoms)
             {
