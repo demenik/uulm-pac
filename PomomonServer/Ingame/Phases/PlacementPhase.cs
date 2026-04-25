@@ -48,9 +48,13 @@ public class PlacementPhase : IngamePhase
         }
 
         // 2. Validate Territory Capacity and Ownership
-        foreach (var entry in placementData.Placements)
+        // Group by coordinate to handle multiple placement entries for the same tile in one message
+        var groupedPlacements = placementData.Placements
+            .GroupBy(e => (e.X, e.Y));
+
+        foreach (var group in groupedPlacements)
         {
-            var coords = (entry.X, entry.Y);
+            var coords = group.Key;
 
             // Check if tile exists
             if (!Session.BoardConfig.TileMap.TryGetValue(coords, out var tile))
@@ -59,37 +63,30 @@ public class PlacementPhase : IngamePhase
             }
 
             // Check Ownership (Only allowed to place on owned territories)
-            if (Ingame.Board.Territories.TryGetValue(coords, out var territoryState))
+            if (!Ingame.Board.Territories.TryGetValue(coords, out var territoryState) ||
+                territoryState.OwnerPlayerId != player.Client.PlayerId)
             {
-                if (territoryState.OwnerPlayerId != player.Client.PlayerId)
-                {
-                    throw new ProtocolViolationException(ErrorCode.PLACEMENT_NOT_ALLOWED_TERRITORY);
-                }
-            }
-            else
-            {
-                // Territory has no owner yet (and not in BoardState), but should have been assigned during game start
                 throw new ProtocolViolationException(ErrorCode.PLACEMENT_NOT_ALLOWED_TERRITORY);
             }
 
-            // Check Capacity
-            int existingPoms = Ingame.Board.GetTeamSize(entry.X, entry.Y, player.Client.PlayerId);
-            int newPoms = entry.Amount.Fire + entry.Amount.Water + entry.Amount.Plant;
+            // Determine the current number of Poms in the target territory.
+            // Based on ErrorCode and existing logic, this is a per-player (team) limit.
+            int existingPoms = Ingame.Board.GetTeamSize(coords.X, coords.Y, player.Client.PlayerId);
+            int requestedPoms = group.Sum(entry => entry.Amount.Fire + entry.Amount.Water + entry.Amount.Plant);
 
-            // Treat STARTFIELD as NORMAL if not explicitly defined
-            var lookupType = tile.Type == TileType.STARTFIELD && !Session.MatchConfig.Match.MaxPoms.ContainsKey(TileType.STARTFIELD)
-                ? TileType.NORMAL
-                : tile.Type;
+            // Determine the maximum allowed capacity for that territory, including bonuses.
+            int maxPoms = GetMaxCapacity(tile);
 
-            int maxPoms = Session.MatchConfig.Match.MaxPoms.TryGetValue(lookupType, out var limit) ? limit : 0;
-
-            if (existingPoms + newPoms > maxPoms)
+            // Compare current count + requested placement with the allowed maximum.
+            if (existingPoms + requestedPoms > maxPoms)
             {
                 throw new ProtocolViolationException(ErrorCode.TERRITORY_POM_CAP_EXCEEDED_PLACEMENT);
             }
         }
 
         // 3. Validation passed -> replace previous placement requests (Atomicity)
+        // Since messages are handled one by one per player in IngameClass (due to await),
+        // and we clear previous actions, this ensures that only the latest valid request is queued.
         ClearDeferredActions(player);
 
         // Deduct berries and place poms only at the end of the phase
@@ -106,5 +103,19 @@ public class PlacementPhase : IngamePhase
         });
 
         return true;
+    }
+
+    /// <summary>
+    /// Calculates the maximum Pom capacity for a given tile, incorporating bonuses from TileType.
+    /// </summary>
+    private int GetMaxCapacity(Tile tile)
+    {
+        // Treat STARTFIELD as NORMAL if not explicitly defined
+        var lookupType = tile.Type == TileType.STARTFIELD && !Session.MatchConfig.Match.MaxPoms.ContainsKey(TileType.STARTFIELD)
+            ? TileType.NORMAL
+            : tile.Type;
+
+        // The MatchConfig contains limits per TileType, which include bonuses for ARENA and BERRYFARM.
+        return Session.MatchConfig.Match.MaxPoms.TryGetValue(lookupType, out var limit) ? limit : 0;
     }
 }

@@ -49,6 +49,18 @@ public class BoardState
     }
 
     /// <summary>
+    /// Returns the total number of Poms from all players at the specified coordinates.
+    /// </summary>
+    public int GetTotalPomsAt(int x, int y)
+    {
+        if (Territories.TryGetValue((x, y), out var territory))
+        {
+            return territory.Teams.Values.Sum(team => team.TotalCount);
+        }
+        return 0;
+    }
+
+    /// <summary>
     /// Returns the total number of Poms owned by a player at the specified coordinates.
     /// </summary>
     public int GetTeamSize(int x, int y, Guid playerId)
@@ -111,13 +123,7 @@ public class BoardState
 
     private TerritoryState GetOrCreateTerritory(int x, int y)
     {
-        var coords = (x, y);
-        if (!Territories.TryGetValue(coords, out var territory))
-        {
-            territory = new TerritoryState();
-            Territories[coords] = territory;
-        }
-        return territory;
+        return Territories.GetOrAdd((x, y), _ => new TerritoryState());
     }
 
     private void InternalRemove(int x, int y, Guid ownerId, Guid pomId)
