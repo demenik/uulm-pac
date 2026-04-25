@@ -28,7 +28,10 @@ public class IngameClass
     /// </summary>
     public BoardState Board { get; } = new();
 
-    private IEnumerable<IngamePlayer> Participants =>
+    /// <summary>
+    /// Gets all active players (Players and AI) participating in the match.
+    /// </summary>
+    public IEnumerable<IngamePlayer> Participants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
     /// <summary>
@@ -88,6 +91,7 @@ public class IngameClass
     {
         return type switch
         {
+            PhaseType.SUPPLY_PHASE => new SupplyPhase(this, _session),
             PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
             PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
             PhaseType.PLACEMENT_PHASE => new PomomonServer.Ingame.Phases.PlacementPhase(this, _session),
@@ -146,6 +150,11 @@ public class IngameClass
 
         if (nextPhase == PhaseType.SUPPLY_PHASE)
         {
+            foreach (var player in _ingamePlayers.Values)
+            {
+                player.ResetRoundState();
+            }
+
             _currentRound++;
             if (_currentRound > _session.MatchConfig.Match.MaxRounds)
             {
