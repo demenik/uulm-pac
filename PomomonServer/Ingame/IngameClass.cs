@@ -155,7 +155,6 @@ public class IngameClass
         if (nextPhase == PhaseType.SUPPLY_PHASE)
         {
             _currentRound++;
-            SaveRoundSnapshot();
             if (_currentRound > _session.MatchConfig.Match.MaxRounds)
             {
                 // TODO: Trigger Victory/End of Match logic
@@ -380,6 +379,21 @@ public class IngameClass
         }
 
         return changedTerritories;
+    }
+
+    /// <summary>
+    /// Applies the specified territory ownership changes to the board state and saves a snapshot of the game state after applying the changes.
+    /// </summary>
+    /// <param name="changes">ChangedTerritorys</param>
+    public void ApplyTerritoryOwnershipChanges(List<Territory> changes)
+    {
+        foreach (var change in changes)
+        {
+            var state = Board.GetOrCreateTerritory(change.X, change.Y);
+            state.OwnerPlayerId = change.OwnerId;
+        }
+
+        SaveRoundSnapshot();
     }
 
 }

@@ -45,6 +45,8 @@ public class EndPhase : IngamePhase
 
         var changedTerritories = Ingame.GetChangedTerritories();
 
+        Ingame.ApplyTerritoryOwnershipChanges(changedTerritories);
+
         // TODO: Implement territory ownership updates and player elimination logic here.
         await Session.BroadcastMessage(new EndMessageData
         {
