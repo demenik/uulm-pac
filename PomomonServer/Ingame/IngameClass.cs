@@ -324,9 +324,59 @@ public class IngameClass
         return count;
     }
 
+    /// <summary>
+    /// Returns a list of territories that have changed ownership throughout a round.
+    /// </summary>
+    /// <returns></returns>
     public List<Territory> GetChangedTerritories()
     {
-        return [];
+        var changedTerritories = new List<Territory>();
+        var listMinPomsForCapture = _session.MatchConfig.Match.PomsToCaptureTile;
+
+        foreach (var (coords, state) in Board.Territories)
+        {
+            var teamCounts = state.Teams
+                .Select(t => new { OwnerId = t.Key, Count = t.Value.TotalCount })
+                .OrderByDescending(x => x.Count)
+                .ToList();
+
+            if (teamCounts.Count == 0)
+                continue;
+
+            var strongest = teamCounts[0];
+
+            var hasTieForFirst = teamCounts.Count > 1 && teamCounts[1].Count == strongest.Count;
+            if (hasTieForFirst)
+                continue;
+
+            if (!_session.BoardConfig.TileMap.TryGetValue(coords, out var tile))
+                continue;
+
+            int minPomsForCapture = tile.Type switch
+            {
+                TileType.NORMAL     => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
+                TileType.ARENA      => listMinPomsForCapture.GetValueOrDefault(TileType.ARENA),
+                TileType.BERRYFARM  => listMinPomsForCapture.GetValueOrDefault(TileType.BERRYFARM),
+                TileType.STARTFIELD => listMinPomsForCapture.GetValueOrDefault(TileType.STARTFIELD),
+                _                   => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL)
+            };
+
+            if (strongest.Count < minPomsForCapture)
+                continue;
+
+
+            if (state.OwnerPlayerId == strongest.OwnerId)
+                continue;
+
+            changedTerritories.Add(new Territory
+            {
+                X = coords.X,
+                Y = coords.Y,
+                OwnerId = strongest.OwnerId
+            });
+        }
+
+        return changedTerritories;
     }
 
 }

@@ -110,7 +110,13 @@ public class BoardState
         targetTeam.AddPom(pom);
     }
 
-    private TerritoryState GetOrCreateTerritory(int x, int y)
+    /// <summary>
+    /// Retrieves the territory state for the given coordinates, creating it if it doesn't exist.
+    /// </summary>
+    /// <param name="x"></param>
+    /// <param name="y"></param>
+    /// <returns></returns>
+    public TerritoryState GetOrCreateTerritory(int x, int y)
     {
         var coords = (x, y);
         if (!Territories.TryGetValue(coords, out var territory))
