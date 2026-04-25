@@ -88,7 +88,7 @@ public class PlacementPhaseTests
         var player = new IngamePlayer(client) { Berries = 100 };
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
-        // MatchConfig.Default.Match.MaxPoms[TileType.STARTFIELD] is 10
+        // MatchConfig.Default.Match.MaxPoms[TileType.NORMAL] is 10 (since STARTFIELD is not explicitly defined)
         var placementData = new PomPlacementData
         {
             Placements = new List<PlacementEntry>
@@ -100,6 +100,58 @@ public class PlacementPhaseTests
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, placementData));
         Assert.Equal(ErrorCode.TERRITORY_POM_CAP_EXCEEDED_PLACEMENT, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_GroupedPlacementsExceedCapacity_ThrowsException()
+    {
+        // Arrange
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
+        var player = new IngamePlayer(client) { Berries = 100 };
+        _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
+
+        // Send two entries for the same tile that combined exceed the limit of 10
+        var placementData = new PomPlacementData
+        {
+            Placements = new List<PlacementEntry>
+            {
+                new() { X = 0, Y = 0, Amount = new PomAmount { Fire = 6 } },
+                new() { X = 0, Y = 0, Amount = new PomAmount { Water = 5 } }
+            }
+        };
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, placementData));
+        Assert.Equal(ErrorCode.TERRITORY_POM_CAP_EXCEEDED_PLACEMENT, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_ArenaBonusCapacity_Success()
+    {
+        // Arrange
+        var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
+        var player = new IngamePlayer(client) { Berries = 1000 };
+
+        // Add an Arena tile
+        var arenaTile = new Tile { X = 2, Y = 2, Type = TileType.ARENA, Terrain = TerrainType.VOLCANICSOIL };
+        _session.BoardConfig.Tiles.Add(arenaTile);
+        _session.BoardConfig.TileMap[(2, 2)] = arenaTile;
+        _ingame.Board.Territories[(2, 2)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
+
+        // Arena limit is 20 in MatchConfig.Default
+        var placementData = new PomPlacementData
+        {
+            Placements = new List<PlacementEntry>
+            {
+                new() { X = 2, Y = 2, Amount = new PomAmount { Fire = 20 } }
+            }
+        };
+
+        // Act
+        var result = await _phase.HandleMessageAsync(player, placementData);
+
+        // Assert
+        Assert.True(result);
     }
 
     [Fact]
