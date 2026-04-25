@@ -66,34 +66,61 @@ namespace PomomonServer.Ingame.Phases
         }
 
         /// <summary>
-        /// Calculates the raw attack power of a team including type advantages.
+        /// Calculates the modified combat strength (KS'_{X,t}) for a specific Pom type.
+        /// Formula (3): KS'_{X,t} = KS_{X,t} * T_t
+        /// </summary>
+        /// <param name="team">The player team state.</param>
+        /// <param name="type">The Pom type.</param>
+        /// <param name="terrain">The terrain of the territory.</param>
+        /// <param name="matchConfig">The match configuration.</param>
+        /// <returns>The modified combat strength.</returns>
+        public static float CalculateModifiedCombatStrength(
+            PlayerTeamState team,
+            PomType type,
+            TerrainType terrain,
+            MatchConfig matchConfig
+        )
+        {
+            int count = team.GetCountByType(type);
+            if (count == 0)
+                return 0f;
+
+            float baseStrength = matchConfig.Poms[type].Strength;
+            float terrainMod = matchConfig.GetTerrainModifier(terrain, type);
+
+            return count * baseStrength * terrainMod;
+        }
+
+        /// <summary>
+        /// Calculates the raw attack power of a team including type advantages and terrain modifiers.
         /// Formula (4): P_X^{roh} = \sum_{j \in {F,W,P}} KS'_{X,j} * M_{X,j}
         /// </summary>
         /// <param name="team">The attacking player's team state.</param>
         /// <param name="defenderDistribution">The type distribution of the defending team.</param>
+        /// <param name="terrain">The terrain of the territory.</param>
         /// <param name="matchConfig">The match configuration for stats and efficiency.</param>
-        /// <param name="terrainModifiers">The terrain modifiers for each type in this territory (defaults to 1.0f if not yet implemented).</param>
         /// <returns>The raw attack power.</returns>
         public static float CalculateRawAttackPower(
             PlayerTeamState team,
             Dictionary<PomType, float> defenderDistribution,
-            MatchConfig matchConfig,
-            Dictionary<PomType, float>? terrainModifiers = null
+            TerrainType terrain,
+            MatchConfig matchConfig
         )
         {
             float rawAttackPower = 0f;
 
             foreach (PomType type in Enum.GetValues<PomType>())
             {
-                int count = team.GetCountByType(type);
-                if (count == 0)
+                // KS'_{X,j}
+                float modifiedCombatStrength = CalculateModifiedCombatStrength(
+                    team,
+                    type,
+                    terrain,
+                    matchConfig
+                );
+
+                if (modifiedCombatStrength == 0)
                     continue;
-
-                float baseStrength = matchConfig.Poms[type].Strength;
-                float terrainMod = terrainModifiers?.GetValueOrDefault(type, 1.0f) ?? 1.0f;
-
-                // KS'_{X,j} = KS_{X,j} * T_j
-                float modifiedCombatStrength = count * baseStrength * terrainMod;
 
                 // M_{X,j}
                 float typeAdvantage = CalculateTypeAdvantageModifier(
@@ -107,5 +134,54 @@ namespace PomomonServer.Ingame.Phases
 
             return rawAttackPower;
         }
+
+        /// <summary>
+        /// Evaluates the outcome of a combat between an attacker and a defender.
+        /// Applies the defender bonus and determines the winner based on the power comparison.
+        /// </summary>
+        /// <param name="attackerRawPower">The raw attack power of the attacking team.</param>
+        /// <param name="defenderRawPower">The raw attack power of the defending team.</param>
+        /// <param name="matchConfig">The match configuration containing the defender bonus.</param>
+        /// <returns>A <see cref="CombatOutcome"/> representing the results of the combat.</returns>
+        public static CombatOutcome EvaluateCombatOutcome(
+            float attackerRawPower,
+            float defenderRawPower,
+            MatchConfig matchConfig
+        )
+        {
+            float defenderBonus = matchConfig.Battles.CalculationConstants.DefenderBonus;
+            float defenderPower = defenderRawPower * defenderBonus;
+
+            // Winner is Attacker if P_A > P_D, else Winner is Defender (tie goes to defender)
+            bool isAttackerWinner = attackerRawPower > defenderPower;
+
+            return new CombatOutcome
+            {
+                AttackerPower = attackerRawPower,
+                DefenderPower = defenderPower,
+                IsAttackerWinner = isAttackerWinner,
+            };
+        }
+    }
+
+    /// <summary>
+    /// Represents the outcome of a combat evaluation.
+    /// </summary>
+    public record CombatOutcome
+    {
+        /// <summary>
+        /// The final attack power of the attacker.
+        /// </summary>
+        public float AttackerPower { get; init; }
+
+        /// <summary>
+        /// The final attack power of the defender (including bonus).
+        /// </summary>
+        public float DefenderPower { get; init; }
+
+        /// <summary>
+        /// Whether the attacker won the combat.
+        /// </summary>
+        public bool IsAttackerWinner { get; init; }
     }
 }
