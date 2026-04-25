@@ -19,6 +19,11 @@ public class IngamePlayer
     public int Berries { get; set; }
 
     /// <summary>
+    /// Tracks which water routes have already been paid for this round (directional).
+    /// </summary>
+    public HashSet<((int x, int y) from, (int x, int y) to)> PaidWaterRoutes { get; } = new();
+
+    /// <summary>
     /// Gets or sets a value indicating whether this player is ready for the next phase.
     /// </summary>
     public bool IsReady { get; set; }
@@ -28,6 +33,14 @@ public class IngamePlayer
     /// </summary>
     /// <param name="client">The <see cref="ConnectedClient"/> to be wrapped.</param>
     public IngamePlayer(ConnectedClient client) => Client = client;
+
+    /// <summary>
+    /// Resets per-round player state, specifically cleared paid water routes.
+    /// </summary>
+    public void ResetRoundState()
+    {
+        PaidWaterRoutes.Clear();
+    }
 
     /// <summary>
     /// Reconnects the new <see cref="ConnectedClient"/> to this <see cref="IngamePlayer"/> instance.
