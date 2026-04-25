@@ -1,7 +1,7 @@
 using PomomonServer.Models;
 using PomomonServer.Network;
 
-namespace PomomonServer.Ingame.Phases;
+namespace PomomonServer.Ingame;
 
 /// <summary>
 /// Handles the placement phase logic, validating budget and territory capacity before queuing actions.
