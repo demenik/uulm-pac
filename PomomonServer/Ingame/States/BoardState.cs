@@ -143,8 +143,8 @@ public class BoardState
             }
         }
 
-        // Pruning: Remove empty territory (e.g. no teams left and no future berries)
-        if (territory.Teams.Count == 0)
+        // Pruning: Remove empty territory (must have no owner)
+        if (territory.Teams.Count == 0 && territory.OwnerPlayerId == null)
         {
             Territories.TryRemove(coords, out _);
         }
