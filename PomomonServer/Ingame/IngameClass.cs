@@ -91,6 +91,7 @@ public class IngameClass
     {
         return type switch
         {
+            PhaseType.SUPPLY_PHASE => new SupplyPhase(this, _session),
             PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
             PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
             // TODO: Add other phase classes
