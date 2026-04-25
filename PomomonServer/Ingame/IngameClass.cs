@@ -323,4 +323,10 @@ public class IngameClass
         }
         return count;
     }
+
+    public List<Territory> GetChangedTerritories()
+    {
+        return [];
+    }
+
 }
