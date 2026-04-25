@@ -29,6 +29,9 @@ public class IngameClass
     /// </summary>
     public BoardState Board { get; } = new();
 
+    /// <summary>
+    /// Maintains a history of game states at the end of each round for the victory-screen
+    /// </summary>
     public readonly List<GameStateData> GameHistory = [];
     private void SaveRoundSnapshot() => GameHistory.Add(GetCurrentGameState());
 
