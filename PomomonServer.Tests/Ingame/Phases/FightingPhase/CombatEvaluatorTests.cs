@@ -272,7 +272,7 @@ namespace PomomonServer.Tests.Ingame.Phases
         }
 
         [Fact]
-        public void CalculateLosses_CorrectlyAppliesFactorsAndRounding()
+        public void CalculateLosses_CorrectlyAppliesFactors()
         {
             var config = MatchConfig.Default;
             config.Battles.CalculationConstants.WinnerFactor = 0.5f;
@@ -280,20 +280,20 @@ namespace PomomonServer.Tests.Ingame.Phases
             config.Battles.CalculationConstants.BattleIntensity = 1.0f;
 
             // Case 1: Balanced (p_red = 1.0)
-            // Winner: 1.0 * 1.0 * 0.5 * 10 = 5
-            // Loser: 1.0 * 1.0 * 10 = 10
-            var outcome1 = new CombatOutcome { ReductionFactor = 1.0f };
-            var (wLoss1, lLoss1) = CombatEvaluator.CalculateLosses(10, 10, outcome1, config);
-            Assert.Equal(5, wLoss1);
-            Assert.Equal(10, lLoss1);
+            // pWinner = 10, pLoser = 10, pRed = 1.0
+            // Winner: (10 * 1.0) * 1.0 * 0.5 = 5.0
+            // Loser: 10 * 1.0 * 1.0 = 10.0
+            var (wLoss1, lLoss1) = CombatEvaluator.CalculateLosses(10f, 10f, 1.0f, config);
+            Assert.Equal(5.0f, wLoss1);
+            Assert.Equal(10.0f, lLoss1);
 
             // Case 2: Superior Winner (p_red = 0.5)
-            // Winner: 0.5 * 1.0 * 0.5 * 10 = 2.5 => Round to 3 (Math.Round by default rounds to nearest even number, so 2)
-            // Loser: 1.0 * 1.0 * 10 = 10
-            var outcome2 = new CombatOutcome { ReductionFactor = 0.5f };
-            var (wLoss2, lLoss2) = CombatEvaluator.CalculateLosses(10, 10, outcome2, config);
-            Assert.Equal(2, wLoss2); // banker's rounding
-            Assert.Equal(10, lLoss2);
+            // pWinner = 20, pLoser = 10, pRed = 0.5
+            // Winner: (10 * 0.5) * 1.0 * 0.5 = 2.5
+            // Loser: 20 * 1.0 * 1.0 = 20.0
+            var (wLoss2, lLoss2) = CombatEvaluator.CalculateLosses(20f, 10f, 0.5f, config);
+            Assert.Equal(2.5f, wLoss2);
+            Assert.Equal(20.0f, lLoss2);
         }
     }
 }

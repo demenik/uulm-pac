@@ -163,13 +163,17 @@ namespace PomomonServer.Ingame.Phases
             float dr = loserPower > 0 ? winnerPower / loserPower : float.PositiveInfinity;
             float reductionFactor = CalculateReductionFactor(dr, matchConfig.Battles.CalculationConstants.DominanceFactor);
 
+            var (epvWinner, epvLoser) = CalculateLosses(winnerPower, loserPower, reductionFactor, matchConfig);
+
             return new CombatOutcome
             {
                 AttackerPower = attackerRawPower,
                 DefenderPower = defenderPower,
                 IsAttackerWinner = isAttackerWinner,
                 DominanceRatio = dr,
-                ReductionFactor = reductionFactor
+                ReductionFactor = reductionFactor,
+                EPVWinner = epvWinner,
+                EPVLoser = epvLoser
             };
         }
 
@@ -192,35 +196,26 @@ namespace PomomonServer.Ingame.Phases
 
         /// <summary>
         /// Calculates the amount of Poms lost for both winner and loser.
-        /// Losses_winner = p_red * Intensity * WinnerFactor * Poms_winner
-        /// Losses_loser = Intensity * LoserFactor * Poms_loser
+        /// epvWinner = (P_loser * p^red) * K * F_winner
+        /// epvLoser = P_winner * K * F_loser
         /// </summary>
-        /// <param name="winnerCount">The total number of Poms in the winner's team.</param>
-        /// <param name="loserCount">The total number of Poms in the loser's team.</param>
-        /// <param name="outcome">The outcome of the combat evaluation including the reduction factor.</param>
+        /// <param name="pWinner">Power of the winning player's team</param>
+        /// <param name="pLoser">Power of the losing player's team</param>
+        /// <param name="pRed">Overhand reduction factor</param>
         /// <param name="matchConfig">The match configuration for factors and intensity.</param>
-        /// <returns>A tuple containing (WinnerLosses, LoserLosses).</returns>
-        public static (int EPV_winner, int EPV_loser) CalculateLosses(
-            int winnerCount,
-            int loserCount,
-            CombatOutcome outcome,
+        /// <returns>A tuple containing (epvWinner, epvLoser).</returns>
+        public static (float epvWinner, float epvLoser) CalculateLosses(
+            float pWinner,
+            float pLoser,
+            float pRed,
             MatchConfig matchConfig
         )
         {
             var constants = matchConfig.Battles.CalculationConstants;
-            float intensity = constants.BattleIntensity;
-
-            // Winner losses: Reduced by p_red
-            float winnerLossesRaw =
-                outcome.ReductionFactor * intensity * constants.WinnerFactor * winnerCount;
-            int winnerLosses = (int)Math.Round(winnerLossesRaw);
-
-            // Loser losses: Standard factor
-            float loserLossesRaw = intensity * constants.LoserFactor * loserCount;
-            int loserLosses = (int)Math.Round(loserLossesRaw);
-
-            // Ensure we don't lose more Poms than we have
-            return (Math.Min(winnerCount, winnerLosses), Math.Min(loserCount, loserLosses));
+            float K = constants.BattleIntensity;
+            float epvWinner = (pLoser * pRed) * K * constants.WinnerFactor;
+            float epvLoser = pWinner * K * constants.LoserFactor;
+            return (epvWinner, epvLoser);
         }
     }
 
@@ -253,5 +248,15 @@ namespace PomomonServer.Ingame.Phases
         /// The loss reduction factor for the winner.
         /// </summary>
         public float ReductionFactor { get; init; }
+
+        /// <summary>
+        /// Energy point losses for the winner.
+        /// </summary>
+        public float EPVWinner { get; init; }
+
+        /// <summary>
+        /// Energy point losses for the loser.
+        /// </summary>
+        public float EPVLoser { get; init; }
     }
 }
