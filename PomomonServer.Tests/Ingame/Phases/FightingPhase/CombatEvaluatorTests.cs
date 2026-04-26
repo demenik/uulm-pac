@@ -237,5 +237,63 @@ namespace PomomonServer.Tests.Ingame.Phases
             var result4 = CombatEvaluator.EvaluateCombatOutcome(80f, 90f, config);
             Assert.False(result4.IsAttackerWinner);
         }
+
+        [Fact]
+        public void EvaluateCombatOutcome_CalculatesDominanceAndReductionCorrectly()
+        {
+            var config = MatchConfig.Default;
+            config.Battles.CalculationConstants.DefenderBonus = 1.0f; // Simplified
+
+            // Case 1: Balanced Forces (P_A = 100, P_D = 100) => dr = 1.0, p_red = 1.0
+            var result1 = CombatEvaluator.EvaluateCombatOutcome(100f, 100f, config);
+            Assert.Equal(1.0f, result1.DominanceRatio);
+            Assert.Equal(1.0f, result1.ReductionFactor);
+
+            // Case 2: Superior Winner (P_A = 200, P_D = 100) => dr = 2.0
+            // p_red = 1 / (1 + 1.2 * (2.0 - 1.0)) = 1 / (1 + 1.2) = 1 / 2.2 = 0.4545...
+            var result2 = CombatEvaluator.EvaluateCombatOutcome(200f, 100f, config);
+            Assert.Equal(2.0f, result2.DominanceRatio);
+            Assert.Equal(1.0f / 2.2f, result2.ReductionFactor, 5);
+
+            // Case 3: Extremely Superior (P_D = 0) => dr = Inf, p_red = 0
+            var result3 = CombatEvaluator.EvaluateCombatOutcome(100f, 0f, config);
+            Assert.True(float.IsInfinity(result3.DominanceRatio));
+            Assert.Equal(0.0f, result3.ReductionFactor);
+        }
+
+        [Theory]
+        [InlineData(1.0f, 1.0f)] // dr=1.0 => p_red=1.0
+        [InlineData(1.5f, 0.625f)] // dr=1.5 => p_red = 1 / (1 + 1.2 * 0.5) = 1 / 1.6 = 0.625
+        [InlineData(3.0f, 0.294117f)] // dr=3.0 => p_red = 1 / (1 + 1.2 * 2.0) = 1 / 3.4 = 0.294117
+        public void CalculateReductionFactor_IsMonotoneAndCorrect(float dr, float expectedRed)
+        {
+            var p_red = CombatEvaluator.CalculateReductionFactor(dr, 1.2f);
+            Assert.Equal(expectedRed, p_red, 5);
+        }
+
+        [Fact]
+        public void CalculateLosses_CorrectlyAppliesFactorsAndRounding()
+        {
+            var config = MatchConfig.Default;
+            config.Battles.CalculationConstants.WinnerFactor = 0.5f;
+            config.Battles.CalculationConstants.LoserFactor = 1.0f;
+            config.Battles.CalculationConstants.BattleIntensity = 1.0f;
+
+            // Case 1: Balanced (p_red = 1.0)
+            // Winner: 1.0 * 1.0 * 0.5 * 10 = 5
+            // Loser: 1.0 * 1.0 * 10 = 10
+            var outcome1 = new CombatOutcome { ReductionFactor = 1.0f };
+            var (wLoss1, lLoss1) = CombatEvaluator.CalculateLosses(10, 10, outcome1, config);
+            Assert.Equal(5, wLoss1);
+            Assert.Equal(10, lLoss1);
+
+            // Case 2: Superior Winner (p_red = 0.5)
+            // Winner: 0.5 * 1.0 * 0.5 * 10 = 2.5 => Round to 3 (Math.Round by default rounds to nearest even number, so 2)
+            // Loser: 1.0 * 1.0 * 10 = 10
+            var outcome2 = new CombatOutcome { ReductionFactor = 0.5f };
+            var (wLoss2, lLoss2) = CombatEvaluator.CalculateLosses(10, 10, outcome2, config);
+            Assert.Equal(2, wLoss2); // banker's rounding
+            Assert.Equal(10, lLoss2);
+        }
     }
 }
