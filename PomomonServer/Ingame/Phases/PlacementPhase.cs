@@ -1,7 +1,7 @@
 using PomomonServer.Models;
 using PomomonServer.Network;
 
-namespace PomomonServer.Ingame.Phases;
+namespace PomomonServer.Ingame;
 
 /// <summary>
 /// Handles the placement phase logic, validating budget and territory capacity before queuing actions.
@@ -48,13 +48,9 @@ public class PlacementPhase : IngamePhase
         }
 
         // 2. Validate Territory Capacity and Ownership
-        // Group by coordinate to handle multiple placement entries for the same tile in one message
-        var groupedPlacements = placementData.Placements
-            .GroupBy(e => (e.X, e.Y));
-
-        foreach (var group in groupedPlacements)
+        foreach (var entry in placementData.Placements)
         {
-            var coords = group.Key;
+            var coords = (entry.X, entry.Y);
 
             // Check if tile exists
             if (!Session.BoardConfig.TileMap.TryGetValue(coords, out var tile))
@@ -66,6 +62,14 @@ public class PlacementPhase : IngamePhase
             if (!Ingame.Board.Territories.TryGetValue(coords, out var territoryState) ||
                 territoryState.OwnerPlayerId != player.Client.PlayerId)
             {
+                if (territoryState.OwnerPlayerId != player.Client.PlayerId)
+                {
+                    throw new ProtocolViolationException(ErrorCode.PLACEMENT_NOT_ALLOWED_TERRITORY);
+                }
+            }
+            else
+            {
+                // Territory has no owner yet (and not in BoardState), but should have been assigned during game start
                 throw new ProtocolViolationException(ErrorCode.PLACEMENT_NOT_ALLOWED_TERRITORY);
             }
 
@@ -77,8 +81,9 @@ public class PlacementPhase : IngamePhase
             // Determine the maximum allowed capacity for that territory, including bonuses.
             int maxPoms = GetMaxCapacity(tile);
 
-            // Compare current count + requested placement with the allowed maximum.
-            if (existingPoms + requestedPoms > maxPoms)
+            int maxPoms = Session.MatchConfig.Match.MaxPoms.GetValueOrDefault(lookupType);
+
+            if (existingPoms + newPoms > maxPoms)
             {
                 throw new ProtocolViolationException(ErrorCode.TERRITORY_POM_CAP_EXCEEDED_PLACEMENT);
             }
