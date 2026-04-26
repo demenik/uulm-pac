@@ -168,6 +168,8 @@ namespace PomomonServer.Ingame.Phases
                 AttackerPower = attackerRawPower,
                 DefenderPower = defenderPower,
                 IsAttackerWinner = isAttackerWinner,
+                DominanceRatio = dr,
+                ReductionFactor = reductionFactor
             };
         }
 
@@ -241,5 +243,15 @@ namespace PomomonServer.Ingame.Phases
         /// Whether the attacker won the combat.
         /// </summary>
         public bool IsAttackerWinner { get; init; }
+
+        /// <summary>
+        /// The calculated dominance ratio between winner and loser.
+        /// </summary>
+        public float DominanceRatio { get; init; }
+
+        /// <summary>
+        /// The loss reduction factor for the winner.
+        /// </summary>
+        public float ReductionFactor { get; init; }
     }
 }
