@@ -119,14 +119,14 @@ namespace PomomonServer.Tests.Ingame
                 }
             );
 
-            await phase.OnTimerExpiredAsync();
-
-            // Act
+            // Act - Fetch the sorted list before the timer clears it
             var method = typeof(FightingPhase).GetMethod(
                 "CreateSortedAttackList",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
             );
             var result = (List<AttackEntry>?)method?.Invoke(phase, null);
+
+            await phase.OnTimerExpiredAsync();
 
             // Assert
             Assert.NotNull(result);
@@ -278,14 +278,14 @@ namespace PomomonServer.Tests.Ingame
                 }
             );
 
-            await phase.OnTimerExpiredAsync();
-
-            // Act
+            // Act - Fetch the sorted list before the timer clears it
             var method = typeof(FightingPhase).GetMethod(
                 "CreateSortedAttackList",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
             );
             var result = (List<AttackEntry>?)method?.Invoke(phase, null);
+
+            await phase.OnTimerExpiredAsync();
 
             // Assert
             Assert.NotNull(result);

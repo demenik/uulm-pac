@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -8,7 +9,7 @@ namespace PomomonServer.Ingame
     /// </summary>
     public class FightingPhase : IngamePhase
     {
-        private List<(IngamePlayer Attacker, FightRequestEntry Request)> _collectedAttacks = new();
+        private readonly ConcurrentDictionary<IngamePlayer, List<FightRequestEntry>> _pendingAttacks = new();
         private readonly Random _random = new();
 
         /// <inheritdoc />
@@ -27,9 +28,6 @@ namespace PomomonServer.Ingame
         {
             if (payload is PomFightData fightData)
             {
-                // In the fighting phase, a new message from a player replaces their previous fight requests.
-                ClearDeferredActions(player);
-
                 var territoriesInMessage = new HashSet<(int X, int Y)>();
 
                 foreach (var request in fightData.Attacks)
@@ -37,7 +35,6 @@ namespace PomomonServer.Ingame
                     // Check if target and attacker are the same
                     if (request.Target == player.Client.PlayerId)
                     {
-                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(
                             ErrorCode.POM_FIGHT_INVALID_TILE,
                             "You cannot attack yourself."
@@ -47,7 +44,6 @@ namespace PomomonServer.Ingame
                     // Check for duplicates in this message
                     if (!territoriesInMessage.Add((request.X, request.Y)))
                     {
-                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(
                             ErrorCode.ALREADY_ATTACKING_PLAYER_ON_TERRITORY,
                             "You cannot declare multiple attacks on the same territory in one message."
@@ -63,7 +59,6 @@ namespace PomomonServer.Ingame
 
                     if (teamSize == 0)
                     {
-                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(ErrorCode.POM_FIGHT_NO_TROOPS);
                     }
 
@@ -76,22 +71,15 @@ namespace PomomonServer.Ingame
 
                     if (targetTeamSize == 0)
                     {
-                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(
                             ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY
                         );
                     }
-
-                    // Add as deferred action
-                    AddDeferredAction(
-                        player,
-                        () =>
-                        {
-                            _collectedAttacks.Add((player, request));
-                            return Task.CompletedTask;
-                        }
-                    );
                 }
+
+                // Add or replace pending attacks for this player
+                _pendingAttacks[player] = fightData.Attacks;
+
                 return Task.FromResult(true);
             }
 
@@ -101,10 +89,11 @@ namespace PomomonServer.Ingame
         /// <inheritdoc />
         public override async Task OnTimerExpiredAsync()
         {
-            _collectedAttacks.Clear();
-            await base.OnTimerExpiredAsync();
+            // Process the collected attacks
+            var sortedAttacks = CreateSortedAttackList();
 
-            // TODO: Fights need to be evaluated before sending the broadcast.
+            // Clear collected attacks for the next round
+            _pendingAttacks.Clear();
         }
 
         /// <summary>
@@ -113,8 +102,14 @@ namespace PomomonServer.Ingame
         /// <returns>A list of <see cref="AttackEntry"/> objects representing the combat sequence.</returns>
         private List<AttackEntry> CreateSortedAttackList()
         {
-            // 1. Group by Territory (X, Y)
-            var groupedByTerritory = _collectedAttacks.GroupBy(a => (a.Request.X, a.Request.Y));
+            // 1. Convert dictionary back to a flat list of (Attacker, Request)
+            var allAttacks = _pendingAttacks.SelectMany(kvp =>
+            {
+                return kvp.Value.Select(req => (Attacker: kvp.Key, Request: req));
+            }).ToList();
+
+            // 2. Group by Territory (X, Y)
+            var groupedByTerritory = allAttacks.GroupBy(a => (a.Request.X, a.Request.Y));
 
             var resultList = new List<AttackEntry>();
 
