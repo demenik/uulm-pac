@@ -173,9 +173,8 @@ namespace PomomonServer.Tests.Ingame.Phases
         }
 
         [Fact]
-        public void AddPom_SetsFedStatusToTrue()
+        public void AddPom_SetsIsNewThisRoundToTrue_AndFedToFalse()
         {
-            // Arrange
             var pom = new Pom
             {
                 PomId = Guid.NewGuid(),
@@ -189,7 +188,8 @@ namespace PomomonServer.Tests.Ingame.Phases
             _ingame.Board.AddPom(pom);
 
             // Assert
-            Assert.True(pom.Fed);
+            Assert.False(pom.Fed);
+            Assert.True(pom.IsNewThisRound);
         }
 
         [Fact]

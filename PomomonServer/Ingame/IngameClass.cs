@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using PomomonServer.Ingame.Phases;
 using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
@@ -94,6 +95,7 @@ public class IngameClass
             PhaseType.SUPPLY_PHASE => new SupplyPhase(this, _session),
             PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
             PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
+            PhaseType.END_PHASE => new EndPhase(this, _session),
             // TODO: Add other phase classes
             _ => null,
         };
