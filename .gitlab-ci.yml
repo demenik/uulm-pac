@@ -19,10 +19,24 @@ check_docs:
 test:
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
-  # This job restores all dependencies, compiles the solution, and runs the automated
-  # unit tests. It outputs detailed results to the console to help debug any failing tests
+  # This job runs the automated unit tests and collects code coverage.
+  # It generates a Cobertura report for GitLab MR visualization and
+  # prints a summary for the coverage badge.
   script:
-    - dotnet test --logger "console;verbosity=detailed"
+    - dotnet test --collect:"XPlat Code Coverage" --logger "console;verbosity=detailed"
+    - dotnet tool install --global dotnet-reportgenerator-globaltool
+    - export PATH="$PATH:$HOME/.dotnet/tools"
+    - reportgenerator "-reports:**/coverage.cobertura.xml" "-targetdir:coveragereport" "-reporttypes:TextSummary"
+    - cat coveragereport/Summary.txt | grep "Line coverage"
+  coverage: '/Line coverage: (\d+(?:\.\d+)?)/'
+  artifacts:
+    when: always
+    paths:
+      - ./**/TestResults/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: "**/coverage.cobertura.xml"
 build_docker:
   stage: build
   image:
