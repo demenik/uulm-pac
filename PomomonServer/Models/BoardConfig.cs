@@ -12,35 +12,61 @@ namespace PomomonServer.Models
         /// Useful as a fallback to prevent NullReferenceExceptions during session initialization.
         /// </summary>
         [JsonIgnore]
-        public static BoardConfig Default =>
-            new BoardConfig
+        public static BoardConfig Default
+        {
+            get
             {
-                Tiles = new List<Tile>
+                var config = new BoardConfig
                 {
-                    new Tile
+                    Tiles = new List<Tile>
                     {
-                        X = 0,
-                        Y = 0,
-                        Type = TileType.STARTFIELD,
-                        Terrain = TerrainType.SAVANNA,
+                        new Tile
+                        {
+                            X = 0,
+                            Y = 0,
+                            Type = TileType.STARTFIELD,
+                            Terrain = TerrainType.SAVANNA,
+                        },
+                        new Tile
+                        {
+                            X = 1,
+                            Y = 0,
+                            Type = TileType.STARTFIELD,
+                            Terrain = TerrainType.FOREST,
+                        },
+                        new Tile
+                        {
+                            X = 0,
+                            Y = 1,
+                            Type = TileType.ARENA,
+                            Terrain = TerrainType.GLACIER,
+                        },
+                        new Tile
+                        {
+                            X = 1,
+                            Y = 1,
+                            Type = TileType.BERRYFARM,
+                            Terrain = TerrainType.CANYON,
+                        },
+                        new Tile()
+                        {
+                            X = 2,
+                            Y = 0,
+                            Type = TileType.NORMAL,
+                            Terrain = TerrainType.SWAMP,
+                        }
                     },
-                    new Tile
-                    {
-                        X = 1,
-                        Y = 0,
-                        Type = TileType.STARTFIELD,
-                        Terrain = TerrainType.FOREST,
-                    },
-                    new Tile
-                    {
-                        X = 0,
-                        Y = 1,
-                        Type = TileType.ARENA,
-                        Terrain = TerrainType.GLACIER,
-                    },
-                },
-                WaterRoutes = new List<List<Coordinate>>(),
-            };
+                    WaterRoutes = new List<List<Coordinate>>(),
+                };
+
+                foreach (var tile in config.Tiles)
+                {
+                    config.TileMap[(tile.X, tile.Y)] = tile;
+                }
+
+                return config;
+            }
+        }
 
         /// <summary>
         /// Gets or sets the list of all land tiles on the map.

@@ -48,12 +48,15 @@ public class EndPhase : IngamePhase
             pom.IsNewThisRound = false;
         }
 
+        var changedTerritories = Ingame.GetChangedTerritories();
+
+        Ingame.ApplyTerritoryOwnershipChanges(changedTerritories);
+
         // TODO: Implement territory ownership updates and player elimination logic here.
-        // It would be best to always safe the gamestate throughout every round, so we can use it for the Victory screen aswell as for the territory ownership updates
         await Session.BroadcastMessage(new EndMessageData
         {
             Poms = pomsThatFled,
-            Territory = [],
+            Territory = changedTerritories,
             EliminatedPlayers = []
         });
 
