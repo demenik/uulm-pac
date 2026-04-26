@@ -155,12 +155,38 @@ namespace PomomonServer.Ingame.Phases
             // Winner is Attacker if P_A > P_D, else Winner is Defender (tie goes to defender)
             bool isAttackerWinner = attackerRawPower > defenderPower;
 
+            float winnerPower = isAttackerWinner ? attackerRawPower : defenderPower;
+            float loserPower = isAttackerWinner ? defenderPower : attackerRawPower;
+
+            // dr = P_winner / P_loser
+            // If loserPower is 0, we treat it as highly dominant (handled by the reduction formula safely)
+            float dr = loserPower > 0 ? winnerPower / loserPower : float.PositiveInfinity;
+            float reductionFactor = CalculateReductionFactor(dr, matchConfig.Battles.CalculationConstants.DominanceFactor);
+
             return new CombatOutcome
             {
                 AttackerPower = attackerRawPower,
                 DefenderPower = defenderPower,
                 IsAttackerWinner = isAttackerWinner,
             };
+        }
+
+        /// <summary>
+        /// Calculates the reduction factor p_red.
+        /// Formula: p_red = 1 / (1 + df * (dr - 1))
+        /// </summary>
+        /// <param name="dr">The dominance ratio (P_winner / P_loser).</param>
+        /// <param name="df">The dominance factor from match configuration.</param>
+        /// <returns>The reduction factor (0 to 1).</returns>
+        public static float CalculateReductionFactor(float dr, float df)
+        {
+            if (float.IsInfinity(dr))
+                return 0f;
+            if (dr <= 1.0f)
+                return 1.0f; // No reduction if not superior, shouldn't even be possible at this point, but safety first
+
+            return 1.0f / (1.0f + df * (dr - 1.0f));
+        }
         }
     }
 
