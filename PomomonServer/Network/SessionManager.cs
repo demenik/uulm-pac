@@ -37,17 +37,23 @@ namespace PomomonServer.Network
         private readonly ConcurrentDictionary<Guid, Session> _sessions = new();
 
         private readonly ConfigService _configService;
+        private readonly ChatService _chatService;
 
         /// <summary> Gets the maximum number of protocol violations allowed before a player is kicked. </summary>
         public int MaxProtocolViolations { get; }
 
         /// <summary> Initializes a new instance of the SessionManager and guarantees at least one open lobby. </summary>
-        public SessionManager(ConfigService configService, IConfiguration configuration)
+        public SessionManager(
+            ConfigService configService,
+            ChatService chatService,
+            IConfiguration configuration
+        )
         {
             _configService = configService;
+            _chatService = chatService;
             MaxProtocolViolations = configuration.GetValue<int>("MAX_PROTOCOL_VIOLATIONS", 3);
 
-            EnsureOpenLobbyExists();
+            Task.Run(async () => await EnsureOpenLobbyExistsAsync()).Wait();
         }
 
         /// <summary>
@@ -84,7 +90,7 @@ namespace PomomonServer.Network
         /// Checks if there is at least one open session in the lobby phase with available player slots.
         /// If not, a new session is automatically created using random configurations from the pool.
         /// </summary>
-        private void EnsureOpenLobbyExists()
+        private async Task EnsureOpenLobbyExistsAsync()
         {
             bool hasOpenLobby = _sessions.Values.Any(session =>
                 !session.IsGameRunning
@@ -92,14 +98,14 @@ namespace PomomonServer.Network
             );
 
             if (!hasOpenLobby)
-                CreateSession();
+                await CreateSessionAsync();
         }
 
         /// <summary>
         /// Removes empty lobby sessions to prevent memory leaks,
         /// ensuring that at least one open lobby remains available.
         /// </summary>
-        private void CleanupEmptyLobbies()
+        private async Task CleanupEmptyLobbiesAsync()
         {
             var emptyLobbies = _sessions
                 .Values.Where(s => !s.IsGameRunning && s.ConnectedPlayersCount == 0)
@@ -113,25 +119,39 @@ namespace PomomonServer.Network
             {
                 if (openLobbiesCount > 1)
                 {
-                    _sessions.TryRemove(emptyLobby.Id, out _);
+                    if (_sessions.TryRemove(emptyLobby.Id, out _))
+                    {
+                        if (emptyLobby.ChatRoomId != Guid.Empty)
+                        {
+                            // We don't need to wait for the chatroom to be deleted
+                            _ = _chatService.DeleteChatroomAsync(emptyLobby.ChatRoomId);
+                        }
+                    }
                     openLobbiesCount--;
                 }
             }
 
-            EnsureOpenLobbyExists();
+            await EnsureOpenLobbyExistsAsync();
         }
 
         /// <summary>
         /// Creates a new game session with configurations drawn from the configuration pool.
         /// </summary>
         /// <returns>The newly created Session object.</returns>
-        private Session CreateSession()
+        private async Task<Session> CreateSessionAsync()
         {
             var sessionId = Guid.NewGuid();
             var configPair = _configService.GetRandomConfigPair();
 
             var session = new Session(sessionId, configPair.Match, configPair.Board, 5);
             _sessions.TryAdd(sessionId, session);
+
+            var chatroom = await _chatService.CreateChatroomAsync(sessionId.ToString());
+            if (chatroom != null)
+            {
+                session.ChatRoomId = chatroom.Id;
+                session.ChatUrl = _chatService.ChatUrl ?? string.Empty;
+            }
 
             return session;
         }
@@ -141,9 +161,9 @@ namespace PomomonServer.Network
         /// This is used for the initial handshake to inform clients about joinable games.
         /// </summary>
         /// <returns>A list of <see cref="SessionInfo"/> objects containing session status.</returns>
-        public List<SessionInfo> GetAvailableSessions()
+        public async Task<List<SessionInfo>> GetAvailableSessionsAsync()
         {
-            CleanupEmptyLobbies();
+            await CleanupEmptyLobbiesAsync();
 
             return _sessions
                 .Values.Select(session => new SessionInfo
@@ -157,6 +177,14 @@ namespace PomomonServer.Network
                     BoardConfig = session.BoardConfig,
                 })
                 .ToList();
+        }
+
+        /// <summary>
+        /// Synchronous version of <see cref="GetAvailableSessionsAsync"/> for backward compatibility.
+        /// </summary>
+        public List<SessionInfo> GetAvailableSessions()
+        {
+            return Task.Run(async () => await GetAvailableSessionsAsync()).Result;
         }
 
         /// <summary>
@@ -275,7 +303,7 @@ namespace PomomonServer.Network
                 }
                 // If they WERE kicked, we keep the token and info so they can't reconnect using that token.
 
-                CleanupEmptyLobbies();
+                await CleanupEmptyLobbiesAsync();
             }
         }
     }
