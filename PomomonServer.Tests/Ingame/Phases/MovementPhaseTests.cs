@@ -18,76 +18,16 @@ public class MovementPhaseTests
         {
             Tiles = new List<Tile>
             {
-                new()
-                {
-                    X = 0,
-                    Y = 0,
-                    Type = TileType.STARTFIELD,
-                    Terrain = TerrainType.SAVANNA,
-                },
-                new()
-                {
-                    X = 1,
-                    Y = 0,
-                    Type = TileType.NORMAL,
-                    Terrain = TerrainType.FOREST,
-                },
-                new()
-                {
-                    X = 3,
-                    Y = 0,
-                    Type = TileType.NORMAL,
-                    Terrain = TerrainType.GLACIER,
-                },
-                new()
-                {
-                    X = 0,
-                    Y = 1,
-                    Type = TileType.NORMAL,
-                    Terrain = TerrainType.SAVANNA,
-                }, // Connects (0,0) and (0,5) path
-                new()
-                {
-                    X = 0,
-                    Y = 2,
-                    Type = TileType.NORMAL,
-                    Terrain = TerrainType.SAVANNA,
-                },
-                new()
-                {
-                    X = 0,
-                    Y = 3,
-                    Type = TileType.NORMAL,
-                    Terrain = TerrainType.SAVANNA,
-                },
-                new()
-                {
-                    X = 0,
-                    Y = 4,
-                    Type = TileType.NORMAL,
-                    Terrain = TerrainType.SAVANNA,
-                },
-                new()
-                {
-                    X = 0,
-                    Y = 5,
-                    Type = TileType.STARTFIELD,
-                    Terrain = TerrainType.SAVANNA,
-                },
-                new()
-                {
-                    X = 4,
-                    Y = 0,
-                    Type = TileType.NORMAL,
-                    Terrain = TerrainType.SAVANNA,
-                }, // Connects (3,0) and (5,0)
-                new()
-                {
-                    X = 5,
-                    Y = 0,
-                    Type = TileType.ARENA,
-                    Terrain = TerrainType.SAVANNA,
-                },
+                new() { X = 0, Y = 0, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA },
+                new() { X = 1, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.FOREST },
+                new() { X = 3, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER },
+                new() { X = 0, Y = 1, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA }, // Connects (0,0) and (0,5) path
+                new() { X = 0, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new() { X = 0, Y = 3, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new() { X = 0, Y = 4, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new() { X = 0, Y = 5, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA },
+                new() { X = 4, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA }, // Connects (3,0) and (5,0)
+                new() { X = 5, Y = 0, Type = TileType.ARENA, Terrain = TerrainType.SAVANNA }
             },
             WaterRoutes = new List<List<Coordinate>>
             {
@@ -95,9 +35,9 @@ public class MovementPhaseTests
                 {
                     new() { X = 1, Y = 0 },
                     new() { X = 2, Y = 0 },
-                    new() { X = 3, Y = 0 },
-                },
-            },
+                    new() { X = 3, Y = 0 }
+                }
+            }
         };
 
         // Re-validate to build GraphEdges

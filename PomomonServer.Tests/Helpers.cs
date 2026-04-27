@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using Microsoft.Extensions.Configuration;
@@ -90,7 +91,7 @@ namespace PomomonServer.Tests
             if (field == null)
                 return 0;
 
-            var dict = (Dictionary<Guid, List<Func<Task>>>)field.GetValue(_phase)!;
+            var dict = (ConcurrentDictionary<Guid, List<Func<Task>>>)field.GetValue(_phase)!;
             return dict.TryGetValue(playerId, out var actions) ? actions.Count : 0;
         }
     }

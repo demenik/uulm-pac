@@ -32,9 +32,7 @@ public class BoardState
     /// Gets all Poms currently present on the board.
     /// </summary>
     public IEnumerable<Pom> AllPoms =>
-        Territories
-        .Values.SelectMany(t => t.Teams.Values)
-        .SelectMany(team => team.Poms.Values);
+        Territories.Values.SelectMany(t => t.Teams.Values).SelectMany(team => team.Poms.Values);
 
     /// <summary>
     /// Adds multiple Poms to the board state.
@@ -46,6 +44,18 @@ public class BoardState
         {
             AddPom(pom);
         }
+    }
+
+    /// <summary>
+    /// Returns the total number of Poms from all players at the specified coordinates.
+    /// </summary>
+    public int GetTotalPomsAt(int x, int y)
+    {
+        if (Territories.TryGetValue((x, y), out var territory))
+        {
+            return territory.Teams.Values.Sum(team => team.TotalCount);
+        }
+        return 0;
     }
 
     /// <summary>
@@ -91,8 +101,7 @@ public class BoardState
     /// <summary>
     /// Removes a Pom from the board state and cleans up empty structures.
     /// </summary>
-    public void RemovePom(Pom pom) =>
-        InternalRemove(pom.X, pom.Y, pom.OwnerId, pom.PomId);
+    public void RemovePom(Pom pom) => InternalRemove(pom.X, pom.Y, pom.OwnerId, pom.PomId);
 
     /// <summary>
     /// Moves a Pom from one territory to another, updating both locations.
@@ -117,13 +126,7 @@ public class BoardState
     /// <returns></returns>
     public TerritoryState GetOrCreateTerritory(int x, int y)
     {
-        var coords = (x, y);
-        if (!Territories.TryGetValue(coords, out var territory))
-        {
-            territory = new TerritoryState();
-            Territories[coords] = territory;
-        }
-        return territory;
+        return Territories.GetOrAdd((x, y), _ => new TerritoryState());
     }
 
     private void InternalRemove(int x, int y, Guid ownerId, Guid pomId)

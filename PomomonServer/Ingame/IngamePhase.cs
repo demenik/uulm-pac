@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -21,7 +22,7 @@ public abstract class IngamePhase
     /// <summary>
     /// A dictionary of actions per player that should be executed at the end of the phase.
     /// </summary>
-    protected readonly Dictionary<Guid, List<Func<Task>>> DeferredActions = new();
+    protected readonly ConcurrentDictionary<Guid, List<Func<Task>>> DeferredActions = new();
 
     /// <summary>
     /// Gets the <see cref="PhaseType"/> representing this phase.
@@ -46,11 +47,11 @@ public abstract class IngamePhase
     /// <param name="action">The action to be deferred.</param>
     protected void AddDeferredAction(IngamePlayer player, Func<Task> action)
     {
-        if (!DeferredActions.ContainsKey(player.Client.PlayerId))
+        var list = DeferredActions.GetOrAdd(player.Client.PlayerId, _ => new List<Func<Task>>());
+        lock (list)
         {
-            DeferredActions[player.Client.PlayerId] = new List<Func<Task>>();
+            list.Add(action);
         }
-        DeferredActions[player.Client.PlayerId].Add(action);
     }
 
     /// <summary>
@@ -59,7 +60,7 @@ public abstract class IngamePhase
     /// <param name="player">The player whose actions should be cleared.</param>
     protected void ClearDeferredActions(IngamePlayer player)
     {
-        DeferredActions.Remove(player.Client.PlayerId);
+        DeferredActions.TryRemove(player.Client.PlayerId, out _);
     }
 
     /// <summary>

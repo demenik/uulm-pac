@@ -341,6 +341,16 @@ namespace PomomonServer.Tests.Ingame
                     }
                 )
             );
+
+            // Assert
+            var field = typeof(FightingPhase).GetField(
+                "_collectedAttacksByTerritory",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+            );
+            var collectedAttacks = (System.Collections.IDictionary?)field?.GetValue(phase);
+
+            Assert.NotNull(collectedAttacks);
+            Assert.Empty(collectedAttacks);
         }
 
         private IngamePlayer CreateTestPlayer(Guid id)
