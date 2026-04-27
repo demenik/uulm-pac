@@ -128,7 +128,6 @@ public class PlacementPhase : IngamePhase
     /// Calculates the maximum Pom capacity for a given tile, incorporating bonuses from TileType.
     /// </summary>
     private int GetMaxCapacity(Tile tile)
-
     {
         // Treat STARTFIELD as NORMAL if not explicitly defined
         var lookupType = tile.Type == TileType.STARTFIELD && !Session.MatchConfig.Match.MaxPoms.ContainsKey(TileType.STARTFIELD)
