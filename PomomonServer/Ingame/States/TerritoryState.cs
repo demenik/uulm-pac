@@ -24,12 +24,7 @@ public class TerritoryState
     /// <returns>The player's team state.</returns>
     public PlayerTeamState GetOrCreateTeam(Guid playerId)
     {
-        if (!Teams.TryGetValue(playerId, out var team))
-        {
-            team = new PlayerTeamState();
-            Teams[playerId] = team;
-        }
-        return team;
+        return Teams.GetOrAdd(playerId, _ => new PlayerTeamState());
     }
 
     /// <summary>

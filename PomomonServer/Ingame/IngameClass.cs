@@ -33,6 +33,7 @@ public class IngameClass
     /// Maintains a history of game states at the end of each round for the victory-screen
     /// </summary>
     public readonly List<GameStateData> GameHistory = [];
+
     private void SaveRoundSnapshot() => GameHistory.Add(GetCurrentGameState());
 
     /// <summary>
@@ -101,9 +102,9 @@ public class IngameClass
             PhaseType.SUPPLY_PHASE => new SupplyPhase(this, _session),
             PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
             PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
+            PhaseType.PLACEMENT_PHASE => new PlacementPhase(this, _session),
             PhaseType.END_PHASE => new EndPhase(this, _session),
-            // TODO: Add other phase classes
-            _ => null
+            _ => null,
         };
     }
 
@@ -227,7 +228,7 @@ public class IngameClass
                 .Select(p => new GameStatePlayer
                 {
                     PlayerId = p.Client.PlayerId,
-                    Berries = p.Berries
+                    Berries = p.Berries,
                 })
                 .ToList(),
             Poms = Board.AllPoms.ToList(),
@@ -236,7 +237,7 @@ public class IngameClass
                 {
                     X = kvp.Key.X,
                     Y = kvp.Key.Y,
-                    OwnerId = kvp.Value.OwnerPlayerId
+                    OwnerId = kvp.Value.OwnerPlayerId,
                 })
                 .ToList(),
         };
@@ -345,8 +346,8 @@ public class IngameClass
 
         foreach (var (coords, state) in Board.Territories)
         {
-            var teamCounts = state.Teams
-                .Select(t => new { OwnerId = t.Key, Count = t.Value.TotalCount })
+            var teamCounts = state
+                .Teams.Select(t => new { OwnerId = t.Key, Count = t.Value.TotalCount })
                 .OrderByDescending(x => x.Count)
                 .ToList();
 
@@ -368,22 +369,23 @@ public class IngameClass
                 TileType.ARENA => listMinPomsForCapture.GetValueOrDefault(TileType.ARENA),
                 TileType.BERRYFARM => listMinPomsForCapture.GetValueOrDefault(TileType.BERRYFARM),
                 TileType.STARTFIELD => listMinPomsForCapture.GetValueOrDefault(TileType.STARTFIELD),
-                _ => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL)
+                _ => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
             };
 
             if (strongest.Count < minPomsForCapture)
                 continue;
 
-
             if (state.OwnerPlayerId == strongest.OwnerId)
                 continue;
 
-            changedTerritories.Add(new Territory
-            {
-                X = coords.X,
-                Y = coords.Y,
-                OwnerId = strongest.OwnerId
-            });
+            changedTerritories.Add(
+                new Territory
+                {
+                    X = coords.X,
+                    Y = coords.Y,
+                    OwnerId = strongest.OwnerId,
+                }
+            );
         }
 
         return changedTerritories;
@@ -403,5 +405,4 @@ public class IngameClass
 
         SaveRoundSnapshot();
     }
-
 }
