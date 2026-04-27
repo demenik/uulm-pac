@@ -89,12 +89,10 @@ namespace PomomonServer.Network
                             "Handshake: Unexpected message {MessageType} after HELLO_SERVER.",
                             nextType
                         );
-                        await SendErrorAndCloseAsync(
+                        await SendInvalidMessageAndCloseAsync(
                             socket,
-                            (
-                                ErrorCode.FORBIDDEN_PHASE_ACTION,
-                                "Expected CONNECT after HELLO_CLIENT."
-                            )
+                            json,
+                            "Expected CONNECT after HELLO_SERVER."
                         );
                     }
                 }
@@ -115,21 +113,20 @@ namespace PomomonServer.Network
                 else
                 {
                     _logger?.LogWarning("Handshake: Invalid first message {MessageType}.", type);
-                    await SendErrorAndCloseAsync(
+                    await SendInvalidMessageAndCloseAsync(
                         socket,
-                        (
-                            ErrorCode.FORBIDDEN_PHASE_ACTION,
-                            "First message must be HELLO_SERVER or RECONNECT."
-                        )
+                        json,
+                        "First message must be HELLO_SERVER or RECONNECT."
                     );
                 }
             }
             catch (JsonException ex)
             {
                 _logger?.LogError(ex, "Handshake: Malformed JSON or protocol violation.");
-                await SendErrorAndCloseAsync(
+                await SendInvalidMessageAndCloseAsync(
                     socket,
-                    (ErrorCode.INVALID_ENUM, "Malformed JSON during handshake.")
+                    Encoding.UTF8.GetString(buffer),
+                    "Malformed JSON during handshake."
                 );
             }
             catch (Exception ex)
@@ -276,6 +273,22 @@ namespace PomomonServer.Network
             await socket.CloseAsync(
                 WebSocketCloseStatus.NormalClosure,
                 "Handshake failed",
+                CancellationToken.None
+            );
+        }
+
+        /// <summary> Sends an INVALID_MESSAGE protocol message and immediately initiates a graceful WebSocket closure. </summary>
+        private async Task SendInvalidMessageAndCloseAsync(
+            WebSocket socket,
+            string invalidMessage,
+            string? reason = null
+        )
+        {
+            await SendRawAsync(socket, new InvalidMessageData() { InvalidMessage = invalidMessage });
+
+            await socket.CloseAsync(
+                WebSocketCloseStatus.NormalClosure,
+                reason ?? "Handshake failed due to invalid message",
                 CancellationToken.None
             );
         }
