@@ -217,6 +217,50 @@ namespace PomomonServer.Ingame.Phases
             float epvLoser = pWinner * K * constants.LoserFactor;
             return (epvWinner, epvLoser);
         }
+
+
+        /// <summary>
+        /// Deletes Poms from a team based on the epvLoss.
+        /// </summary>
+        /// <param name="team">A PlayerTeam</param>
+        /// <param name="epvLoss">The calculated EPVLoss of the team</param>
+        /// <param name="matchConfig">MatchConfig</param>
+        /// <param name="random">Random</param>
+        /// <returns>A list of deleted pom guids</returns>
+        public static List<Guid> DistributeLosses(PlayerTeamState team, float epvLoss, MatchConfig matchConfig, Random random)
+        {
+            List<Guid> ausgabe = [];
+
+            var randomTypes = Enum.GetValues<PomType>().ToList();
+            for (int i = randomTypes.Count - 1; i > 0; i--)
+            {
+                int j = random.Next(i + 1);
+                (randomTypes[i], randomTypes[j]) = (randomTypes[j], randomTypes[i]);
+            }
+
+            while (epvLoss > 0 && team.TotalCount > 0)
+            {
+                foreach (var type in randomTypes)
+                {
+                    var pomToRemove = team.Poms.Values.FirstOrDefault(pom => pom.Type == type);
+
+                    if(pomToRemove != null)
+                    {
+                        if(team.RemovePom(pomToRemove.PomId))
+                        {
+                            ausgabe.Add(pomToRemove.PomId);
+
+                            float pomEP = matchConfig.Poms[type].Energy;
+                            epvLoss = (epvLoss < pomEP) ? 0 : epvLoss - pomEP;
+                        }
+                    }
+
+                    if (epvLoss <= 0) break;
+                }
+            }
+
+            return ausgabe;
+        }
     }
 
     /// <summary>
