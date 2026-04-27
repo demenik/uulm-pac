@@ -32,9 +32,7 @@ public class BoardState
     /// Gets all Poms currently present on the board.
     /// </summary>
     public IEnumerable<Pom> AllPoms =>
-        Territories
-        .Values.SelectMany(t => t.Teams.Values)
-        .SelectMany(team => team.Poms.Values);
+        Territories.Values.SelectMany(t => t.Teams.Values).SelectMany(team => team.Poms.Values);
 
     /// <summary>
     /// Adds multiple Poms to the board state.
@@ -91,8 +89,7 @@ public class BoardState
     /// <summary>
     /// Removes a Pom from the board state and cleans up empty structures.
     /// </summary>
-    public void RemovePom(Pom pom) =>
-        InternalRemove(pom.X, pom.Y, pom.OwnerId, pom.PomId);
+    public void RemovePom(Pom pom) => InternalRemove(pom.X, pom.Y, pom.OwnerId, pom.PomId);
 
     /// <summary>
     /// Moves a Pom from one territory to another, updating both locations.
