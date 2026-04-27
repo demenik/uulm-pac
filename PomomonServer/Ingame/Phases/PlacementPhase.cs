@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -8,6 +9,8 @@ namespace PomomonServer.Ingame;
 /// </summary>
 public class PlacementPhase : IngamePhase
 {
+    private readonly ConcurrentDictionary<Guid, (PomPlacementData Data, int Cost)> _pendingPlacements = new();
+
     /// <summary>
     /// Initializes a new instance of the <see cref="PlacementPhase"/> class.
     /// </summary>
@@ -87,12 +90,25 @@ public class PlacementPhase : IngamePhase
         // 4. Validation passed -> replace previous placement requests (Atomicity)
         // Since messages are handled one by one per player in IngameClass (due to await),
         // and we clear previous actions, this ensures that only the latest valid request is queued.
-        ClearDeferredActions(player);
+        _pendingPlacements[player.Client.PlayerId] = (placementData, totalCost);
 
-        // Deduct berries and place poms only at the end of the phase
-        AddDeferredAction(player, async () =>
+        return true;
+    }
+
+    /// <summary>
+    /// Executed at the end of the phase duration. Processes all pending placements.
+    /// </summary>
+    public override async Task OnTimerExpiredAsync()
+    {
+        await base.OnTimerExpiredAsync();
+
+        foreach (var kvp in _pendingPlacements)
         {
-            if (player.Berries >= totalCost)
+            var playerId = kvp.Key;
+            var (placementData, totalCost) = kvp.Value;
+
+            var player = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == playerId);
+            if (player != null && player.Berries >= totalCost)
             {
                 player.Berries -= totalCost;
 
@@ -105,16 +121,14 @@ public class PlacementPhase : IngamePhase
                     // AddToBoard(player, entry.X, entry.Y, entry.Amount);
                 }
             }
-            await Task.CompletedTask;
-        });
-
-        return true;
+        }
     }
 
     /// <summary>
     /// Calculates the maximum Pom capacity for a given tile, incorporating bonuses from TileType.
     /// </summary>
     private int GetMaxCapacity(Tile tile)
+
     {
         // Treat STARTFIELD as NORMAL if not explicitly defined
         var lookupType = tile.Type == TileType.STARTFIELD && !Session.MatchConfig.Match.MaxPoms.ContainsKey(TileType.STARTFIELD)
