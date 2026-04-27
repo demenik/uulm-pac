@@ -240,6 +240,7 @@ namespace PomomonServer.Ingame.Phases
 
             while (epvLoss > 0 && team.TotalCount > 0)
             {
+                bool deletedAtLeastOne = false;
                 foreach (var type in randomTypes)
                 {
                     var pomToRemove = team.Poms.Values.FirstOrDefault(pom => pom.Type == type);
@@ -252,11 +253,14 @@ namespace PomomonServer.Ingame.Phases
 
                             float pomEP = matchConfig.Poms[type].Energy;
                             epvLoss = (epvLoss < pomEP) ? 0 : epvLoss - pomEP;
+                            deletedAtLeastOne = true;
                         }
                     }
 
                     if (epvLoss <= 0) break;
                 }
+
+                if (!deletedAtLeastOne) break; // Shouldn't be possible to not delete any if we have epvLoss > 0 and team.TotalCount > 0, but safety first
             }
 
             return ausgabe;
