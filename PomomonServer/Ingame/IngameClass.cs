@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using PomomonServer.Ingame.Phases;
 using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
@@ -27,6 +28,13 @@ public class IngameClass
     /// Gets the board state helper for this game session.
     /// </summary>
     public BoardState Board { get; } = new();
+
+    /// <summary>
+    /// Maintains a history of game states at the end of each round for the victory-screen
+    /// </summary>
+    public readonly List<GameStateData> GameHistory = [];
+
+    private void SaveRoundSnapshot() => GameHistory.Add(GetCurrentGameState());
 
     /// <summary>
     /// Gets all active players (Players and AI) participating in the match.
@@ -95,7 +103,7 @@ public class IngameClass
             PhaseType.FIGHT_PHASE => new FightingPhase(this, _session),
             PhaseType.MOVEMENT_PHASE => new MovementPhase(this, _session),
             PhaseType.PLACEMENT_PHASE => new PlacementPhase(this, _session),
-            // TODO: Add other phase classes
+            PhaseType.END_PHASE => new EndPhase(this, _session),
             _ => null,
         };
     }
@@ -119,7 +127,7 @@ public class IngameClass
                 }
                 catch (OperationCanceledException)
                 {
-                    // Timer was cancelled (e.g., phase skipped or forced transition)
+                    // Timer was canceled (e.g., phase skipped or forced transition)
                 }
             },
             token
@@ -256,7 +264,7 @@ public class IngameClass
             Board.Territories.AddOrUpdate(
                 coords,
                 new TerritoryState { OwnerPlayerId = player.Client.PlayerId },
-                (c, existing) =>
+                (_, existing) =>
                 {
                     existing.OwnerPlayerId = player.Client.PlayerId;
                     return existing;
@@ -325,5 +333,76 @@ public class IngameClass
             }
         }
         return count;
+    }
+
+    /// <summary>
+    /// Returns a list of territories that have changed ownership throughout a round.
+    /// </summary>
+    /// <returns></returns>
+    public List<Territory> GetChangedTerritories()
+    {
+        var changedTerritories = new List<Territory>();
+        var listMinPomsForCapture = _session.MatchConfig.Match.PomsToCaptureTile;
+
+        foreach (var (coords, state) in Board.Territories)
+        {
+            var teamCounts = state
+                .Teams.Select(t => new { OwnerId = t.Key, Count = t.Value.TotalCount })
+                .OrderByDescending(x => x.Count)
+                .ToList();
+
+            if (teamCounts.Count == 0)
+                continue;
+
+            var strongest = teamCounts[0];
+
+            var hasTieForFirst = teamCounts.Count > 1 && teamCounts[1].Count == strongest.Count;
+            if (hasTieForFirst)
+                continue;
+
+            if (!_session.BoardConfig.TileMap.TryGetValue(coords, out var tile))
+                continue;
+
+            int minPomsForCapture = tile.Type switch
+            {
+                TileType.NORMAL => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
+                TileType.ARENA => listMinPomsForCapture.GetValueOrDefault(TileType.ARENA),
+                TileType.BERRYFARM => listMinPomsForCapture.GetValueOrDefault(TileType.BERRYFARM),
+                TileType.STARTFIELD => listMinPomsForCapture.GetValueOrDefault(TileType.STARTFIELD),
+                _ => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
+            };
+
+            if (strongest.Count < minPomsForCapture)
+                continue;
+
+            if (state.OwnerPlayerId == strongest.OwnerId)
+                continue;
+
+            changedTerritories.Add(
+                new Territory
+                {
+                    X = coords.X,
+                    Y = coords.Y,
+                    OwnerId = strongest.OwnerId,
+                }
+            );
+        }
+
+        return changedTerritories;
+    }
+
+    /// <summary>
+    /// Applies the specified territory ownership changes to the board state and saves a snapshot of the game state after applying the changes.
+    /// </summary>
+    /// <param name="changes">ChangedTerritorys</param>
+    public void ApplyTerritoryOwnershipChanges(List<Territory> changes)
+    {
+        foreach (var change in changes)
+        {
+            var state = Board.GetOrCreateTerritory(change.X, change.Y);
+            state.OwnerPlayerId = change.OwnerId;
+        }
+
+        SaveRoundSnapshot();
     }
 }

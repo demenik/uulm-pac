@@ -155,12 +155,67 @@ namespace PomomonServer.Ingame.Phases
             // Winner is Attacker if P_A > P_D, else Winner is Defender (tie goes to defender)
             bool isAttackerWinner = attackerRawPower > defenderPower;
 
+            float winnerPower = isAttackerWinner ? attackerRawPower : defenderPower;
+            float loserPower = isAttackerWinner ? defenderPower : attackerRawPower;
+
+            // dr = P_winner / P_loser
+            // If loserPower is 0, we treat it as highly dominant (handled by the reduction formula safely)
+            float dr = loserPower > 0 ? winnerPower / loserPower : float.PositiveInfinity;
+            float reductionFactor = CalculateReductionFactor(dr, matchConfig.Battles.CalculationConstants.DominanceFactor);
+
+            var (epvWinner, epvLoser) = CalculateLosses(winnerPower, loserPower, reductionFactor, matchConfig);
+
             return new CombatOutcome
             {
                 AttackerPower = attackerRawPower,
                 DefenderPower = defenderPower,
                 IsAttackerWinner = isAttackerWinner,
+                DominanceRatio = dr,
+                ReductionFactor = reductionFactor,
+                EPVWinner = epvWinner,
+                EPVLoser = epvLoser
             };
+        }
+
+        /// <summary>
+        /// Calculates the reduction factor p_red.
+        /// Formula: p_red = 1 / (1 + df * (dr - 1))
+        /// </summary>
+        /// <param name="dr">The dominance ratio (P_winner / P_loser).</param>
+        /// <param name="df">The dominance factor from match configuration.</param>
+        /// <returns>The reduction factor (0 to 1).</returns>
+        public static float CalculateReductionFactor(float dr, float df)
+        {
+            if (float.IsInfinity(dr))
+                return 0f;
+            if (dr <= 1.0f)
+                return 1.0f; // No reduction if not superior, shouldn't even be possible at this point, but safety first
+
+            return 1.0f / (1.0f + df * (dr - 1.0f));
+        }
+
+        /// <summary>
+        /// Calculates the amount of Poms lost for both winner and loser.
+        /// epvWinner = (P_loser * p^red) * K * F_winner
+        /// epvLoser = P_winner * K * F_loser
+        /// </summary>
+        /// <param name="pWinner">Power of the winning player's team</param>
+        /// <param name="pLoser">Power of the losing player's team</param>
+        /// <param name="pRed">Overhand reduction factor</param>
+        /// <param name="matchConfig">The match configuration for factors and intensity.</param>
+        /// <returns>A tuple containing (epvWinner, epvLoser).</returns>
+        public static (float epvWinner, float epvLoser) CalculateLosses(
+            float pWinner,
+            float pLoser,
+            float pRed,
+            MatchConfig matchConfig
+        )
+        {
+            var constants = matchConfig.Battles.CalculationConstants;
+            float K = constants.BattleIntensity;
+            float epvWinner = (pLoser * pRed) * K * constants.WinnerFactor;
+            float epvLoser = pWinner * K * constants.LoserFactor;
+            return (epvWinner, epvLoser);
         }
     }
 
@@ -183,5 +238,25 @@ namespace PomomonServer.Ingame.Phases
         /// Whether the attacker won the combat.
         /// </summary>
         public bool IsAttackerWinner { get; init; }
+
+        /// <summary>
+        /// The calculated dominance ratio between winner and loser.
+        /// </summary>
+        public float DominanceRatio { get; init; }
+
+        /// <summary>
+        /// The loss reduction factor for the winner.
+        /// </summary>
+        public float ReductionFactor { get; init; }
+
+        /// <summary>
+        /// Energy point losses for the winner.
+        /// </summary>
+        public float EPVWinner { get; init; }
+
+        /// <summary>
+        /// Energy point losses for the loser.
+        /// </summary>
+        public float EPVLoser { get; init; }
     }
 }

@@ -1,5 +1,7 @@
 # Pomomon Arena Champions Server
 
+![coverage report](https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/server/badges/dev/coverage.svg)
+
 Dies ist die Server-Komponente für **Pomomon Arena Champions** von Team 04.
 
 ## Repository klonen

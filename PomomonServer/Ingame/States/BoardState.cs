@@ -32,9 +32,7 @@ public class BoardState
     /// Gets all Poms currently present on the board.
     /// </summary>
     public IEnumerable<Pom> AllPoms =>
-        Territories
-        .Values.SelectMany(t => t.Teams.Values)
-        .SelectMany(team => team.Poms.Values);
+        Territories.Values.SelectMany(t => t.Teams.Values).SelectMany(team => team.Poms.Values);
 
     /// <summary>
     /// Adds multiple Poms to the board state.
@@ -95,7 +93,6 @@ public class BoardState
     /// </summary>
     public void AddPom(Pom pom)
     {
-        pom.Fed = true;
         var territory = GetOrCreateTerritory(pom.X, pom.Y);
         var team = territory.GetOrCreateTeam(pom.OwnerId);
         team.AddPom(pom);
@@ -104,8 +101,7 @@ public class BoardState
     /// <summary>
     /// Removes a Pom from the board state and cleans up empty structures.
     /// </summary>
-    public void RemovePom(Pom pom) =>
-        InternalRemove(pom.X, pom.Y, pom.OwnerId, pom.PomId);
+    public void RemovePom(Pom pom) => InternalRemove(pom.X, pom.Y, pom.OwnerId, pom.PomId);
 
     /// <summary>
     /// Moves a Pom from one territory to another, updating both locations.
@@ -122,7 +118,13 @@ public class BoardState
         targetTeam.AddPom(pom);
     }
 
-    private TerritoryState GetOrCreateTerritory(int x, int y)
+    /// <summary>
+    /// Retrieves the territory state for the given coordinates, creating it if it doesn't exist.
+    /// </summary>
+    /// <param name="x"></param>
+    /// <param name="y"></param>
+    /// <returns></returns>
+    public TerritoryState GetOrCreateTerritory(int x, int y)
     {
         return Territories.GetOrAdd((x, y), _ => new TerritoryState());
     }
@@ -144,8 +146,8 @@ public class BoardState
             }
         }
 
-        // Pruning: Remove empty territory (e.g. no teams left and no future berries)
-        if (territory.Teams.Count == 0)
+        // Pruning: Remove empty territory (must have no owner)
+        if (territory.Teams.Count == 0 && territory.OwnerPlayerId == null)
         {
             Territories.TryRemove(coords, out _);
         }
