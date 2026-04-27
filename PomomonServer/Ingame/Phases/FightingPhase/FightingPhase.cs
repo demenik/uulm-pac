@@ -117,21 +117,10 @@ namespace PomomonServer.Ingame
                 var winner = combatOutcome.IsAttackerWinner ? attackerTeam : defenderTeam;
                 var loser = combatOutcome.IsAttackerWinner ? defenderTeam : attackerTeam;
 
-                var resultingLossesWinner = CombatEvaluator.DistributeLosses(
-                    winner,
-                    combatOutcome.EPVWinner,
-                    Session.MatchConfig,
-                    _random
-                );
+                CombatEvaluator.DistributeLosses( winner, combatOutcome.EPVWinner, Session.MatchConfig, _random);
+                CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig, _random);
 
-                var resultingLossesLoser = CombatEvaluator.DistributeLosses(
-                    loser,
-                    combatOutcome.EPVLoser,
-                    Session.MatchConfig,
-                    _random
-                );
-
-                resultingLossesLoser.AddRange(resultingLossesWinner);
+                var survivors = attackerTeam.Poms.Keys.Concat(defenderTeam.Poms.Keys).ToList();
 
                 broadcastAttackOutcomes.Attacks.Add(
                     new AttackEntry
@@ -140,7 +129,7 @@ namespace PomomonServer.Ingame
                         Target = attack.Target,
                         X = attack.X,
                         Y = attack.Y,
-                        Poms = resultingLossesLoser
+                        Poms = survivors
                     }
                 );
             }
