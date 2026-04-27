@@ -295,5 +295,47 @@ namespace PomomonServer.Tests.Ingame.Phases
             Assert.Equal(2.5f, wLoss2);
             Assert.Equal(20.0f, lLoss2);
         }
+
+        [Fact]
+        public void DistributeLosses_RemovesPomsCorrectly()
+        {
+            var owner = Guid.NewGuid();
+            var team = new PlayerTeamState();
+            team.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = owner, Type = PomType.FIRE });
+            team.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = owner, Type = PomType.WATER });
+
+            // 11 EP Loss (Fire=6, Water=4). Should remove both.
+            var removed = CombatEvaluator.DistributeLosses(team, 11f, _config, new Random(42));
+
+            Assert.Equal(2, removed.Count);
+            Assert.Equal(0, team.TotalCount);
+        }
+
+        [Fact]
+        public void DistributeLosses_RemovesPomWithSmallRemainingLoss()
+        {
+            var owner = Guid.NewGuid();
+            var team = new PlayerTeamState();
+            team.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = owner, Type = PomType.FIRE }); // 6 EP
+
+            // Only 1 EP Loss, but Pom should still be removed
+            var removed = CombatEvaluator.DistributeLosses(team, 1f, _config, new Random());
+
+            Assert.Single(removed);
+            Assert.Equal(0, team.TotalCount);
+        }
+
+        [Fact]
+        public void DistributeLosses_ReturnsEmptyWhenNoLossOrEmptyTeam()
+        {
+            var team = new PlayerTeamState();
+            var removedEmpty = CombatEvaluator.DistributeLosses(team, 10f, _config, new Random());
+            
+            team.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = Guid.NewGuid(), Type = PomType.FIRE });
+            var removedNoLoss = CombatEvaluator.DistributeLosses(team, 0f, _config, new Random());
+
+            Assert.Empty(removedEmpty);
+            Assert.Empty(removedNoLoss);
+        }
     }
 }
