@@ -39,7 +39,11 @@ public class PlacementPhaseTests
     {
         // Arrange
         var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client) { Berries = 100 };
+        await _session.AddPlayerAsync(client);
+        await _session.StartGame();
+        
+        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        player.Berries = 100;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
         var placementData = new PomPlacementData
@@ -55,7 +59,10 @@ public class PlacementPhaseTests
 
         // Assert
         Assert.True(result);
-        Assert.Equal(1, _phaseTester.GetDeferredActionCount(client.PlayerId));
+        
+        // Verify that it's queued by executing it
+        await _phase.OnTimerExpiredAsync();
+        Assert.Equal(96, player.Berries); // 100 - 4 (cost of 1 fire pom)
     }
 
     [Fact]
@@ -63,7 +70,11 @@ public class PlacementPhaseTests
     {
         // Arrange
         var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client) { Berries = 0 };
+        await _session.AddPlayerAsync(client);
+        await _session.StartGame();
+
+        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        player.Berries = 0;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
         var placementData = new PomPlacementData
@@ -84,7 +95,11 @@ public class PlacementPhaseTests
     {
         // Arrange
         var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client) { Berries = 100 };
+        await _session.AddPlayerAsync(client);
+        await _session.StartGame();
+
+        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        player.Berries = 100;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
         // MatchConfig.Default.Match.MaxPoms[TileType.NORMAL] is 10 (since STARTFIELD is not explicitly defined)
@@ -106,7 +121,11 @@ public class PlacementPhaseTests
     {
         // Arrange
         var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client) { Berries = 100 };
+        await _session.AddPlayerAsync(client);
+        await _session.StartGame();
+
+        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        player.Berries = 100;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
         // Send two entries for the same tile that combined exceed the limit of 10
@@ -129,7 +148,11 @@ public class PlacementPhaseTests
     {
         // Arrange
         var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client) { Berries = 1000 };
+        await _session.AddPlayerAsync(client);
+        await _session.StartGame();
+
+        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        player.Berries = 1000;
 
         // Add an Arena tile
         var arenaTile = new Tile { X = 2, Y = 2, Type = TileType.ARENA, Terrain = TerrainType.VOLCANICSOIL };
@@ -158,7 +181,11 @@ public class PlacementPhaseTests
     {
         // Arrange
         var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client) { Berries = 100 };
+        await _session.AddPlayerAsync(client);
+        await _session.StartGame();
+
+        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        player.Berries = 100;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = Guid.NewGuid() }; // Owned by someone else
 
         var placementData = new PomPlacementData
@@ -179,7 +206,11 @@ public class PlacementPhaseTests
     {
         // Arrange
         var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
-        var player = new IngamePlayer(client) { Berries = 10 };
+        await _session.AddPlayerAsync(client);
+        await _session.StartGame();
+
+        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        player.Berries = 10;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
         var placementData = new PomPlacementData
