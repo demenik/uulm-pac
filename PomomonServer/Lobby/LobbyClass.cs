@@ -146,8 +146,8 @@ public class LobbyClass
             TimerStart = _timerStart,
             SessionId = _session.Id,
             MaxPlayers = _session.BoardConfig.MaxPlayers,
-            RoomId = Guid.Empty,
-            ChatUrl = "0x7e.de",
+            RoomId = _session.ChatRoomId,
+            ChatUrl = _session.ChatUrl,
             Players = Participants
                 .Select(p => new PlayerEntry
                 {
