@@ -245,9 +245,9 @@ namespace PomomonServer.Ingame.Phases
                 {
                     var pomToRemove = team.Poms.Values.FirstOrDefault(pom => pom.Type == type);
 
-                    if(pomToRemove != null)
+                    if (pomToRemove != null)
                     {
-                        if(team.RemovePom(pomToRemove.PomId))
+                        if (team.RemovePom(pomToRemove.PomId))
                         {
                             ausgabe.Add(pomToRemove.PomId);
 

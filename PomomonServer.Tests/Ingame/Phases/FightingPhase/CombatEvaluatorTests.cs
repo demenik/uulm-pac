@@ -330,7 +330,7 @@ namespace PomomonServer.Tests.Ingame.Phases
         {
             var team = new PlayerTeamState();
             var removedEmpty = CombatEvaluator.DistributeLosses(team, 10f, _config, new Random());
-            
+
             team.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = Guid.NewGuid(), Type = PomType.FIRE });
             var removedNoLoss = CombatEvaluator.DistributeLosses(team, 0f, _config, new Random());
 
