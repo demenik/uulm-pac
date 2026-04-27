@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using PomomonServer.Ingame.Phases;
+using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -89,10 +91,64 @@ namespace PomomonServer.Ingame
         /// <inheritdoc />
         public override async Task OnTimerExpiredAsync()
         {
-            // Process the collected attacks
             var sortedAttacks = CreateSortedAttackList();
+            var broadcastAttackOutcomes = new FightUpdateData()
+            {
+                Attacks = []
+            };
 
-            // Clear collected attacks for the next round
+            foreach (var attack in sortedAttacks)
+            {
+                var defenderTeam = Ingame.Board.Territories[(attack.X, attack.Y)].GetOrCreateTeam(attack.Target);
+                var attackerTeam = Ingame.Board.Territories[(attack.X, attack.Y)].GetOrCreateTeam(attack.Attacker);
+
+                if (attackerTeam.TotalCount == 0 || defenderTeam.TotalCount == 0) continue; //safety check
+
+                var terrain = Session.BoardConfig.TileMap[(attack.X, attack.Y)].Terrain;
+
+                var defenderTypeDistribution = CombatEvaluator.CalculateTypeDistribution(defenderTeam);
+                var attackerTypeDistribution = CombatEvaluator.CalculateTypeDistribution(attackerTeam);
+
+                var rawAttackerPower = CombatEvaluator.CalculateRawAttackPower(attackerTeam, defenderTypeDistribution, terrain, Session.MatchConfig);
+                var rawDefenderPower = CombatEvaluator.CalculateRawAttackPower(defenderTeam, attackerTypeDistribution, terrain, Session.MatchConfig);
+
+                var combatOutcome = CombatEvaluator.EvaluateCombatOutcome(rawAttackerPower, rawDefenderPower, Session.MatchConfig);
+
+                var winner = combatOutcome.IsAttackerWinner ? attackerTeam : defenderTeam;
+                var loser = combatOutcome.IsAttackerWinner ? defenderTeam : attackerTeam;
+
+                var resultingLossesWinner = CombatEvaluator.DistributeLosses(
+                    winner,
+                    combatOutcome.EPVWinner,
+                    Session.MatchConfig,
+                    _random
+                );
+
+                var resultingLossesLoser = CombatEvaluator.DistributeLosses(
+                    loser,
+                    combatOutcome.EPVLoser,
+                    Session.MatchConfig,
+                    _random
+                );
+
+                resultingLossesLoser.AddRange(resultingLossesWinner);
+
+                broadcastAttackOutcomes.Attacks.Add(
+                    new AttackEntry
+                    {
+                        Attacker = attack.Attacker,
+                        Target = attack.Target,
+                        X = attack.X,
+                        Y = attack.Y,
+                        Poms = resultingLossesLoser
+                    }
+                );
+            }
+
+            await Session.BroadcastMessage(
+                broadcastAttackOutcomes
+            );
+
             _pendingAttacks.Clear();
         }
 
