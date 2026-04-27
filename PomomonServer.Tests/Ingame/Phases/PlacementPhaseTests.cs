@@ -41,7 +41,7 @@ public class PlacementPhaseTests
         var client = Helpers.CreateTestConnectedClient(sessionId: _session.Id);
         await _session.AddPlayerAsync(client);
         await _session.StartGame();
-        
+
         var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
         player.Berries = 100;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
@@ -59,7 +59,7 @@ public class PlacementPhaseTests
 
         // Assert
         Assert.True(result);
-        
+
         // Verify that it's queued by executing it
         await _phase.OnTimerExpiredAsync();
         Assert.Equal(96, player.Berries); // 100 - 4 (cost of 1 fire pom)
