@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration.AddEnvironmentVariables();
 
+builder.Services.AddHttpClient<ChatService>();
 builder.Services.AddSingleton<SessionManager>();
 builder.Services.AddSingleton<ConnectionHandshakeService>();
 
