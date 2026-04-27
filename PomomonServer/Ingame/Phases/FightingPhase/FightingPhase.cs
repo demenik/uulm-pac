@@ -117,7 +117,7 @@ namespace PomomonServer.Ingame
                 var winner = combatOutcome.IsAttackerWinner ? attackerTeam : defenderTeam;
                 var loser = combatOutcome.IsAttackerWinner ? defenderTeam : attackerTeam;
 
-                CombatEvaluator.DistributeLosses( winner, combatOutcome.EPVWinner, Session.MatchConfig, _random);
+                CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig, _random);
                 CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig, _random);
 
                 var survivors = attackerTeam.Poms.Keys.Concat(defenderTeam.Poms.Keys).ToList();
@@ -177,9 +177,7 @@ namespace PomomonServer.Ingame
                             TeamSize = teamSize,
                             RandomSortKey = _random.Next(),
                         };
-                    })
-                    // 3. Sort: TeamSize (ascending), then Randomly
-                    .OrderBy(a => a.TeamSize)
+                    }).OrderBy(a => a.TeamSize)     // 3. Sort: TeamSize (ascending), then Randomly
                     .ThenBy(a => a.RandomSortKey)
                     .ToList();
 
