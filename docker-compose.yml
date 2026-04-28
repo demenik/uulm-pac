@@ -5,10 +5,11 @@ services:
       dockerfile: Dockerfile
     image: pomomon-server:local
     ports:
-      - "3000:3000"
+      - "1992:1992"
     volumes:
       - ./config:/config:ro
     environment:
+      PORT: 1992
       CHAT_URL: "http://chat:3000/api"
       # Needs to be changed after chat server has started with actual bot token
       BOT_TOKEN: "CHANGE_ME"
@@ -38,7 +39,7 @@ services:
     expose:
       - "3000"
     ports:
-      - "3001:3000"
+      - "3000:3000"
   postgres:
     image: postgres:17-alpine
     container_name: chat_postgres
