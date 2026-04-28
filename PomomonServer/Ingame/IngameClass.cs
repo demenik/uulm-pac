@@ -194,6 +194,14 @@ public class IngameClass
         if (!_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             return;
 
+        if (ingamePlayer.IsEliminated)
+        {
+            throw new ProtocolViolationException(
+                ErrorCode.FORBIDDEN_PHASE_ACTION,
+                "Eliminated players cannot perform game actions."
+            );
+        }
+
         bool handled = false;
         if (_currentPhase != null)
         {
@@ -229,6 +237,7 @@ public class IngameClass
                 {
                     PlayerId = p.Client.PlayerId,
                     Berries = p.Berries,
+                    IsEliminated = p.IsEliminated,
                 })
                 .ToList(),
             Poms = Board.AllPoms.ToList(),
@@ -241,6 +250,16 @@ public class IngameClass
                 })
                 .ToList(),
         };
+    }
+
+    /// <summary>
+    /// Returns the total number of Poms currently owned by the specified player across the entire board.
+    /// </summary>
+    /// <param name="playerId"></param>
+    /// <returns></returns>
+    public int GetPomCount(Guid playerId)
+    {
+        return Board.AllPoms.Count(p => p.OwnerId == playerId);
     }
 
     /// <summary>
