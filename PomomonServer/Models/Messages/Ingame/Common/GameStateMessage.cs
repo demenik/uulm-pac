@@ -43,5 +43,11 @@ namespace PomomonServer.Models
         /// </summary>
         [JsonPropertyName("berries")]
         public required int Berries { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the player is eliminated.
+        /// </summary>
+        [JsonPropertyName("isEliminated")]
+        public required bool IsEliminated { get; set; }
     }
 }
