@@ -232,12 +232,8 @@ namespace PomomonServer.Ingame.Phases
             var random = Random.Shared;
             List<Guid> ausgabe = [];
 
-            var randomTypes = Enum.GetValues<PomType>().ToList();
-            for (int i = randomTypes.Count - 1; i > 0; i--)
-            {
-                int j = random.Next(i + 1);
-                (randomTypes[i], randomTypes[j]) = (randomTypes[j], randomTypes[i]);
-            }
+            var randomTypes = Enum.GetValues<PomType>();
+            random.Shuffle(randomTypes);
 
             while (epvLoss > 0 && team.TotalCount > 0)
             {
