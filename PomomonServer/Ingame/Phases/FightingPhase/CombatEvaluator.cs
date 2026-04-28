@@ -235,14 +235,16 @@ namespace PomomonServer.Ingame.Phases
             var randomTypes = Enum.GetValues<PomType>();
             random.Shuffle(randomTypes);
 
+            var pomsByType = team.Poms.Values
+                .GroupBy(p => p.Type)
+                .ToDictionary(g => g.Key, g => new Queue<Pom>(g));
+
             while (epvLoss > 0 && team.TotalCount > 0)
             {
                 bool deletedAtLeastOne = false;
                 foreach (var type in randomTypes)
                 {
-                    var pomToRemove = team.Poms.Values.FirstOrDefault(pom => pom.Type == type);
-
-                    if (pomToRemove != null)
+                    if (pomsByType.TryGetValue(type, out var queue) && queue.TryDequeue(out var pomToRemove))
                     {
                         if (team.RemovePom(pomToRemove.PomId))
                         {
