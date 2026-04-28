@@ -251,7 +251,7 @@ namespace PomomonServer.Tests
             {
                 Players = new List<GameStatePlayer>
                 {
-                    new GameStatePlayer { PlayerId = Guid.NewGuid(), Berries = 27 },
+                    new GameStatePlayer { PlayerId = Guid.NewGuid(), Berries = 27, IsEliminated = false },
                 },
                 Poms = new List<Pom>(),
                 Territory = new List<Territory>(),
@@ -260,6 +260,7 @@ namespace PomomonServer.Tests
             var json = SerializeMessage(data);
             Assert.Contains("\"messageType\":\"GAMESTATE\"", json);
             Assert.Contains("\"berries\":27", json);
+            Assert.Contains("\"isEliminated\":false", json);
         }
 
         [Fact]
