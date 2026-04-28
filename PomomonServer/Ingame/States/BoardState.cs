@@ -35,6 +35,17 @@ public class BoardState
         Territories.Values.SelectMany(t => t.Teams.Values).SelectMany(team => team.Poms.Values);
 
     /// <summary>
+    /// Returns the total number of Poms owned by a player across the entire board.
+    /// </summary>
+    public int GetTotalPomCount(Guid playerId)
+    {
+        return Territories.Values
+            .SelectMany(t => t.Teams)
+            .Where(kvp => kvp.Key == playerId)
+            .Sum(kvp => kvp.Value.TotalCount);
+    }
+
+    /// <summary>
     /// Adds multiple Poms to the board state.
     /// </summary>
     /// <param name="poms">The Poms to add.</param>
