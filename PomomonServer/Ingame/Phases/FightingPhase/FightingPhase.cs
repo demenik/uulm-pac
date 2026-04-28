@@ -97,8 +97,15 @@ namespace PomomonServer.Ingame
                 Attacks = []
             };
 
+            var defeatedPlayers = new HashSet<Guid>();
+
             foreach (var attack in sortedAttacks)
             {
+                if (defeatedPlayers.Contains(attack.Attacker) || defeatedPlayers.Contains(attack.Target))
+                {
+                    continue;
+                }
+
                 var defenderTeam = Ingame.Board.Territories[(attack.X, attack.Y)].GetOrCreateTeam(attack.Target);
                 var attackerTeam = Ingame.Board.Territories[(attack.X, attack.Y)].GetOrCreateTeam(attack.Attacker);
 
@@ -119,6 +126,16 @@ namespace PomomonServer.Ingame
 
                 CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig);
                 CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig);
+
+                if (Ingame.Board.GetTotalPomCount(attack.Attacker) == 0)
+                {
+                    defeatedPlayers.Add(attack.Attacker);
+                }
+
+                if (Ingame.Board.GetTotalPomCount(attack.Target) == 0)
+                {
+                    defeatedPlayers.Add(attack.Target);
+                }
 
                 var survivors = attackerTeam.Poms.Keys.Concat(defenderTeam.Poms.Keys).ToList();
 
