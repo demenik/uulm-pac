@@ -343,6 +343,47 @@ namespace PomomonServer.Tests.Ingame
             );
         }
 
+        [Fact]
+        public async Task OnTimerExpiredAsync_SkipsFightsForDefeatedPlayers()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var player1Id = Guid.NewGuid();
+            var player2Id = Guid.NewGuid();
+            var player3Id = Guid.NewGuid();
+
+            var player1 = CreateTestPlayer(player1Id);
+            var player2 = CreateTestPlayer(player2Id);
+            var player3 = CreateTestPlayer(player3Id);
+
+            // Setup board: all at (1,1)
+            _ingame.Board.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player1Id, X = 1, Y = 1, Type = PomType.FIRE });
+            _ingame.Board.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player2Id, X = 1, Y = 1, Type = PomType.FIRE });
+            _ingame.Board.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player2Id, X = 1, Y = 1, Type = PomType.FIRE });
+            _ingame.Board.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player3Id, X = 1, Y = 1, Type = PomType.FIRE });
+
+            // P1 (size 1) attacks P2 (size 2). P1 goes first because of team size ascending sort.
+            _mockSession.Object.MatchConfig.Battles.CalculationConstants.BattleIntensity = 100f;
+
+            await phase.HandleMessageAsync(player1, new PomFightData
+            {
+                Attacks = [new FightRequestEntry { Target = player2Id, X = 1, Y = 1 }]
+            });
+
+            await phase.HandleMessageAsync(player2, new PomFightData
+            {
+                Attacks = [new FightRequestEntry { Target = player3Id, X = 1, Y = 1 }]
+            });
+
+            // Act
+            await phase.OnTimerExpiredAsync();
+
+            // Assert
+            Assert.Equal(0, _ingame.Board.GetTotalPomCount(player2Id));
+
+            Assert.Equal(1, _ingame.Board.GetTotalPomCount(player3Id));
+        }
+
         private IngamePlayer CreateTestPlayer(Guid id)
         {
             // We use a placeholder WebSocket to satisfy the constructor, but we don't use it.
