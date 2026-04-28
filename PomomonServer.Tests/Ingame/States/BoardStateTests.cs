@@ -191,5 +191,23 @@ namespace PomomonServer.Tests.Ingame.States
             // Act & Assert
             Assert.Equal(0, boardState.GetTeamSize(99, 99, Guid.NewGuid()));
         }
+
+        [Fact]
+        public void GetTotalPomCount_ReturnsSumOfAllTeams()
+        {
+            // Arrange
+            var boardState = new BoardState();
+            var player1 = Guid.NewGuid();
+            var player2 = Guid.NewGuid();
+
+            boardState.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player1, X = 1, Y = 1, Type = PomType.FIRE });
+            boardState.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player1, X = 2, Y = 2, Type = PomType.WATER });
+            boardState.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player2, X = 1, Y = 1, Type = PomType.PLANT });
+
+            // Act & Assert
+            Assert.Equal(2, boardState.GetTotalPomCount(player1));
+            Assert.Equal(1, boardState.GetTotalPomCount(player2));
+            Assert.Equal(0, boardState.GetTotalPomCount(Guid.NewGuid()));
+        }
     }
 }
