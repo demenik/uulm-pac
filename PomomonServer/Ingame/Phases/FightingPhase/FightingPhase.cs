@@ -162,23 +162,8 @@ namespace PomomonServer.Ingame
             {
                 // 2. Prepare for sorting by determining team sizes
                 var attacksInTerritory = group
-                    .Select(a =>
-                    {
-                        var teamSize = Ingame.Board.GetTeamSize(
-                            a.Request.X,
-                            a.Request.Y,
-                            a.Attacker.Client.PlayerId
-                        );
-
-                        return new
-                        {
-                            a.Attacker,
-                            a.Request,
-                            TeamSize = teamSize,
-                            RandomSortKey = _random.Next(),
-                        };
-                    }).OrderBy(a => a.TeamSize)     // 3. Sort: TeamSize (ascending), then Randomly
-                    .ThenBy(a => a.RandomSortKey)
+                    .OrderBy(a => Ingame.Board.GetTeamSize(a.Request.X, a.Request.Y, a.Attacker.Client.PlayerId)) // 3. Sort: TeamSize (ascending), then Randomly
+                    .ThenBy(_ => _random.Next())
                     .ToList();
 
                 // 4. Flatten into the result list
