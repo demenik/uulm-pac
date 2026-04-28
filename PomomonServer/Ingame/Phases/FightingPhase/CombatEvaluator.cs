@@ -225,7 +225,6 @@ namespace PomomonServer.Ingame.Phases
         /// <param name="team">A PlayerTeam</param>
         /// <param name="epvLoss">The calculated EPVLoss of the team</param>
         /// <param name="matchConfig">MatchConfig</param>
-        /// <param name="random">Random</param>
         /// <returns>A list of deleted pom guids</returns>
         public static List<Guid> DistributeLosses(PlayerTeamState team, float epvLoss, MatchConfig matchConfig)
         {
