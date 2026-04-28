@@ -52,12 +52,27 @@ public class EndPhase : IngamePhase
 
         Ingame.ApplyTerritoryOwnershipChanges(changedTerritories);
 
-        // TODO: Implement territory ownership updates and player elimination logic here.
+        var eliminatedPlayers = new List<Guid>();
+        foreach (var player in Ingame.Participants)
+        {
+            if (player.IsEliminated)
+                continue;
+
+            var pomCount = Ingame.GetPomCount(player.Client.PlayerId);
+            var territoryCount = Ingame.GetTerritoryCount(player.Client.PlayerId);
+
+            if (pomCount == 0 && territoryCount == 0)
+            {
+                player.IsEliminated = true;
+                eliminatedPlayers.Add(player.Client.PlayerId);
+            }
+        }
+
         await Session.BroadcastMessage(new EndMessageData
         {
             Poms = pomsThatFled,
             Territory = changedTerritories,
-            EliminatedPlayers = []
+            EliminatedPlayers = eliminatedPlayers
         });
 
         await base.StartAsync(round);

@@ -125,4 +125,31 @@ public class EndPhaseTests
         Assert.Contains(pom1, _ingame.Board.AllPoms);
         Assert.False(pom1.IsNewThisRound);
     }
+
+    [Fact]
+    public async Task StartAsync_EliminatesPlayer_WhenNoPomsAndNoTerritories()
+    {
+        // Arrange
+        var player1Id = _player1.Client.PlayerId;
+        var player2Id = _player2.Client.PlayerId;
+
+        // Register players in IngameClass via reflection since _ingamePlayers is private
+        var field = typeof(IngameClass).GetField("_ingamePlayers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var ingamePlayers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, IngamePlayer>)field.GetValue(_ingame)!;
+        ingamePlayers.TryAdd(player1Id, _player1);
+        ingamePlayers.TryAdd(player2Id, _player2);
+
+        // Player 1 has a Pom and a Territory
+        _ingame.Board.AddPom(CreateTestPom(PomType.FIRE, Guid.NewGuid(), player1Id, 0, 0, true));
+        _ingame.Board.Territories.TryAdd((0, 0), new TerritoryState { OwnerPlayerId = player1Id });
+
+        // Player 2 has nothing (0 Poms, 0 Territories)
+
+        // Act
+        await _phase.StartAsync(1);
+
+        // Assert
+        Assert.False(_player1.IsEliminated);
+        Assert.True(_player2.IsEliminated);
+    }
 }
