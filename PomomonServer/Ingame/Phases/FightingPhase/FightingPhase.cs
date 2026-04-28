@@ -117,8 +117,8 @@ namespace PomomonServer.Ingame
                 var winner = combatOutcome.IsAttackerWinner ? attackerTeam : defenderTeam;
                 var loser = combatOutcome.IsAttackerWinner ? defenderTeam : attackerTeam;
 
-                CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig, _random);
-                CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig, _random);
+                CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig);
+                CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig);
 
                 var survivors = attackerTeam.Poms.Keys.Concat(defenderTeam.Poms.Keys).ToList();
 

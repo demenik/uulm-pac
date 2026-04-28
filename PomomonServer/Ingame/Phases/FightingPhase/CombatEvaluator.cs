@@ -227,8 +227,9 @@ namespace PomomonServer.Ingame.Phases
         /// <param name="matchConfig">MatchConfig</param>
         /// <param name="random">Random</param>
         /// <returns>A list of deleted pom guids</returns>
-        public static List<Guid> DistributeLosses(PlayerTeamState team, float epvLoss, MatchConfig matchConfig, Random random)
+        public static List<Guid> DistributeLosses(PlayerTeamState team, float epvLoss, MatchConfig matchConfig)
         {
+            var random = Random.Shared;
             List<Guid> ausgabe = [];
 
             var randomTypes = Enum.GetValues<PomType>().ToList();

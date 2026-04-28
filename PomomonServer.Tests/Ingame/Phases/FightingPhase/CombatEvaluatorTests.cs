@@ -305,7 +305,7 @@ namespace PomomonServer.Tests.Ingame.Phases
             team.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = owner, Type = PomType.WATER });
 
             // 11 EP Loss (Fire=6, Water=4). Should remove both.
-            var removed = CombatEvaluator.DistributeLosses(team, 11f, _config, new Random(42));
+            var removed = CombatEvaluator.DistributeLosses(team, 11f, _config);
 
             Assert.Equal(2, removed.Count);
             Assert.Equal(0, team.TotalCount);
@@ -319,7 +319,7 @@ namespace PomomonServer.Tests.Ingame.Phases
             team.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = owner, Type = PomType.FIRE }); // 6 EP
 
             // Only 1 EP Loss, but Pom should still be removed
-            var removed = CombatEvaluator.DistributeLosses(team, 1f, _config, new Random());
+            var removed = CombatEvaluator.DistributeLosses(team, 1f, _config);
 
             Assert.Single(removed);
             Assert.Equal(0, team.TotalCount);
@@ -329,10 +329,10 @@ namespace PomomonServer.Tests.Ingame.Phases
         public void DistributeLosses_ReturnsEmptyWhenNoLossOrEmptyTeam()
         {
             var team = new PlayerTeamState();
-            var removedEmpty = CombatEvaluator.DistributeLosses(team, 10f, _config, new Random());
+            var removedEmpty = CombatEvaluator.DistributeLosses(team, 10f, _config);
 
             team.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = Guid.NewGuid(), Type = PomType.FIRE });
-            var removedNoLoss = CombatEvaluator.DistributeLosses(team, 0f, _config, new Random());
+            var removedNoLoss = CombatEvaluator.DistributeLosses(team, 0f, _config);
 
             Assert.Empty(removedEmpty);
             Assert.Empty(removedNoLoss);
