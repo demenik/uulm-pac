@@ -432,11 +432,15 @@
                       "integer"
                     ],
                     "pattern": "^-?(?:0|[1-9]\\d*)$"
+                  },
+                  "isEliminated": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
                   "playerId",
-                  "berries"
+                  "berries",
+                  "isEliminated"
                 ]
               }
             },
