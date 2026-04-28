@@ -1,8 +1,6 @@
-using System.Text.Json;
-using Moq;
+using System.Collections.Concurrent;
 using PomomonServer.Ingame;
 using PomomonServer.Ingame.Phases;
-using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -10,7 +8,7 @@ namespace PomomonServer.Tests.Ingame.Phases;
 
 public class EndPhaseTests
 {
-    private readonly Mock<Session> _mockSession;
+    private readonly Session _session;
     private readonly IngameClass _ingame;
     private readonly EndPhase _phase;
     private readonly Guid _sessionId = Guid.NewGuid();
@@ -27,10 +25,9 @@ public class EndPhaseTests
             WaterRoutes = new List<List<Coordinate>>(),
         };
 
-        _mockSession = new Mock<Session>(_sessionId, matchConfig, boardConfig, 5);
-        _ingame = new IngameClass(_mockSession.Object);
-        _phase = new EndPhase(_ingame, _mockSession.Object);
-
+        _session = new Session(_sessionId, matchConfig, boardConfig, 5);
+        _ingame = new IngameClass(_session);
+        _phase = new EndPhase(_ingame, _session);
 
         _player1 = CreateTestPlayer(Guid.NewGuid(), "Player1", 10);
         _player2 = CreateTestPlayer(Guid.NewGuid(), "Player2", 5);
@@ -39,28 +36,51 @@ public class EndPhaseTests
     private IngamePlayer CreateTestPlayer(Guid playerId, string name, int berries)
     {
         var client = Helpers.CreateTestConnectedClient(playerId, _sessionId, name);
+        // Ensure player is in the session for broadcasting
+        var playersField = typeof(Session).GetField(
+            "_players",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var players =
+            (ConcurrentDictionary<Guid, ConnectedClient>)playersField!.GetValue(_session)!;
+        players.TryAdd(client.PlayerId, client);
+
         return new IngamePlayer(client) { Berries = berries };
     }
 
-    private Pom CreateTestPom(PomType type, Guid pomID, Guid ownderId, int x, int y, bool fed)
-        => new()
+    private Pom CreateTestPom(PomType type, Guid pomID, Guid ownderId, int x, int y, bool fed) =>
+        new()
         {
             Fed = fed,
             Type = type,
             X = x,
             Y = y,
             OwnerId = ownderId,
-            PomId = pomID
+            PomId = pomID,
         };
 
     [Fact]
     public async Task StartAsync_PomFlees_WhenFleeChanceIs100Percent()
     {
         // Arrange
-        _mockSession.Object.MatchConfig.Match.PomFleeChance = 1.0f;
+        _session.MatchConfig.Match.PomFleeChance = 1.0f;
 
-        var pom1 = CreateTestPom(PomType.FIRE, Guid.NewGuid(), _player1.Client.PlayerId, 0, 0, false);
-        var pom2 = CreateTestPom(PomType.WATER, Guid.NewGuid(), _player1.Client.PlayerId, 0, 0, true);
+        var pom1 = CreateTestPom(
+            PomType.FIRE,
+            Guid.NewGuid(),
+            _player1.Client.PlayerId,
+            0,
+            0,
+            false
+        );
+        var pom2 = CreateTestPom(
+            PomType.WATER,
+            Guid.NewGuid(),
+            _player1.Client.PlayerId,
+            0,
+            0,
+            true
+        );
 
         _ingame.Board.AddPom(pom1);
         _ingame.Board.AddPom(pom2);
@@ -69,10 +89,8 @@ public class EndPhaseTests
         pom1.Fed = false;
         pom2.Fed = true;
 
-        var endPhase = new EndPhase(_ingame, _mockSession.Object);
-
         // Act
-        await endPhase.StartAsync(1);
+        await _phase.StartAsync(1);
 
         // Assert
         Assert.Single(_ingame.Board.AllPoms);
@@ -83,10 +101,24 @@ public class EndPhaseTests
     public async Task StartAsync_PomSurvives_WhenFleeChanceIs0Percent()
     {
         // Arrange
-        _mockSession.Object.MatchConfig.Match.PomFleeChance = 0f;
+        _session.MatchConfig.Match.PomFleeChance = 0f;
 
-        var pom1 = CreateTestPom(PomType.FIRE, Guid.NewGuid(), _player1.Client.PlayerId, 0, 0, false);
-        var pom2 = CreateTestPom(PomType.WATER, Guid.NewGuid(), _player1.Client.PlayerId, 0, 0, true);
+        var pom1 = CreateTestPom(
+            PomType.FIRE,
+            Guid.NewGuid(),
+            _player1.Client.PlayerId,
+            0,
+            0,
+            false
+        );
+        var pom2 = CreateTestPom(
+            PomType.WATER,
+            Guid.NewGuid(),
+            _player1.Client.PlayerId,
+            0,
+            0,
+            true
+        );
 
         _ingame.Board.AddPom(pom1);
         _ingame.Board.AddPom(pom2);
@@ -95,10 +127,8 @@ public class EndPhaseTests
         pom1.Fed = false;
         pom2.Fed = true;
 
-        var endPhase = new EndPhase(_ingame, _mockSession.Object);
-
         // Act
-        await endPhase.StartAsync(1);
+        await _phase.StartAsync(1);
 
         // Assert
         Assert.Equal(2, _ingame.Board.AllPoms.Count());
@@ -110,19 +140,133 @@ public class EndPhaseTests
     public async Task StartAsync_NewPomDoesNotFlee_EvenIfUnfed()
     {
         // Arrange
-        _mockSession.Object.MatchConfig.Match.PomFleeChance = 1.0f;
+        _session.MatchConfig.Match.PomFleeChance = 1.0f;
 
-        var pom1 = CreateTestPom(PomType.FIRE, Guid.NewGuid(), _player1.Client.PlayerId, 0, 0, false);
+        var pom1 = CreateTestPom(
+            PomType.FIRE,
+            Guid.NewGuid(),
+            _player1.Client.PlayerId,
+            0,
+            0,
+            false
+        );
         _ingame.Board.AddPom(pom1);
         pom1.Fed = false;
 
-        var endPhase = new EndPhase(_ingame, _mockSession.Object);
-
         // Act
-        await endPhase.StartAsync(1);
+        await _phase.StartAsync(1);
 
         // Assert
         Assert.Contains(pom1, _ingame.Board.AllPoms);
         Assert.False(pom1.IsNewThisRound);
+    }
+
+    [Fact]
+    public async Task StartAsync_ArenaVictory_TriggersHandleVictory()
+    {
+        // Arrange
+        var p1Id = _player1.Client.PlayerId;
+        var p2Id = _player2.Client.PlayerId;
+        var arena1 = new Tile
+        {
+            X = 0,
+            Y = 0,
+            Type = TileType.ARENA,
+            Terrain = TerrainType.SAVANNA,
+        };
+        var arena2 = new Tile
+        {
+            X = 1,
+            Y = 1,
+            Type = TileType.ARENA,
+            Terrain = TerrainType.SAVANNA,
+        };
+        var normalTile = new Tile
+        {
+            X = 2,
+            Y = 2,
+            Type = TileType.NORMAL,
+            Terrain = TerrainType.SAVANNA,
+        };
+
+        _session.BoardConfig.Tiles.Add(arena1);
+        _session.BoardConfig.Tiles.Add(arena2);
+        _session.BoardConfig.Tiles.Add(normalTile);
+
+        _session.BoardConfig.TileMap[(arena1.X, arena1.Y)] = arena1;
+        _session.BoardConfig.TileMap[(arena2.X, arena2.Y)] = arena2;
+        _session.BoardConfig.TileMap[(normalTile.X, normalTile.Y)] = normalTile;
+
+        // Add players to ingame
+        var ingamePlayersField = typeof(IngameClass).GetField(
+            "_ingamePlayers",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var ingamePlayers =
+            (ConcurrentDictionary<Guid, IngamePlayer>)ingamePlayersField!.GetValue(_ingame)!;
+        ingamePlayers.TryAdd(p1Id, _player1);
+        ingamePlayers.TryAdd(p2Id, _player2);
+
+        // Give p1 all arenas
+        _ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId = p1Id;
+        _ingame.Board.GetOrCreateTerritory(1, 1).OwnerPlayerId = p1Id;
+        // Give p2 a normal territory so it's not ONLY_PLAYER_WITH_POMS
+        _ingame.Board.GetOrCreateTerritory(2, 2).OwnerPlayerId = p2Id;
+
+        // Act
+        await _phase.StartAsync(1);
+
+        // Assert
+        var socketField = typeof(ConnectedClient).GetField(
+            "_socket",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var socket = (FakeWebSocket)socketField!.GetValue(_player1.Client)!;
+        Assert.Contains(
+            socket.SentMessages,
+            m =>
+                m.Contains("VICTORY")
+                && m.Contains(p1Id.ToString())
+                && m.Contains("ALL_ARENAS_CONTROLLED")
+        );
+    }
+
+    [Fact]
+    public async Task StartAsync_EliminatesPlayers_AndTriggersLastPlayerVictory()
+    {
+        // Arrange
+        var p1Id = _player1.Client.PlayerId;
+        var p2Id = _player2.Client.PlayerId;
+
+        var ingamePlayersField = typeof(IngameClass).GetField(
+            "_ingamePlayers",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var ingamePlayers =
+            (ConcurrentDictionary<Guid, IngamePlayer>)ingamePlayersField!.GetValue(_ingame)!;
+        ingamePlayers.TryAdd(p1Id, _player1);
+        ingamePlayers.TryAdd(p2Id, _player2);
+
+        // P1 has a territory
+        _ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId = p1Id;
+        // P2 has nothing
+
+        // Act
+        await _phase.StartAsync(1);
+
+        // Assert
+        Assert.True(_player2.IsEliminated);
+        var socketField = typeof(ConnectedClient).GetField(
+            "_socket",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var socket = (FakeWebSocket)socketField!.GetValue(_player1.Client)!;
+        Assert.Contains(
+            socket.SentMessages,
+            m =>
+                m.Contains("VICTORY")
+                && m.Contains(p1Id.ToString())
+                && m.Contains("ONLY_PLAYER_WITH_POMS")
+        );
     }
 }
