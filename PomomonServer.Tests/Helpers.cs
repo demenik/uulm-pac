@@ -28,7 +28,13 @@ namespace PomomonServer.Tests
                 BoardConfig.Default.ToJson(),
                 MatchConfig.Default.ToJson()
             );
-            return new SessionManager(configService, configuration);
+
+            // Mock ChatService
+            var chatLoggerMock = new Moq.Mock<Microsoft.Extensions.Logging.ILogger<ChatService>>();
+            var httpClient = new HttpClient();
+            var chatService = new ChatService(httpClient, configuration, chatLoggerMock.Object);
+
+            return new SessionManager(configService, chatService, configuration);
         }
 
         /// <summary>

@@ -44,7 +44,7 @@ services:
     image: gitlab.uni-ulm.de:5050/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/server:latest
     container_name: pomomon-server
     ports:
-      - "3000:3000"
+      - "1992:1992"
     volumes:
       - ./config:/config:ro
     restart: unless-stopped
@@ -61,13 +61,13 @@ Diese Befehle nutzen die von der Gitlab CI/CD gebauten Images.
 ```bash
 # Production Image (Main-Branch)
 docker run -d \
-  -p 3000:3000 \
+  -p 1992:1992 \
   -v ./config:/config \
   gitlab.uni-ulm.de:5050/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/server:latest
 
 # Development Image (Dev-Branch)
 docker run -d \
-  -p 3000:3000
+  -p 1992:1992
   -v ./config:/config \
   gitlab.uni-ulm.de:5050/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/server:dev
 ```

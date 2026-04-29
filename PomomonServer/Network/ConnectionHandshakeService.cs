@@ -62,7 +62,7 @@ namespace PomomonServer.Network
                     _logger?.LogInformation("Handshake: Processing HELLO_SERVER.");
                     var helloData = new HelloClientData
                     {
-                        Sessions = _sessionManager.GetAvailableSessions(),
+                        Sessions = await _sessionManager.GetAvailableSessionsAsync(),
                     };
                     await SendRawAsync(socket, helloData);
 

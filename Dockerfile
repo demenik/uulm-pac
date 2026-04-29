@@ -13,7 +13,7 @@ RUN dotnet publish "PomomonServer/PomomonServer.csproj" -c Release -o /app/publi
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
-EXPOSE 3000
+EXPOSE 1992
 RUN mkdir /config
 COPY --from=build /app/publish .
 
