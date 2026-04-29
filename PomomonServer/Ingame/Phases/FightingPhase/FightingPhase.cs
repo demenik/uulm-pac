@@ -99,8 +99,9 @@ namespace PomomonServer.Ingame
 
             foreach (var attack in sortedAttacks)
             {
-                var defenderTeam = Ingame.Board.Territories[(attack.X, attack.Y)].GetOrCreateTeam(attack.Target);
-                var attackerTeam = Ingame.Board.Territories[(attack.X, attack.Y)].GetOrCreateTeam(attack.Attacker);
+                var territory = Ingame.Board.GetOrCreateTerritory(attack.X, attack.Y);
+                var defenderTeam = territory.GetOrCreateTeam(attack.Target);
+                var attackerTeam = territory.GetOrCreateTeam(attack.Attacker);
 
                 if (attackerTeam.TotalCount == 0 || defenderTeam.TotalCount == 0) continue; //safety check
 
