@@ -35,9 +35,21 @@ public class IngameClass
     /// </summary>
     public readonly Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory = new();
 
+    /// <summary>
+    /// Gets all players (Players and AI) who are still actively participating in the match.
+    /// </summary>
+    public IEnumerable<IngamePlayer> Participants =>
+        AllParticipants.Where(p => !p.IsEliminated);
+
+    /// <summary>
+    /// Gets all players (Players and AI) who are or were part of the match.
+    /// </summary>
+    public IEnumerable<IngamePlayer> AllParticipants =>
+        _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
+
     private void SaveRoundSnapshot()
     {
-        RoundHistory[_currentRound] = Participants.ToDictionary(
+        RoundHistory[_currentRound] = AllParticipants.ToDictionary(
             p => p.Client.PlayerId,
             p => new RoundPlayerSnapshot
             {
@@ -49,12 +61,6 @@ public class IngameClass
             }
         );
     }
-
-    /// <summary>
-    /// Gets all active players (Players and AI) participating in the match.
-    /// </summary>
-    public IEnumerable<IngamePlayer> Participants =>
-        _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
     /// <summary>
     /// Gets a specific player by their ID.
@@ -205,7 +211,7 @@ public class IngameClass
         {
             PomomonArenaChampion = winnerId,
             WinReason = reason,
-            PlayerStats = _ingamePlayers.Values.Select(p => new PlayerStats
+            PlayerStats = AllParticipants.Select(p => new PlayerStats
             {
                 PlayerId = p.Client.PlayerId,
                 GainedBerries = p.TotalIncome,
@@ -223,7 +229,10 @@ public class IngameClass
 
     private async Task HandlePlayerLeft(Guid playerId)
     {
-        _ingamePlayers.TryRemove(playerId, out _);
+        if (_ingamePlayers.TryGetValue(playerId, out var player))
+        {
+            player.IsEliminated = true;
+        }
     }
 
     private async Task HandlePlayerReconnected(ConnectedClient client)
@@ -239,6 +248,9 @@ public class IngameClass
     private async Task PlayerSentMessage(ConnectedClient client, object payload)
     {
         if (!_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
+            return;
+
+        if (ingamePlayer.IsEliminated)
             return;
 
         bool handled = false;
