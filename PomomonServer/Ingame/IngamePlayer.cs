@@ -29,6 +29,11 @@ public class IngamePlayer
     public bool IsReady { get; set; }
 
     /// <summary>
+    /// Gets or sets a value indicating whether this player has been eliminated from the game.
+    /// </summary>
+    public bool IsEliminated { get; set; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="IngamePlayer"/> class.
     /// </summary>
     /// <param name="client">The <see cref="ConnectedClient"/> to be wrapped.</param>
