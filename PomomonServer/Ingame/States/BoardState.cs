@@ -140,6 +140,34 @@ public class BoardState
         return Territories.GetOrAdd((x, y), _ => new TerritoryState());
     }
 
+    /// <summary>
+    /// Returns the total number of territories currently owned by the specified player.
+    /// </summary>
+    /// <param name="playerId">The ID of the player.</param>
+    /// <returns>The number of territories owned by the player.</returns>
+    public int GetTerritoryCount(Guid playerId) =>
+        Territories.Values.Count(t => t.OwnerPlayerId == playerId);
+
+    /// <summary>
+    /// Returns the total number of arenas currently owned by the specified player.
+    /// </summary>
+    /// <param name="playerId">The ID of the player.</param>
+    /// <param name="boardConfig">The board configuration to identify arena tiles.</param>
+    /// <returns>The number of arenas owned by the player.</returns>
+    public int GetArenaCount(Guid playerId, BoardConfig boardConfig) =>
+        Territories.Count(kvp =>
+            kvp.Value.OwnerPlayerId == playerId
+            && boardConfig.TileMap.TryGetValue(kvp.Key, out var tile)
+            && tile.Type == TileType.ARENA
+        );
+
+    /// <summary>
+    /// Returns the total number of Poms currently owned by the specified player.
+    /// </summary>
+    /// <param name="playerId">The ID of the player.</param>
+    /// <returns>The number of Poms owned by the player.</returns>
+    public int GetPomCount(Guid playerId) => AllPoms.Count(p => p.OwnerId == playerId);
+
     private void InternalRemove(int x, int y, Guid ownerId, Guid pomId)
     {
         var coords = (x, y);
@@ -163,5 +191,4 @@ public class BoardState
             Territories.TryRemove(coords, out _);
         }
     }
-    // TODO: Future: Add GetBerryCount(int x, int y)
 }

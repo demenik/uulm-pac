@@ -229,7 +229,7 @@ namespace PomomonServer.Ingame.Phases
         public static List<Guid> DistributeLosses(PlayerTeamState team, float epvLoss, MatchConfig matchConfig)
         {
             var random = Random.Shared;
-            List<Guid> ausgabe = [];
+            List<Guid> removedPoms = [];
 
             var randomTypes = Enum.GetValues<PomType>();
             random.Shuffle(randomTypes);
@@ -247,7 +247,7 @@ namespace PomomonServer.Ingame.Phases
                     {
                         if (team.RemovePom(pomToRemove.PomId))
                         {
-                            ausgabe.Add(pomToRemove.PomId);
+                            removedPoms.Add(pomToRemove.PomId);
 
                             float pomEP = matchConfig.Poms[type].Energy;
                             epvLoss = (epvLoss < pomEP) ? 0 : epvLoss - pomEP;
@@ -261,7 +261,7 @@ namespace PomomonServer.Ingame.Phases
                 if (!deletedAtLeastOne) break; // Shouldn't be possible to not delete any if we have epvLoss > 0 and team.TotalCount > 0, but safety first
             }
 
-            return ausgabe;
+            return removedPoms;
         }
     }
 

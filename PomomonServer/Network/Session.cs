@@ -230,7 +230,7 @@ namespace PomomonServer.Network
         /// Sends a strongly-typed message payload to all currently connected clients in the session.
         /// </summary>
         /// <typeparam name="T">Used for taking in Data-Classes</typeparam>
-        public async Task BroadcastMessage<T>(T payload)
+        public virtual async Task BroadcastMessage<T>(T payload)
         {
             var sendTasks = _players.Values.Select(async player =>
             {
