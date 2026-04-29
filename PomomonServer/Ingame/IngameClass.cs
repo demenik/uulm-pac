@@ -179,16 +179,64 @@ public class IngameClass
         _phaseTimerCts?.Cancel();
         _currentPhase = null;
 
+        var playerStats = Participants
+            .Select(p => new PlayerStats
+            {
+                PlayerId = p.Client.PlayerId,
+                // Tracked stats (placeholders for now since global tracking of these values has not yet been fully implemented)
+                BoughtPoms = 0,
+                LostPoms = 0,
+                FledPoms = 0,
+                GainedTiles = 0,
+                LostTiles = 0,
+                GainedBerries = 0,
+                SoldBerries = 0,
+                WonFights = 0,
+                LostFights = 0,
+                MostUsedPomType = PomType.FIRE, // Placeholder
+                SwimAmount = 0,
+            })
+            .ToList();
+
+        var roundStats = new Dictionary<string, Dictionary<Guid, RoundPlayerSnapshot>>();
+        for (int i = 0; i < GameHistory.Count; i++)
+        {
+            var roundIndex = (i + 1).ToString();
+            var snapshot = GameHistory[i];
+            var playerSnapshots = new Dictionary<Guid, RoundPlayerSnapshot>();
+
+            foreach (var participant in Participants)
+            {
+                var pId = participant.Client.PlayerId;
+                var playerState = snapshot.Players.FirstOrDefault(p => p.PlayerId == pId);
+
+                var ownedTiles = snapshot.Territory.Where(t => t.OwnerId == pId).ToList();
+
+                playerSnapshots[pId] = new RoundPlayerSnapshot
+                {
+                    TerritoryCount = ownedTiles.Count,
+                    PomCount = snapshot.Poms.Count(p => p.OwnerId == pId),
+                    BerryCount = playerState?.Berries ?? 0,
+                    WonFights = 0, // Not tracked yet
+                    ArenaCount = ownedTiles.Count(t =>
+                        _session.BoardConfig.TileMap.TryGetValue((t.X, t.Y), out var tile)
+                        && tile.Type == TileType.ARENA
+                    ),
+                    BerryFarmCount = ownedTiles.Count(t =>
+                        _session.BoardConfig.TileMap.TryGetValue((t.X, t.Y), out var tile)
+                        && tile.Type == TileType.BERRYFARM
+                    ),
+                };
+            }
+            roundStats[roundIndex] = playerSnapshots;
+        }
+
         var victoryData = new VictoryData
         {
             PomomonArenaChampion = winnerId,
             WinReason = reason,
-            PlayerStats = _ingamePlayers.Values.Select(p => new PlayerStats
-            {
-                PlayerId = p.Client.PlayerId,
-                // TODO: Fill with actual stats once tracking is implemented
-            }).ToList(),
-            RoundStats = new Dictionary<string, Dictionary<Guid, RoundPlayerSnapshot>>()
+            PlayerStats = playerStats,
+            RoundStats = roundStats,
         };
 
         await _session.BroadcastMessage(victoryData);
