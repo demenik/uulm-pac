@@ -103,7 +103,7 @@ namespace PomomonServer.Ingame
                 var target = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == attack.Target);
 
                 if (attacker == null || target == null) continue;
-                if(attacker.IsEliminated || target.IsEliminated) continue;
+                if (attacker.IsEliminated || target.IsEliminated) continue;
 
 
                 var territory = Ingame.Board.GetOrCreateTerritory(attack.X, attack.Y);
