@@ -153,7 +153,7 @@ public class MovementPhase : IngamePhase
             if (player == null) continue;
 
             // Apply Tolls
-            player.SpendBerries(_pendingTolls[playerId]);
+            player.SpendBerries(_pendingTolls[playerId]); // Should always succeed due to prior validation
             foreach (var route in _pendingPaidRoutes[playerId])
             {
                 player.PaidWaterRoutes.Add(route);

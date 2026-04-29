@@ -108,10 +108,8 @@ public class PlacementPhase : IngamePhase
             var (placementData, totalCost) = kvp.Value;
 
             var player = Ingame.GetPlayer(playerId);
-            if (player != null && player.Berries >= totalCost)
+            if (player != null && player.SpendBerries(totalCost))
             {
-                player.SpendBerries(totalCost);
-
                 // TODO: Implement actual Pom placement via a centralized factory or service
                 // to avoid manual 'new Pom' instantiation here.
                 // This should iterate through placementData.Placements and add the Poms to Ingame.Board.

@@ -41,11 +41,15 @@ public class IngamePlayer
     /// <summary>
     /// Removes berries from the player's balance and tracks it as expenses.
     /// </summary>
-    public void SpendBerries(int amount)
+    /// <returns>True if the berries were successfully spent, false otherwise (e.g., insufficient berries).</returns>
+    public bool SpendBerries(int amount)
     {
-        if (amount <= 0) return;
+        if (amount <= 0) return false;
+        if (Berries < amount) return false;
+
         Berries -= amount;
         TotalExpenses += amount;
+        return true;
     }
 
     /// <summary>
