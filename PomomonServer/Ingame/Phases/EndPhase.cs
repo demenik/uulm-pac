@@ -1,4 +1,4 @@
-﻿using PomomonServer.Models;
+using PomomonServer.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Ingame.Phases;
@@ -114,14 +114,52 @@ public class EndPhase : IngamePhase
             return (playersWithResources[0].Client.PlayerId, WinReason.ONLY_PLAYER_WITH_POMS);
         }
 
-        // 3. Max rounds reached
+        // 3. Max rounds reached - Cascading Tie-Breaker
         if (round >= Session.MatchConfig.Match.MaxRounds)
         {
-            // TODO: Implement victory logic for max rounds reached
-            return (
-                playersWithResources.FirstOrDefault()?.Client.PlayerId ?? Guid.Empty,
-                WinReason.MOST_ARENAS_CONTROLLED
+            var candidates = Ingame.Participants.Where(p => !p.IsEliminated).ToList();
+            if (!candidates.Any())
+                return (Guid.Empty, WinReason.RANDOM_ALGO);
+
+            // 1. Most Arenas
+            var maxArenas = candidates.Max(p =>
+                Ingame.Board.GetArenaCount(p.Client.PlayerId, Session.BoardConfig)
             );
+            candidates = candidates
+                .Where(p =>
+                    Ingame.Board.GetArenaCount(p.Client.PlayerId, Session.BoardConfig) == maxArenas
+                )
+                .ToList();
+            if (candidates.Count == 1)
+                return (candidates[0].Client.PlayerId, WinReason.MOST_ARENAS_CONTROLLED);
+
+            // 2. Most Territories
+            var maxTerritories = candidates.Max(p => Ingame.Board.GetTerritoryCount(p.Client.PlayerId));
+            candidates = candidates
+                .Where(p =>
+                    Ingame.Board.GetTerritoryCount(p.Client.PlayerId) == maxTerritories
+                )
+                .ToList();
+            if (candidates.Count == 1)
+                return (candidates[0].Client.PlayerId, WinReason.MOST_TERRITORY_CONTROLLED);
+
+            // 3. Most Poms
+            var maxPoms = candidates.Max(p => Ingame.Board.GetPomCount(p.Client.PlayerId));
+            candidates = candidates
+                .Where(p => Ingame.Board.GetPomCount(p.Client.PlayerId) == maxPoms)
+                .ToList();
+            if (candidates.Count == 1)
+                return (candidates[0].Client.PlayerId, WinReason.MOST_POMS_OWNED);
+
+            // 4. Most Berries
+            var maxBerries = candidates.Max(p => p.Berries);
+            candidates = candidates.Where(p => p.Berries == maxBerries).ToList();
+            if (candidates.Count == 1)
+                return (candidates[0].Client.PlayerId, WinReason.MOST_BERRIES_OWNED);
+
+            // 5. Random
+            var winner = candidates[_random.Next(candidates.Count)];
+            return (winner.Client.PlayerId, WinReason.RANDOM_ALGO);
         }
 
         return null;
