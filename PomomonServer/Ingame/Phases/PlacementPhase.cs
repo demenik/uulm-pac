@@ -107,7 +107,7 @@ public class PlacementPhase : IngamePhase
             var playerId = kvp.Key;
             var (placementData, totalCost) = kvp.Value;
 
-            var player = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == playerId);
+            var player = Ingame.GetPlayer(playerId);
             if (player != null && player.Berries >= totalCost)
             {
                 player.SpendBerries(totalCost);

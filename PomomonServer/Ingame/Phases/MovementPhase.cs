@@ -149,7 +149,7 @@ public class MovementPhase : IngamePhase
     {
         foreach (var playerId in _pendingMovements.Keys)
         {
-            var player = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == playerId);
+            var player = Ingame.GetPlayer(playerId);
             if (player == null) continue;
 
             // Apply Tolls
