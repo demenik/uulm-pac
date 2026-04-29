@@ -189,6 +189,7 @@ public class EndPhaseTests
         Assert.True(_player2.IsEliminated);
     }
 
+    [Fact]
     public async Task StartAsync_ArenaVictory_TriggersHandleVictory()
     {
         // Arrange
