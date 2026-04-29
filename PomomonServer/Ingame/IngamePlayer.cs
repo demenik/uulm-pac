@@ -19,6 +19,36 @@ public class IngamePlayer
     public int Berries { get; set; }
 
     /// <summary>
+    /// Gets or sets the total income of berries throughout the match.
+    /// </summary>
+    public int TotalIncome { get; set; }
+
+    /// <summary>
+    /// Gets or sets the total expenses of berries throughout the match.
+    /// </summary>
+    public int TotalExpenses { get; set; }
+
+    /// <summary>
+    /// Adds berries to the player's balance and tracks it as income.
+    /// </summary>
+    public void AddBerries(int amount)
+    {
+        if (amount <= 0) return;
+        Berries += amount;
+        TotalIncome += amount;
+    }
+
+    /// <summary>
+    /// Removes berries from the player's balance and tracks it as expenses.
+    /// </summary>
+    public void SpendBerries(int amount)
+    {
+        if (amount <= 0) return;
+        Berries -= amount;
+        TotalExpenses += amount;
+    }
+
+    /// <summary>
     /// Tracks which water routes have already been paid for this round (directional).
     /// </summary>
     public HashSet<((int x, int y) from, (int x, int y) to)> PaidWaterRoutes { get; } = new();

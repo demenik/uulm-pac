@@ -110,7 +110,7 @@ public class PlacementPhase : IngamePhase
             var player = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == playerId);
             if (player != null && player.Berries >= totalCost)
             {
-                player.Berries -= totalCost;
+                player.SpendBerries(totalCost);
 
                 // TODO: Implement actual Pom placement via a centralized factory or service
                 // to avoid manual 'new Pom' instantiation here.

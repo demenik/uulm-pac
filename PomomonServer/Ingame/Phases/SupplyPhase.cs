@@ -65,14 +65,12 @@ namespace PomomonServer.Ingame
         /// </summary>
         private BerryInfo ProcessSupply(IngamePlayer player, Dictionary<(int X, int Y), TileType> tileTypes)
         {
-            int initialBerries = player.Berries;
-
             int gained = CalculateIncome(player, tileTypes);
-            player.Berries += gained;
+            player.AddBerries(gained);
 
+            int berriesBeforeFeeding = player.Berries;
             FeedPlayerPoms(player, tileTypes);
-
-            int spent = (initialBerries + gained) - player.Berries;
+            int spent = berriesBeforeFeeding - player.Berries;
 
             return new BerryInfo
             {
@@ -147,7 +145,7 @@ namespace PomomonServer.Ingame
 
                         if (player.Berries >= cost)
                         {
-                            player.Berries -= cost;
+                            player.SpendBerries(cost);
                             pomToFeed.Fed = true;
                             fedAnyInIter = true;
                         }
