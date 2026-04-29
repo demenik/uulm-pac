@@ -290,7 +290,11 @@
                 "POM_FIGHT_INVALID_TILE",
                 "POM_FIGHT_NO_TROOPS",
                 "ALREADY_ATTACKING_PLAYER_ON_TERRITORY",
-                "TARGET_HAS_NO_POM_ON_TERRITORY"
+                "TARGET_HAS_NO_POM_ON_TERRITORY",
+                "MOVE_REQUIRE_WATERROUTE",
+                "POM_NOT_OWNED_BY_PLAYER",
+                "REPEAT_ORDERS_FOR_SAME_POM",
+                "CANT_DO_ACTION_WHILE_PAUSED"
               ]
             }
           },
