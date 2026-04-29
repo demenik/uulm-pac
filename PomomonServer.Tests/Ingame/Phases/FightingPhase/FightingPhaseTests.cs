@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using Moq;
 using PomomonServer.Ingame;
@@ -364,6 +365,17 @@ namespace PomomonServer.Tests.Ingame
 
             // P1 (size 1) attacks P2 (size 2). P1 goes first because of team size ascending sort.
             _mockSession.Object.MatchConfig.Battles.CalculationConstants.BattleIntensity = 100f;
+
+            // Add players to ingame
+            var ingamePlayersField = typeof(IngameClass).GetField(
+                "_ingamePlayers",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+            );
+            var ingamePlayers =
+                (ConcurrentDictionary<Guid, IngamePlayer>)ingamePlayersField!.GetValue(_ingame)!;
+            ingamePlayers.TryAdd(player1Id, player1);
+            ingamePlayers.TryAdd(player2Id, player2);
+            ingamePlayers.TryAdd(player3Id, player3);
 
             await phase.HandleMessageAsync(player1, new PomFightData
             {
