@@ -2,7 +2,6 @@ using System.Net.WebSockets;
 using System.Text.Json;
 using PomomonServer.Models;
 using PomomonServer.Network;
-using Xunit;
 
 namespace PomomonServer.Tests.Network
 {
@@ -88,6 +87,79 @@ namespace PomomonServer.Tests.Network
             var error = JsonSerializer.Deserialize<BaseMessage<ErrorData>>(lastMessage);
             Assert.Equal(MessageType.ERROR, error!.Type);
             Assert.Equal(ErrorCode.KICKED, error.Data.Code);
+        }
+
+        [Fact]
+        public async Task InvalidMessageException_SendsInvalidMessageResponse()
+        {
+            // Arrange
+            var manager = Helpers.CreateTestSessionManager();
+            var sessionId = manager.GetAvailableSessions()[0].SessionId;
+            var socket = new FakeWebSocket();
+            var client = Helpers.CreateTestConnectedClient(
+                socket: socket,
+                sessionManager: manager,
+                sessionId: sessionId
+            );
+
+            await manager.TryJoinSessionAsync(client, Guid.NewGuid());
+
+            client.OnMessageReceived += (c, p) =>
+            {
+                throw new InvalidMessageException("Faulty message content", "Context reason");
+            };
+
+            // Act
+            socket.AddReceiveMessage(new HelloServerData().UncheckedToMessage().ToJson());
+            var listenTask = client.ListenAsync();
+            await Task.Delay(100);
+
+            // Assert
+            var lastMessage = socket.SentMessages.Last();
+            var invalidMsg = JsonSerializer.Deserialize<BaseMessage<InvalidMessageData>>(
+                lastMessage
+            );
+            Assert.Equal(MessageType.INVALID_MESSAGE, invalidMsg!.Type);
+            Assert.Equal("Faulty message content", invalidMsg.Data.InvalidMessage);
+        }
+
+        [Fact]
+        public async Task InvalidMessageException_AutomaticContext_PicksUpRawMessage()
+        {
+            // Arrange
+            var manager = Helpers.CreateTestSessionManager();
+            var sessionId = manager.GetAvailableSessions()[0].SessionId;
+            var socket = new FakeWebSocket();
+            var client = Helpers.CreateTestConnectedClient(
+                socket: socket,
+                sessionManager: manager,
+                sessionId: sessionId
+            );
+
+            await manager.TryJoinSessionAsync(client, Guid.NewGuid());
+
+            // Simulate Lobby/Ingame throwing without passing the raw message explicitly
+            client.OnMessageReceived += (c, p) =>
+                throw new InvalidMessageException(null, "Trigger context check");
+
+            string rawSentJson = new ReadyData { Ready = true }
+                .UncheckedToMessage()
+                .ToJson();
+            socket.AddReceiveMessage(rawSentJson);
+
+            // Act
+            var listenTask = client.ListenAsync();
+            await Task.Delay(100);
+
+            // Assert
+            var lastMessage = socket.SentMessages.Last();
+            var invalidMsg = JsonSerializer.Deserialize<BaseMessage<InvalidMessageData>>(
+                lastMessage
+            );
+
+            Assert.Equal(MessageType.INVALID_MESSAGE, invalidMsg!.Type);
+            // Verify it picked up the raw JSON from ProtocolContext.CurrentRawMessage
+            Assert.Equal(rawSentJson, invalidMsg.Data.InvalidMessage);
         }
 
         [Fact]
