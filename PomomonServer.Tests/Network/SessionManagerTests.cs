@@ -36,10 +36,10 @@ namespace PomomonServer.Tests.Network
             );
 
             // Act
-            bool result = await manager.TryJoinSessionAsync(client, token);
+            var result = await manager.TryJoinSessionAsync(client, token);
 
             // Assert
-            Assert.True(result);
+            Assert.Null(result);
 
             var reconnectData = new ReconnectData
             {
@@ -73,10 +73,10 @@ namespace PomomonServer.Tests.Network
             await manager.TryJoinSessionAsync(client, Guid.NewGuid());
 
             // Act: Try to join a second time
-            bool result = await manager.TryJoinSessionAsync(client, Guid.NewGuid());
+            var result = await manager.TryJoinSessionAsync(client, Guid.NewGuid());
 
             // Assert
-            Assert.False(result);
+            Assert.Equal(ErrorCode.ALREADY_CONNECTED, result);
         }
 
         [Fact]
@@ -123,8 +123,8 @@ namespace PomomonServer.Tests.Network
                     new FakeWebSocket(),
                     manager
                 );
-                var joined = await manager.TryJoinSessionAsync(client, Guid.NewGuid());
-                Assert.True(joined, $"Player {i} was declined joining session A.");
+                var joinedResult = await manager.TryJoinSessionAsync(client, Guid.NewGuid());
+                Assert.Null(joinedResult);
                 clientsInSessionA.Add(client);
             }
 

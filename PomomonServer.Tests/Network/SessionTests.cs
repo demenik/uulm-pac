@@ -36,15 +36,15 @@ namespace PomomonServer.Tests.Network
             );
 
             // Act
-            bool result = await session.AddPlayerAsync(client);
+            var result = await session.AddPlayerAsync(client);
 
             // Assert
-            Assert.True(result);
+            Assert.Null(result);
             Assert.Contains(client, session.Players);
         }
 
         [Fact]
-        public async Task AddPlayerAsync_WhenGameIsRunning_ReturnsFalse()
+        public async Task AddPlayerAsync_WhenGameIsRunning_ReturnsError()
         {
             // Arrange
             var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
@@ -59,10 +59,10 @@ namespace PomomonServer.Tests.Network
             );
 
             // Act
-            bool result = await session.AddPlayerAsync(client);
+            var result = await session.AddPlayerAsync(client);
 
             // Assert
-            Assert.False(result);
+            Assert.Equal(ErrorCode.GAME_ALREADY_RUNNING, result);
             Assert.DoesNotContain(client, session.Players);
         }
 
@@ -115,7 +115,7 @@ namespace PomomonServer.Tests.Network
             var result = await session.AddPlayerAsync(client2);
 
             // Assert
-            Assert.False(result);
+            Assert.Equal(ErrorCode.NAME_ALREADY_TAKEN, result);
             Assert.Single(session.Players);
         }
 
@@ -159,7 +159,7 @@ namespace PomomonServer.Tests.Network
             var result = await session.AddPlayerAsync(spectator);
 
             // Assert
-            Assert.True(result);
+            Assert.Null(result);
             Assert.Equal(2, session.Players.Count);
         }
     }
