@@ -391,9 +391,9 @@ namespace PomomonServer.Tests.Ingame
             await phase.OnTimerExpiredAsync();
 
             // Assert
-            Assert.Equal(0, _ingame.Board.GetTotalPomCount(player2Id));
+            Assert.Equal(0, _ingame.Board.GetPomCount(player2Id));
 
-            Assert.Equal(1, _ingame.Board.GetTotalPomCount(player3Id));
+            Assert.Equal(1, _ingame.Board.GetPomCount(player3Id));
         }
 
         private IngamePlayer CreateTestPlayer(Guid id)

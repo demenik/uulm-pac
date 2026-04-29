@@ -205,9 +205,9 @@ namespace PomomonServer.Tests.Ingame.States
             boardState.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player2, X = 1, Y = 1, Type = PomType.PLANT });
 
             // Act & Assert
-            Assert.Equal(2, boardState.GetTotalPomCount(player1));
-            Assert.Equal(1, boardState.GetTotalPomCount(player2));
-            Assert.Equal(0, boardState.GetTotalPomCount(Guid.NewGuid()));
+            Assert.Equal(2, boardState.GetPomCount(player1));
+            Assert.Equal(1, boardState.GetPomCount(player2));
+            Assert.Equal(0, boardState.GetPomCount(Guid.NewGuid()));
         }
     }
 }

@@ -128,9 +128,9 @@ namespace PomomonServer.Ingame
                 CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig);
                 CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig);
 
-                if (Ingame.Board.GetTotalPomCount(attack.Attacker) == 0) attacker.IsEliminated = true;
+                if (Ingame.Board.GetPomCount(attack.Attacker) == 0) attacker.IsEliminated = true;
 
-                if (Ingame.Board.GetTotalPomCount(attack.Target) == 0) target.IsEliminated = true;
+                if (Ingame.Board.GetPomCount(attack.Target) == 0) target.IsEliminated = true;
 
                 var survivors = attackerTeam.Poms.Keys.Concat(defenderTeam.Poms.Keys).ToList();
 
