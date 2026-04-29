@@ -217,6 +217,52 @@ namespace PomomonServer.Ingame.Phases
             float epvLoser = pWinner * K * constants.LoserFactor;
             return (epvWinner, epvLoser);
         }
+
+
+        /// <summary>
+        /// Deletes Poms from a team based on the epvLoss.
+        /// </summary>
+        /// <param name="team">A PlayerTeam</param>
+        /// <param name="epvLoss">The calculated EPVLoss of the team</param>
+        /// <param name="matchConfig">MatchConfig</param>
+        /// <returns>A list of deleted pom guids</returns>
+        public static List<Guid> DistributeLosses(PlayerTeamState team, float epvLoss, MatchConfig matchConfig)
+        {
+            var random = Random.Shared;
+            List<Guid> removedPoms = [];
+
+            var randomTypes = Enum.GetValues<PomType>();
+            random.Shuffle(randomTypes);
+
+            var pomsByType = team.Poms.Values
+                .GroupBy(p => p.Type)
+                .ToDictionary(g => g.Key, g => new Queue<Pom>(g));
+
+            while (epvLoss > 0 && team.TotalCount > 0)
+            {
+                bool deletedAtLeastOne = false;
+                foreach (var type in randomTypes)
+                {
+                    if (pomsByType.TryGetValue(type, out var queue) && queue.TryDequeue(out var pomToRemove))
+                    {
+                        if (team.RemovePom(pomToRemove.PomId))
+                        {
+                            removedPoms.Add(pomToRemove.PomId);
+
+                            float pomEP = matchConfig.Poms[type].Energy;
+                            epvLoss = (epvLoss < pomEP) ? 0 : epvLoss - pomEP;
+                            deletedAtLeastOne = true;
+                        }
+                    }
+
+                    if (epvLoss <= 0) break;
+                }
+
+                if (!deletedAtLeastOne) break; // Shouldn't be possible to not delete any if we have epvLoss > 0 and team.TotalCount > 0, but safety first
+            }
+
+            return removedPoms;
+        }
     }
 
     /// <summary>

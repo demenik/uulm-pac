@@ -54,6 +54,20 @@ namespace PomomonServer.Models
                             Y = 0,
                             Type = TileType.NORMAL,
                             Terrain = TerrainType.SWAMP,
+                        },
+                        new Tile()
+                        {
+                            X = 2,
+                            Y = 1,
+                            Type = TileType.NORMAL,
+                            Terrain = TerrainType.SWAMP,
+                        },
+                        new Tile()
+                        {
+                            X = 2,
+                            Y = 2,
+                            Type = TileType.NORMAL,
+                            Terrain = TerrainType.SAVANNA,
                         }
                     },
                     WaterRoutes = new List<List<Coordinate>>(),
