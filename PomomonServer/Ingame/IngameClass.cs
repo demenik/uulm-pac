@@ -176,7 +176,8 @@ public class IngameClass
     /// <param name="reason">The reason for victory.</param>
     public async Task HandleVictory(Guid winnerId, WinReason reason)
     {
-        _phaseTimerCts?.Cancel();
+        if (_phaseTimerCts != null)
+            await _phaseTimerCts.CancelAsync();
         _currentPhase = null;
 
         var victoryData = new VictoryData
