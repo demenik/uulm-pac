@@ -164,14 +164,35 @@ public class IngameClass
             }
 
             _currentRound++;
-            if (_currentRound > _session.MatchConfig.Match.MaxRounds)
-            {
-                // TODO: Trigger Victory/End of Match logic
-                return;
-            }
         }
 
         await TransitionToPhase(nextPhase);
+    }
+
+    /// <summary>
+    /// Handles the victory of a player, broadcasting the result and stopping the game.
+    /// </summary>
+    /// <param name="winnerId">The ID of the winner.</param>
+    /// <param name="reason">The reason for victory.</param>
+    public async Task HandleVictory(Guid winnerId, WinReason reason)
+    {
+        if (_phaseTimerCts != null)
+            await _phaseTimerCts.CancelAsync();
+        _currentPhase = null;
+
+        var victoryData = new VictoryData
+        {
+            PomomonArenaChampion = winnerId,
+            WinReason = reason,
+            PlayerStats = _ingamePlayers.Values.Select(p => new PlayerStats
+            {
+                PlayerId = p.Client.PlayerId,
+                // TODO: Fill with actual stats once tracking is implemented
+            }).ToList(),
+            RoundStats = new Dictionary<string, Dictionary<Guid, RoundPlayerSnapshot>>()
+        };
+
+        await _session.BroadcastMessage(victoryData);
     }
 
     private async Task HandlePlayerLeft(Guid playerId)
@@ -210,8 +231,8 @@ public class IngameClass
 
         if (!handled)
         {
-            throw new ProtocolViolationException(
-                ErrorCode.FORBIDDEN_PHASE_ACTION,
+            throw new InvalidMessageException(
+                null,
                 $"The message type {payload.GetType().Name} is not permitted during the {_currentPhase?.Type.ToString() ?? "Lobby"} phase."
             );
         }
@@ -332,26 +353,6 @@ public class IngameClass
                 }
             }
         }
-    }
-
-    /// <summary>
-    /// Returns the total number of territories currently owned by the specified player.
-    /// </summary>
-    /// <param name="playerId"></param>
-    /// <returns></returns>
-    public int GetTerritoryCount(Guid playerId)
-    {
-        // TODO: needs to be made efficient and territory count for each player need to be safed throughout each phase
-        var count = 0;
-
-        foreach (var kvp in Board.Territories)
-        {
-            if (kvp.Value.OwnerPlayerId == playerId)
-            {
-                count++;
-            }
-        }
-        return count;
     }
 
     /// <summary>

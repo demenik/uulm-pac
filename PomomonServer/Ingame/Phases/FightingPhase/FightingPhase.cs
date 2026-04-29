@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using PomomonServer.Ingame.Phases;
+using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -8,10 +11,7 @@ namespace PomomonServer.Ingame
     /// </summary>
     public class FightingPhase : IngamePhase
     {
-        private readonly Dictionary<
-            (int X, int Y),
-            List<(IngamePlayer Attacker, FightRequestEntry Request)>
-        > _collectedAttacksByTerritory = new();
+        private readonly ConcurrentDictionary<IngamePlayer, List<FightRequestEntry>> _pendingAttacks = new();
         private readonly Random _random = new();
 
         /// <inheritdoc />
@@ -30,38 +30,22 @@ namespace PomomonServer.Ingame
         {
             if (payload is PomFightData fightData)
             {
-                // In the fighting phase, a new message from a player replaces their previous fight requests.
-                ClearDeferredActions(player);
-
                 var territoriesInMessage = new HashSet<(int X, int Y)>();
 
                 foreach (var request in fightData.Attacks)
                 {
-                    var territoryKey = (request.X, request.Y);
-
                     // Check if target and attacker are the same
                     if (request.Target == player.Client.PlayerId)
                     {
-                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(
                             ErrorCode.POM_FIGHT_INVALID_TILE,
                             "You cannot attack yourself."
                         );
                     }
 
-                    // Check if player already declared an attack on this territory in this phase
-                    bool alreadyAttacking =
-                        _collectedAttacksByTerritory.TryGetValue(
-                            territoryKey,
-                            out var attacksInTerritory
-                        )
-                        && attacksInTerritory.Any(a =>
-                            a.Attacker.Client.PlayerId == player.Client.PlayerId
-                        );
-
-                    if (alreadyAttacking)
+                    // Check for duplicates in this message
+                    if (!territoriesInMessage.Add((request.X, request.Y)))
                     {
-                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(
                             ErrorCode.ALREADY_ATTACKING_PLAYER_ON_TERRITORY,
                             "You cannot declare multiple attacks on the same territory in one message."
@@ -77,7 +61,6 @@ namespace PomomonServer.Ingame
 
                     if (teamSize == 0)
                     {
-                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(ErrorCode.POM_FIGHT_NO_TROOPS);
                     }
 
@@ -90,18 +73,15 @@ namespace PomomonServer.Ingame
 
                     if (targetTeamSize == 0)
                     {
-                        ClearDeferredActions(player);
                         throw new ProtocolViolationException(
                             ErrorCode.TARGET_HAS_NO_POM_ON_TERRITORY
                         );
                     }
-
-                    if (!_collectedAttacksByTerritory.ContainsKey(territoryKey))
-                    {
-                        _collectedAttacksByTerritory[territoryKey] = new();
-                    }
-                    _collectedAttacksByTerritory[territoryKey].Add((player, request));
                 }
+
+                // Add or replace pending attacks for this player
+                _pendingAttacks[player] = fightData.Attacks;
+
                 return Task.FromResult(true);
             }
 
@@ -111,35 +91,66 @@ namespace PomomonServer.Ingame
         /// <inheritdoc />
         public override async Task OnTimerExpiredAsync()
         {
-            var attackEntries = CreateSortedAttackList();
-
-            // Prepare for parallel execution per territory
-            // To fulfill the requirement of territory independence, we process each territory group separately.
-            var tasks = _collectedAttacksByTerritory.Select(async territoryGroup =>
+            var sortedAttacks = CreateSortedAttackList();
+            var broadcastAttackOutcomes = new FightUpdateData()
             {
-                var (coords, attacks) = territoryGroup;
-                await ResolveTerritoryCombatAsync(coords.X, coords.Y, attacks);
-            });
+                Attacks = []
+            };
 
-            await Task.WhenAll(tasks);
+            foreach (var attack in sortedAttacks)
+            {
+                var attacker = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == attack.Attacker);  // Had to get the eliminated Player like this, which is O(n), cause there was no other way
+                var target = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == attack.Target);
 
-            // Broadcast the results after all territories have been processed
-            await Session.BroadcastMessage(new FightUpdateData { Attacks = attackEntries });
-        }
+                if (attacker == null || target == null) continue;
+                if (attacker.IsEliminated || target.IsEliminated) continue;
 
-        /// <summary>
-        /// Resolves all combat encounters within a single territory.
-        /// This ensures that combat in one territory does not affect others.
-        /// </summary>
-        private Task ResolveTerritoryCombatAsync(
-            int x,
-            int y,
-            List<(IngamePlayer Attacker, FightRequestEntry Request)> attacks
-        )
-        {
-            // TODO: Implement actual combat resolution logic.
 
-            return Task.CompletedTask;
+                var territory = Ingame.Board.GetOrCreateTerritory(attack.X, attack.Y);
+                var defenderTeam = territory.GetOrCreateTeam(attack.Target);
+                var attackerTeam = territory.GetOrCreateTeam(attack.Attacker);
+
+                if (attackerTeam.TotalCount == 0 || defenderTeam.TotalCount == 0) continue; //safety check
+
+                var terrain = Session.BoardConfig.TileMap[(attack.X, attack.Y)].Terrain;
+
+                var defenderTypeDistribution = CombatEvaluator.CalculateTypeDistribution(defenderTeam);
+                var attackerTypeDistribution = CombatEvaluator.CalculateTypeDistribution(attackerTeam);
+
+                var rawAttackerPower = CombatEvaluator.CalculateRawAttackPower(attackerTeam, defenderTypeDistribution, terrain, Session.MatchConfig);
+                var rawDefenderPower = CombatEvaluator.CalculateRawAttackPower(defenderTeam, attackerTypeDistribution, terrain, Session.MatchConfig);
+
+                var combatOutcome = CombatEvaluator.EvaluateCombatOutcome(rawAttackerPower, rawDefenderPower, Session.MatchConfig);
+
+                var winner = combatOutcome.IsAttackerWinner ? attackerTeam : defenderTeam;
+                var loser = combatOutcome.IsAttackerWinner ? defenderTeam : attackerTeam;
+
+                CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig);
+                CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig);
+
+                if (Ingame.Board.GetPomCount(attack.Attacker) == 0) attacker.IsEliminated = true;
+
+                if (Ingame.Board.GetPomCount(attack.Target) == 0) target.IsEliminated = true;
+
+                var survivors = attackerTeam.Poms.Keys.Concat(defenderTeam.Poms.Keys).ToList();
+
+                broadcastAttackOutcomes.Attacks.Add(
+                    new AttackEntry
+                    {
+                        Attacker = attack.Attacker,
+                        Target = attack.Target,
+                        X = attack.X,
+                        Y = attack.Y,
+                        Poms = survivors
+                    }
+                );
+            }
+
+            await Session.BroadcastMessage(
+                broadcastAttackOutcomes
+            );
+
+            _pendingAttacks.Clear();
         }
 
         /// <summary>
@@ -148,47 +159,37 @@ namespace PomomonServer.Ingame
         /// <returns>A list of <see cref="AttackEntry"/> objects representing the combat sequence.</returns>
         private List<AttackEntry> CreateSortedAttackList()
         {
+            // 1. Convert dictionary back to a flat list of (Attacker, Request)
+            var allAttacks = _pendingAttacks.SelectMany(kvp =>
+            {
+                return kvp.Value.Select(req => (Attacker: kvp.Key, Request: req));
+            }).ToList();
+
+            // 2. Group by Territory (X, Y)
+            var groupedByTerritory = allAttacks.GroupBy(a => (a.Request.X, a.Request.Y));
+
             var resultList = new List<AttackEntry>();
 
-            foreach (var territoryGroup in _collectedAttacksByTerritory)
+            foreach (var group in groupedByTerritory)
             {
-                var (coords, attacks) = territoryGroup;
-
                 // 2. Prepare for sorting by determining team sizes
-                var sortedAttacks = attacks
-                    .Select(a =>
-                    {
-                        int teamSize = Ingame.Board.GetTeamSize(
-                            coords.X,
-                            coords.Y,
-                            a.Attacker.Client.PlayerId
-                        );
-
-                        return new
-                        {
-                            a.Attacker,
-                            a.Request,
-                            TeamSize = teamSize,
-                            RandomSortKey = _random.Next(),
-                        };
-                    })
-                    // 3. Sort: TeamSize (ascending), then Randomly
-                    .OrderBy(a => a.TeamSize)
-                    .ThenBy(a => a.RandomSortKey)
+                var attacksInTerritory = group
+                    .OrderBy(a => Ingame.Board.GetTeamSize(a.Request.X, a.Request.Y, a.Attacker.Client.PlayerId)) // 3. Sort: TeamSize (ascending), then Randomly
+                    .ThenBy(_ => _random.Next())
                     .ToList();
 
                 // 4. Flatten into the result list
-                foreach (var attack in sortedAttacks)
+                foreach (var attack in attacksInTerritory)
                 {
                     resultList.Add(
                         new AttackEntry
                         {
                             Attacker = attack.Attacker.Client.PlayerId,
                             Target = attack.Request.Target,
-                            X = coords.X,
-                            Y = coords.Y,
+                            X = attack.Request.X,
+                            Y = attack.Request.Y,
 
-                            Poms = new List<Guid>(), // TODO: Populated during combat resolution
+                            Poms = new List<Guid>(),
                         }
                     );
                 }

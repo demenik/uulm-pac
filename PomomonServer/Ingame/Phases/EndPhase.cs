@@ -1,5 +1,4 @@
-﻿using PomomonServer.Ingame.States;
-using PomomonServer.Models;
+﻿using PomomonServer.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Ingame.Phases;
@@ -12,7 +11,6 @@ public class EndPhase : IngamePhase
 {
     private readonly Random _random = new();
 
-
     /// <summary>
     /// Initializes a new instance of the <see cref="EndPhase"/> class.
     /// </summary>
@@ -24,19 +22,18 @@ public class EndPhase : IngamePhase
     /// <inheritdoc/>>
     public override PhaseType Type => PhaseType.END_PHASE;
 
-
     /// <inheritdoc />
-    public override Task<bool> HandleMessageAsync(IngamePlayer player, object payload)
-        => Task.FromResult(false); // This phase does not allow any messages from the client.
+    public override Task<bool> HandleMessageAsync(IngamePlayer player, object payload) =>
+        Task.FromResult(false); // This phase does not allow any messages from the client.
 
     /// <inheritdoc />
     public override async Task StartAsync(int round)
     {
-        var hungryPoms = Ingame.Board.AllPoms.Where(pom => !pom.Fed && !pom.IsNewThisRound).ToList();
-        var fleeChance = Session.MatchConfig.Match.PomFleeChance;
-        var pomsThatFled = hungryPoms
-            .Where(_ => _random.NextDouble() < fleeChance)
+        var hungryPoms = Ingame
+            .Board.AllPoms.Where(pom => !pom.Fed && !pom.IsNewThisRound)
             .ToList();
+        var fleeChance = Session.MatchConfig.Match.PomFleeChance;
+        var pomsThatFled = hungryPoms.Where(_ => _random.NextDouble() < fleeChance).ToList();
 
         foreach (var pom in pomsThatFled)
         {
@@ -52,29 +49,81 @@ public class EndPhase : IngamePhase
 
         Ingame.ApplyTerritoryOwnershipChanges(changedTerritories);
 
-        var eliminatedPlayers = new List<Guid>();
-        foreach (var player in Ingame.Participants)
+        var eliminatedPlayers = Ingame
+            .Participants.Where(p =>
+                !p.IsEliminated
+                && Ingame.Board.GetPomCount(p.Client.PlayerId) == 0
+                && Ingame.Board.GetTerritoryCount(p.Client.PlayerId) == 0
+            )
+            .ToList();
+
+        foreach (var player in eliminatedPlayers)
         {
-            if (player.IsEliminated)
-                continue;
+            player.IsEliminated = true;
+        }
 
-            var pomCount = Ingame.GetPomCount(player.Client.PlayerId);
-            var territoryCount = Ingame.GetTerritoryCount(player.Client.PlayerId);
-
-            if (pomCount == 0 && territoryCount == 0)
+        await Session.BroadcastMessage(
+            new EndMessageData
             {
-                player.IsEliminated = true;
-                eliminatedPlayers.Add(player.Client.PlayerId);
+                Poms = pomsThatFled,
+                Territory = changedTerritories,
+                EliminatedPlayers = eliminatedPlayers.Select(p => p.Client.PlayerId).ToList(),
+            }
+        );
+
+        // VICTORY CHECK
+        var victory = CheckVictory(round);
+        if (victory != null)
+        {
+            await Ingame.HandleVictory(victory.Value.WinnerId, victory.Value.Reason);
+            return;
+        }
+
+        await base.StartAsync(round);
+    }
+
+    private (Guid WinnerId, WinReason Reason)? CheckVictory(int round)
+    {
+        var totalArenas = Session.BoardConfig.Tiles.Count(t => t.Type == TileType.ARENA);
+
+        // 1. All arenas controlled
+        if (totalArenas > 0)
+        {
+            foreach (var player in Ingame.Participants)
+            {
+                if (
+                    Ingame.Board.GetArenaCount(player.Client.PlayerId, Session.BoardConfig)
+                    == totalArenas
+                )
+                {
+                    return (player.Client.PlayerId, WinReason.ALL_ARENAS_CONTROLLED);
+                }
             }
         }
 
-        await Session.BroadcastMessage(new EndMessageData
-        {
-            Poms = pomsThatFled,
-            Territory = changedTerritories,
-            EliminatedPlayers = eliminatedPlayers
-        });
+        // 2. Only player with Poms and territories
+        var playersWithResources = Ingame
+            .Participants.Where(p =>
+                Ingame.Board.GetPomCount(p.Client.PlayerId) > 0
+                || Ingame.Board.GetTerritoryCount(p.Client.PlayerId) > 0
+            )
+            .ToList();
 
-        await base.StartAsync(round);
+        if (playersWithResources.Count == 1)
+        {
+            return (playersWithResources[0].Client.PlayerId, WinReason.ONLY_PLAYER_WITH_POMS);
+        }
+
+        // 3. Max rounds reached
+        if (round >= Session.MatchConfig.Match.MaxRounds)
+        {
+            // TODO: Implement victory logic for max rounds reached
+            return (
+                playersWithResources.FirstOrDefault()?.Client.PlayerId ?? Guid.Empty,
+                WinReason.MOST_ARENAS_CONTROLLED
+            );
+        }
+
+        return null;
     }
 }

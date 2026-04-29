@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration.AddEnvironmentVariables();
 
+builder.Services.AddHttpClient<ChatService>();
 builder.Services.AddSingleton<SessionManager>();
 builder.Services.AddSingleton<ConnectionHandshakeService>();
 
@@ -78,4 +79,10 @@ app.Map(
     }
 );
 
-app.Run();
+var portStr = Environment.GetEnvironmentVariable("PORT");
+if (!int.TryParse(portStr, out var port))
+{
+    port = 1992;
+}
+
+app.Run($"http://0.0.0.0:{port}");

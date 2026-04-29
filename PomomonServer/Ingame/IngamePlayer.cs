@@ -29,7 +29,7 @@ public class IngamePlayer
     public bool IsReady { get; set; }
 
     /// <summary>
-    /// Gets or sets a value indicating whether this player has been eliminated.
+    /// Gets or sets a value indicating whether this player has been eliminated from the game.
     /// </summary>
     public bool IsEliminated { get; set; }
 

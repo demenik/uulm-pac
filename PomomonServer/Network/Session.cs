@@ -34,6 +34,12 @@ namespace PomomonServer.Network
         /// </summary>
         public BoardConfig BoardConfig;
 
+        /// <summary> Gets the unique identifier of the associated chatroom. </summary>
+        public Guid ChatRoomId { get; set; }
+
+        /// <summary> Gets the URL of the chat server. </summary>
+        public string ChatUrl { get; set; } = string.Empty;
+
         /// <summary> Returns the number of players in this session. </summary>
         public int ConnectedPlayersCount =>
             _players.Values.Count(player => player.Role is PlayerRole.PLAYER or PlayerRole.AI);
@@ -230,7 +236,7 @@ namespace PomomonServer.Network
         /// Sends a strongly-typed message payload to all currently connected clients in the session.
         /// </summary>
         /// <typeparam name="T">Used for taking in Data-Classes</typeparam>
-        public async Task BroadcastMessage<T>(T payload)
+        public virtual async Task BroadcastMessage<T>(T payload)
         {
             var sendTasks = _players.Values.Select(async player =>
             {

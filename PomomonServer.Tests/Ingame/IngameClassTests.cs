@@ -250,8 +250,8 @@ public class IngameClassTests
         await session.StartGame();
 
         // Assert
-        Assert.Equal(1, ingame.GetTerritoryCount(p1Id));
-        Assert.Equal(1, ingame.GetTerritoryCount(p2Id));
+        Assert.Equal(1, ingame.Board.GetTerritoryCount(p1Id));
+        Assert.Equal(1, ingame.Board.GetTerritoryCount(p2Id));
     }
 
     [Fact]
