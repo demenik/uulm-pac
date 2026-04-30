@@ -258,7 +258,6 @@ public class IngameClass
                 {
                     PlayerId = p.Client.PlayerId,
                     Berries = p.Berries,
-                    IsEliminated = p.IsEliminated,
                 })
                 .ToList(),
             Poms = Board.AllPoms.ToList(),
