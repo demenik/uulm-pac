@@ -91,16 +91,16 @@ namespace PomomonServer.Models
         public int LostTiles { get; set; }
 
         [JsonPropertyName("gainedBerries")]
-        public int GainedBerries { get; set; }
+        public int GainedBerries { get; set; } //done
 
         [JsonPropertyName("soldBerries")]
-        public int SoldBerries { get; set; }
+        public int SoldBerries { get; set; }//done
 
         [JsonPropertyName("wonFights")]
-        public int WonFights { get; set; }
+        public int WonFights { get; set; } //done
 
         [JsonPropertyName("lostFights")]
-        public int LostFights { get; set; }
+        public int LostFights { get; set; } //done
 
         [JsonPropertyName("mostUsedPomType")]
         [JsonConverter(typeof(JsonStringEnumConverter))]

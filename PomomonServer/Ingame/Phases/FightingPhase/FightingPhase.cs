@@ -125,6 +125,17 @@ namespace PomomonServer.Ingame
                 var winner = combatOutcome.IsAttackerWinner ? attackerTeam : defenderTeam;
                 var loser = combatOutcome.IsAttackerWinner ? defenderTeam : attackerTeam;
 
+                if(combatOutcome.IsAttackerWinner)
+                {
+                    attacker.TrackWonFight();
+                    target.TrackLostFight();
+                }
+                else
+                {
+                    attacker.TrackLostFight();
+                    target.TrackWonFight();
+                }
+
                 CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig);
                 CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig);
 
