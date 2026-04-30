@@ -26,7 +26,10 @@ public class IngamePlayer
     /// </summary>
     public PlayerStats Stats { get; set; } = new() { PlayerId = Guid.Empty };
 
-    public ConcurrentDictionary<PomType, int> usedPomTypes { get; set; } = new()
+    /// <summary>
+    /// Gets or sets a dictionary tracking how many Poms of each type this player used during a match.
+    /// </summary>
+    public ConcurrentDictionary<PomType, int> UsedPomTypes { get; set; } = new()
     {
         [PomType.WATER] = 0,
         [PomType.FIRE] = 0,
@@ -90,7 +93,7 @@ public class IngamePlayer
     /// <summary>
     /// Tracks the number of times a water route was used.
     /// </summary>
-    public void TrackSwim()
+    public void TrackSwim() // TODO: check if for each pom or each use
     {
         Stats.SwimAmount++;
     }

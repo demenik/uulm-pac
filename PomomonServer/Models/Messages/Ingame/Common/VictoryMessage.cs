@@ -76,13 +76,13 @@ namespace PomomonServer.Models
         public required Guid PlayerId { get; set; } // done
 
         [JsonPropertyName("boughtPoms")]
-        public int BoughtPoms { get; set; } // TODO: tracking
+        public int BoughtPoms { get; set; } // TODO: tracking when buying pom
 
         [JsonPropertyName("lostPoms")]
         public int LostPoms { get; set; } // done
 
         [JsonPropertyName("fledPoms")]
-        public int FledPoms { get; set; }
+        public int FledPoms { get; set; } // done
 
         [JsonPropertyName("gainedTiles")]
         public int GainedTiles { get; set; } // done
@@ -104,7 +104,7 @@ namespace PomomonServer.Models
 
         [JsonPropertyName("mostUsedPomType")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
-        public PomType MostUsedPomType { get; set; }
+        public PomType MostUsedPomType { get; set; } // TODO: tracking when placing pom
 
         [JsonPropertyName("swimAmount")]
         public int SwimAmount { get; set; }

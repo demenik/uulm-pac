@@ -345,10 +345,9 @@ public class IngameClass
 
             if (assignments.TryGetValue(player.Client.PlayerId, out var coords))
             {
-                foreach (var pomTypeEntry in economy.Poms)
+                foreach (var (type, count) in economy.Poms)
                 {
-                    var type = pomTypeEntry.Key;
-                    var count = pomTypeEntry.Value;
+                    player.UsedPomTypes[type] += count;
 
                     for (int i = 0; i < count; i++)
                     {
