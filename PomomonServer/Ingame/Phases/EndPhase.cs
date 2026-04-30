@@ -121,47 +121,80 @@ public class EndPhase : IngamePhase
             if (!candidates.Any())
                 return (Guid.Empty, WinReason.RANDOM_ALGO);
 
-            // 1. Most Arenas
-            var maxArenas = candidates.Max(p =>
-                Ingame.Board.GetArenaCount(p.Client.PlayerId, Session.BoardConfig)
-            );
-            candidates = candidates
-                .Where(p =>
-                    Ingame.Board.GetArenaCount(p.Client.PlayerId, Session.BoardConfig) == maxArenas
+            var scored = candidates
+                .Select(p =>
+                    (
+                        Player: p,
+                        Score: (
+                            Arenas: Ingame.Board.GetArenaCount(
+                                p.Client.PlayerId,
+                                Session.BoardConfig
+                            ),
+                            Territories: Ingame.Board.GetTerritoryCount(p.Client.PlayerId),
+                            Poms: Ingame.Board.GetPomCount(p.Client.PlayerId),
+                            Berries: p.Berries
+                        )
+                    )
                 )
                 .ToList();
-            if (candidates.Count == 1)
-                return (candidates[0].Client.PlayerId, WinReason.MOST_ARENAS_CONTROLLED);
 
-            // 2. Most Territories
-            var maxTerritories = candidates.Max(p => Ingame.Board.GetTerritoryCount(p.Client.PlayerId));
-            candidates = candidates
-                .Where(p =>
-                    Ingame.Board.GetTerritoryCount(p.Client.PlayerId) == maxTerritories
-                )
-                .ToList();
-            if (candidates.Count == 1)
-                return (candidates[0].Client.PlayerId, WinReason.MOST_TERRITORY_CONTROLLED);
+            // Tuples are compared from left (arenas) to right (berries) by default
+            var maxScore = scored.Max(x => x.Score);
+            var winners = scored.Where(x => x.Score == maxScore).ToList();
 
-            // 3. Most Poms
-            var maxPoms = candidates.Max(p => Ingame.Board.GetPomCount(p.Client.PlayerId));
-            candidates = candidates
-                .Where(p => Ingame.Board.GetPomCount(p.Client.PlayerId) == maxPoms)
-                .ToList();
-            if (candidates.Count == 1)
-                return (candidates[0].Client.PlayerId, WinReason.MOST_POMS_OWNED);
+            var winner = winners.Count == 1 ? winners[0] : winners[_random.Next(winners.Count)];
+            var reason = DetermineReason(scored, winner.Score);
 
-            // 4. Most Berries
-            var maxBerries = candidates.Max(p => p.Berries);
-            candidates = candidates.Where(p => p.Berries == maxBerries).ToList();
-            if (candidates.Count == 1)
-                return (candidates[0].Client.PlayerId, WinReason.MOST_BERRIES_OWNED);
-
-            // 5. Random
-            var winner = candidates[_random.Next(candidates.Count)];
-            return (winner.Client.PlayerId, WinReason.RANDOM_ALGO);
+            return (winner.Player.Client.PlayerId, reason);
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Find the winning criteria.
+    /// Checks the hierarchy of tie-breakers: Arenas > Territories > Poms > Berries.
+    /// </summary>
+    /// <param name="allScored">The list of all participants and their pre-calculated scores.</param>
+    /// <param name="top">The highest score tuple achieved in the match.</param>
+    /// <returns>The <see cref="WinReason"/> describing why the player won.</returns>
+    private WinReason DetermineReason(
+        List<(
+            IngamePlayer Player,
+            (int Arenas, int Territories, int Poms, int Berries) Scores
+        )> allScored,
+        (int Arenas, int Territories, int Poms, int Berries) top
+    )
+    {
+        if (allScored.Count(x => x.Scores.Arenas == top.Arenas) == 1)
+            return WinReason.MOST_ARENAS_CONTROLLED;
+
+        if (
+            allScored.Count(x =>
+                x.Scores.Arenas == top.Arenas && x.Scores.Territories == top.Territories
+            ) == 1
+        )
+            return WinReason.MOST_TERRITORY_CONTROLLED;
+
+        if (
+            allScored.Count(x =>
+                x.Scores.Arenas == top.Arenas
+                && x.Scores.Territories == top.Territories
+                && x.Scores.Poms == top.Poms
+            ) == 1
+        )
+            return WinReason.MOST_POMS_OWNED;
+
+        if (
+            allScored.Count(x =>
+                x.Scores.Arenas == top.Arenas
+                && x.Scores.Territories == top.Territories
+                && x.Scores.Poms == top.Poms
+                && x.Scores.Berries == top.Berries
+            ) == 1
+        )
+            return WinReason.MOST_BERRIES_OWNED;
+
+        return WinReason.RANDOM_ALGO;
     }
 }
