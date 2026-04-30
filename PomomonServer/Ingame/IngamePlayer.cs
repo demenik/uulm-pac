@@ -21,22 +21,9 @@ public class IngamePlayer
     public int Berries { get; set; }
 
     /// <summary>
-    /// Gets or sets the total income of berries throughout the match.
-    /// </summary>
-    public int TotalIncome { get; set; }
-
-    /// <summary>
-    /// Gets or sets the total expenses of berries throughout the match.
-    /// </summary>
-    public int TotalExpenses { get; set; }
-
-    /// <summary>
     /// Gets or sets the cumulative global statistics.
     /// </summary>
-    public PlayerStats Stats { get; set; } = new()
-    {
-        PlayerId = Guid.Empty
-    };
+    public PlayerStats Stats { get; set; } = new() { PlayerId = Guid.Empty };
 
     /// <summary>
     /// Gets or sets the snapshot of this player's state for the current round.
@@ -50,7 +37,7 @@ public class IngamePlayer
     {
         if (amount <= 0) return;
         Berries += amount;
-        TotalIncome += amount;
+        Stats.GainedBerries += amount;
     }
 
     /// <summary>
@@ -63,7 +50,7 @@ public class IngamePlayer
         if (Berries < amount) return false;
 
         Berries -= amount;
-        TotalExpenses += amount;
+        Stats.SoldBerries += amount;
         return true;
     }
 
@@ -86,7 +73,11 @@ public class IngamePlayer
     /// Initializes a new instance of the <see cref="IngamePlayer"/> class.
     /// </summary>
     /// <param name="client">The <see cref="ConnectedClient"/> to be wrapped.</param>
-    public IngamePlayer(ConnectedClient client) => Client = client;
+    public IngamePlayer(ConnectedClient client)
+    {
+        Client = client;
+        Stats.PlayerId = client.PlayerId;
+    }
 
     /// <summary>
     /// Resets per-round player state, specifically cleared paid water routes.

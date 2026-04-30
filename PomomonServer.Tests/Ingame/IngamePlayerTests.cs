@@ -17,8 +17,8 @@ public class IngamePlayerTests
         Assert.Equal(_testClient, player.Client);
         Assert.Equal(0, player.Berries);
         Assert.False(player.IsEliminated);
-        Assert.Equal(0, player.TotalIncome);
-        Assert.Equal(0, player.TotalExpenses);
+        Assert.Equal(0, player.Stats.GainedBerries);
+        Assert.Equal(0, player.Stats.SoldBerries);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class IngamePlayerTests
 
         // Assert
         Assert.Equal(initialBerries + amountToAdd, player.Berries);
-        Assert.Equal(amountToAdd, player.TotalIncome);
+        Assert.Equal(amountToAdd, player.Stats.GainedBerries);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class IngamePlayerTests
 
         // Assert
         Assert.Equal(initialBerries, player.Berries);
-        Assert.Equal(0, player.TotalIncome);
+        Assert.Equal(0, player.Stats.GainedBerries);
     }
 
     [Theory]
@@ -71,7 +71,7 @@ public class IngamePlayerTests
         // Assert
         Assert.Equal(expectedResult, result);
         Assert.Equal(expectedFinalBerries, player.Berries);
-        Assert.Equal(expectedExpenses, player.TotalExpenses);
+        Assert.Equal(expectedExpenses, player.Stats.SoldBerries);
     }
 
     [Fact]
@@ -87,6 +87,6 @@ public class IngamePlayerTests
         // Assert
         Assert.False(result);
         Assert.Equal(100, player.Berries);
-        Assert.Equal(0, player.TotalExpenses);
+        Assert.Equal(0, player.Stats.SoldBerries);
     }
 }

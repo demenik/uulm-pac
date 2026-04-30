@@ -211,13 +211,7 @@ public class IngameClass
         {
             PomomonArenaChampion = winnerId,
             WinReason = reason,
-            PlayerStats = AllParticipants.Select(p => new PlayerStats
-            {
-                PlayerId = p.Client.PlayerId,
-                GainedBerries = p.TotalIncome,
-                SoldBerries = p.TotalExpenses,
-                // TODO: Add other stats
-            }).ToList(),
+            PlayerStats = AllParticipants.Select(p => p.Stats).ToList(),
             RoundStats = RoundHistory.ToDictionary(
                 kvp => kvp.Key.ToString(),
                 kvp => kvp.Value
