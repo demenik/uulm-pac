@@ -42,7 +42,7 @@ public class PlacementPhaseTests
         await _session.AddPlayerAsync(client);
         await _session.StartGame();
 
-        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        var player = _ingame.GetPlayer(client.PlayerId)!;
         player.Berries = 100;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
@@ -73,7 +73,7 @@ public class PlacementPhaseTests
         await _session.AddPlayerAsync(client);
         await _session.StartGame();
 
-        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        var player = _ingame.GetPlayer(client.PlayerId)!;
         player.Berries = 0;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
@@ -98,7 +98,7 @@ public class PlacementPhaseTests
         await _session.AddPlayerAsync(client);
         await _session.StartGame();
 
-        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        var player = _ingame.GetPlayer(client.PlayerId)!;
         player.Berries = 100;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
@@ -124,7 +124,7 @@ public class PlacementPhaseTests
         await _session.AddPlayerAsync(client);
         await _session.StartGame();
 
-        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        var player = _ingame.GetPlayer(client.PlayerId)!;
         player.Berries = 100;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
@@ -151,7 +151,7 @@ public class PlacementPhaseTests
         await _session.AddPlayerAsync(client);
         await _session.StartGame();
 
-        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        var player = _ingame.GetPlayer(client.PlayerId)!;
         player.Berries = 1000;
 
         // Add an Arena tile
@@ -184,7 +184,7 @@ public class PlacementPhaseTests
         await _session.AddPlayerAsync(client);
         await _session.StartGame();
 
-        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        var player = _ingame.GetPlayer(client.PlayerId)!;
         player.Berries = 100;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = Guid.NewGuid() }; // Owned by someone else
 
@@ -209,7 +209,7 @@ public class PlacementPhaseTests
         await _session.AddPlayerAsync(client);
         await _session.StartGame();
 
-        var player = _ingame.Participants.First(p => p.Client.PlayerId == client.PlayerId);
+        var player = _ingame.GetPlayer(client.PlayerId)!;
         player.Berries = 10;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
