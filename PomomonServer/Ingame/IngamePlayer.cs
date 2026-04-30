@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using PomomonServer.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Ingame;
@@ -27,6 +29,19 @@ public class IngamePlayer
     /// Gets or sets the total expenses of berries throughout the match.
     /// </summary>
     public int TotalExpenses { get; set; }
+
+    /// <summary>
+    /// Gets or sets the cumulative global statistics.
+    /// </summary>
+    public PlayerStats Stats { get; set; } = new()
+    {
+        PlayerId = Guid.Empty
+    };
+
+    /// <summary>
+    /// Gets or sets the snapshot of this player's state for the current round.
+    /// </summary>
+    public RoundPlayerSnapshot RoundSnapShot { get; set; } = new();
 
     /// <summary>
     /// Adds berries to the player's balance and tracks it as income.
@@ -60,7 +75,7 @@ public class IngamePlayer
     /// <summary>
     /// Gets or sets a value indicating whether this player is ready for the next phase.
     /// </summary>
-    public bool IsReady { get; set; }
+    public bool IsReady { get; set; } // TODO: use or delete this property
 
     /// <summary>
     /// Gets or sets a value indicating whether this player has been eliminated from the game.
