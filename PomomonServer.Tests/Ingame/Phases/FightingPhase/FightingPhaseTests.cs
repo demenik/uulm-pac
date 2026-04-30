@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using Moq;
 using PomomonServer.Ingame;
@@ -341,6 +342,58 @@ namespace PomomonServer.Tests.Ingame
                     }
                 )
             );
+        }
+
+        [Fact]
+        public async Task OnTimerExpiredAsync_SkipsFightsForDefeatedPlayers()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var player1Id = Guid.NewGuid();
+            var player2Id = Guid.NewGuid();
+            var player3Id = Guid.NewGuid();
+
+            var player1 = CreateTestPlayer(player1Id);
+            var player2 = CreateTestPlayer(player2Id);
+            var player3 = CreateTestPlayer(player3Id);
+
+            // Setup board: all at (1,1)
+            _ingame.Board.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player1Id, X = 1, Y = 1, Type = PomType.FIRE });
+            _ingame.Board.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player2Id, X = 1, Y = 1, Type = PomType.FIRE });
+            _ingame.Board.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player2Id, X = 1, Y = 1, Type = PomType.FIRE });
+            _ingame.Board.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player3Id, X = 1, Y = 1, Type = PomType.FIRE });
+
+            // P1 (size 1) attacks P2 (size 2). P1 goes first because of team size ascending sort.
+            _mockSession.Object.MatchConfig.Battles.CalculationConstants.BattleIntensity = 100f;
+
+            // Add players to ingame
+            var ingamePlayersField = typeof(IngameClass).GetField(
+                "_ingamePlayers",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+            );
+            var ingamePlayers =
+                (ConcurrentDictionary<Guid, IngamePlayer>)ingamePlayersField!.GetValue(_ingame)!;
+            ingamePlayers.TryAdd(player1Id, player1);
+            ingamePlayers.TryAdd(player2Id, player2);
+            ingamePlayers.TryAdd(player3Id, player3);
+
+            await phase.HandleMessageAsync(player1, new PomFightData
+            {
+                Attacks = [new FightRequestEntry { Target = player2Id, X = 1, Y = 1 }]
+            });
+
+            await phase.HandleMessageAsync(player2, new PomFightData
+            {
+                Attacks = [new FightRequestEntry { Target = player3Id, X = 1, Y = 1 }]
+            });
+
+            // Act
+            await phase.OnTimerExpiredAsync();
+
+            // Assert
+            Assert.Equal(0, _ingame.Board.GetPomCount(player2Id));
+
+            Assert.Equal(1, _ingame.Board.GetPomCount(player3Id));
         }
 
         private IngamePlayer CreateTestPlayer(Guid id)

@@ -151,6 +151,19 @@ public class BoardState
         );
 
     /// <summary>
+    /// Returns the total number of berry farms currently owned by the specified player.
+    /// </summary>
+    /// <param name="playerId">The ID of the player.</param>
+    /// <param name="boardConfig">The board configuration to identify arena tiles.</param>
+    /// <returns>The number of berry farms owned by the player.</returns>
+    public int GetFarmCount(Guid playerId, BoardConfig boardConfig) =>
+        Territories.Count(kvp =>
+            kvp.Value.OwnerPlayerId == playerId
+            && boardConfig.TileMap.TryGetValue(kvp.Key, out var tile)
+            && tile.Type == TileType.BERRYFARM
+        );
+
+    /// <summary>
     /// Returns the total number of Poms currently owned by the specified player.
     /// </summary>
     /// <param name="playerId">The ID of the player.</param>

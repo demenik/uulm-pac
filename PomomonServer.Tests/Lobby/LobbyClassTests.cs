@@ -1,7 +1,5 @@
-using PomomonServer.Lobby;
 using PomomonServer.Models;
 using PomomonServer.Network;
-using PomomonServer.Tests;
 
 namespace PomomonServer.Tests.Lobby
 {
@@ -380,12 +378,7 @@ namespace PomomonServer.Tests.Lobby
             await client.ListenAsync();
 
             // Assert
-            Assert.Contains(
-                socket.SentMessages,
-                m =>
-                    m.Contains("ERROR")
-                    && m.Contains("You must select a character before you can be ready.")
-            );
+            Assert.Contains(socket.SentMessages, m => m.Contains("INVALID_MESSAGE"));
         }
 
         [Fact]

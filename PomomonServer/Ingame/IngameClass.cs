@@ -30,17 +30,44 @@ public class IngameClass
     public BoardState Board { get; } = new();
 
     /// <summary>
-    /// Maintains a history of game states at the end of each round for the victory-screen
+    /// Maintains a history of player statistics at the end of each round for the victory-screen.
+    /// Key is the round number, value is a mapping from player ID to their statistics snapshot.
     /// </summary>
-    public readonly List<GameStateData> GameHistory = [];
-
-    private void SaveRoundSnapshot() => GameHistory.Add(GetCurrentGameState());
+    public readonly Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory = new();
 
     /// <summary>
-    /// Gets all active players (Players and AI) participating in the match.
+    /// Gets all players (Players and AI) who are still actively participating in the match.
     /// </summary>
     public IEnumerable<IngamePlayer> Participants =>
+        AllParticipants.Where(p => !p.IsEliminated);
+
+    /// <summary>
+    /// Gets all players (Players and AI) who are or were part of the match.
+    /// </summary>
+    public IEnumerable<IngamePlayer> AllParticipants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
+
+    private void SaveRoundSnapshot()
+    {
+        RoundHistory[_currentRound] = AllParticipants.ToDictionary(
+            p => p.Client.PlayerId,
+            p => new RoundPlayerSnapshot
+            {
+                TerritoryCount = Board.GetTerritoryCount(p.Client.PlayerId),
+                PomCount = Board.GetPomCount(p.Client.PlayerId),
+                BerryCount = p.Berries,
+                ArenaCount = Board.GetArenaCount(p.Client.PlayerId, _session.BoardConfig),
+                BerryFarmCount = Board.GetFarmCount(p.Client.PlayerId, _session.BoardConfig)
+            }
+        );
+    }
+
+    /// <summary>
+    /// Gets a specific player by their ID.
+    /// </summary>
+    /// <param name="playerId">The ID of the player to retrieve.</param>
+    /// <returns>The <see cref="IngamePlayer"/> if found; otherwise, null.</returns>
+    public IngamePlayer? GetPlayer(Guid playerId) => _ingamePlayers.GetValueOrDefault(playerId);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IngameClass"/> class and sets up event handlers.
@@ -180,64 +207,21 @@ public class IngameClass
             await _phaseTimerCts.CancelAsync();
         _currentPhase = null;
 
-        var playerStats = Participants
-            .Select(p => new PlayerStats
-            {
-                PlayerId = p.Client.PlayerId,
-                // Tracked stats (placeholders for now since global tracking of these values has not yet been fully implemented)
-                BoughtPoms = 0,
-                LostPoms = 0,
-                FledPoms = 0,
-                GainedTiles = 0,
-                LostTiles = 0,
-                GainedBerries = 0,
-                SoldBerries = 0,
-                WonFights = 0,
-                LostFights = 0,
-                MostUsedPomType = PomType.FIRE, // Placeholder
-                SwimAmount = 0,
-            })
-            .ToList();
-
-        var roundStats = new Dictionary<string, Dictionary<Guid, RoundPlayerSnapshot>>();
-        for (int i = 0; i < GameHistory.Count; i++)
-        {
-            var roundIndex = (i + 1).ToString();
-            var snapshot = GameHistory[i];
-            var playerSnapshots = new Dictionary<Guid, RoundPlayerSnapshot>();
-
-            foreach (var participant in Participants)
-            {
-                var pId = participant.Client.PlayerId;
-                var playerState = snapshot.Players.FirstOrDefault(p => p.PlayerId == pId);
-
-                var ownedTiles = snapshot.Territory.Where(t => t.OwnerId == pId).ToList();
-
-                playerSnapshots[pId] = new RoundPlayerSnapshot
-                {
-                    TerritoryCount = ownedTiles.Count,
-                    PomCount = snapshot.Poms.Count(p => p.OwnerId == pId),
-                    BerryCount = playerState?.Berries ?? 0,
-                    WonFights = 0, // Not tracked yet
-                    ArenaCount = ownedTiles.Count(t =>
-                        _session.BoardConfig.TileMap.TryGetValue((t.X, t.Y), out var tile)
-                        && tile.Type == TileType.ARENA
-                    ),
-                    BerryFarmCount = ownedTiles.Count(t =>
-                        _session.BoardConfig.TileMap.TryGetValue((t.X, t.Y), out var tile)
-                        && tile.Type == TileType.BERRYFARM
-                    ),
-                };
-            }
-            roundStats[roundIndex] = playerSnapshots;
-        }
-
         var victoryData = new VictoryData
         {
             PomomonArenaChampion = winnerId,
             WinReason = reason,
-            PlayerStats = playerStats,
-            RoundStats = roundStats,
+            PlayerStats = AllParticipants.Select(p => new PlayerStats
+            {
+                PlayerId = p.Client.PlayerId,
+                GainedBerries = p.TotalIncome,
+                SoldBerries = p.TotalExpenses,
+                // TODO: Add other stats
+            }).ToList(),
+            RoundStats = RoundHistory.ToDictionary(
+                kvp => kvp.Key.ToString(),
+                kvp => kvp.Value
+            )
         };
 
         await _session.BroadcastMessage(victoryData);
@@ -245,7 +229,10 @@ public class IngameClass
 
     private async Task HandlePlayerLeft(Guid playerId)
     {
-        _ingamePlayers.TryRemove(playerId, out _);
+        if (_ingamePlayers.TryGetValue(playerId, out var player))
+        {
+            player.IsEliminated = true;
+        }
     }
 
     private async Task HandlePlayerReconnected(ConnectedClient client)
@@ -263,6 +250,9 @@ public class IngameClass
         if (!_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             return;
 
+        if (ingamePlayer.IsEliminated)
+            return;
+
         bool handled = false;
         if (_currentPhase != null)
         {
@@ -271,8 +261,8 @@ public class IngameClass
 
         if (!handled)
         {
-            throw new ProtocolViolationException(
-                ErrorCode.FORBIDDEN_PHASE_ACTION,
+            throw new InvalidMessageException(
+                null,
                 $"The message type {payload.GetType().Name} is not permitted during the {_currentPhase?.Type.ToString() ?? "Lobby"} phase."
             );
         }
@@ -357,7 +347,7 @@ public class IngameClass
 
         foreach (var player in Participants)
         {
-            player.Berries = economy.Berries;
+            player.AddBerries(economy.Berries);
 
             if (assignments.TryGetValue(player.Client.PlayerId, out var coords))
             {

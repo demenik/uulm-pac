@@ -149,11 +149,11 @@ public class MovementPhase : IngamePhase
     {
         foreach (var playerId in _pendingMovements.Keys)
         {
-            var player = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == playerId);
+            var player = Ingame.GetPlayer(playerId);
             if (player == null) continue;
 
             // Apply Tolls
-            player.Berries -= _pendingTolls[playerId];
+            player.SpendBerries(_pendingTolls[playerId]); // Should always succeed due to prior validation
             foreach (var route in _pendingPaidRoutes[playerId])
             {
                 player.PaidWaterRoutes.Add(route);

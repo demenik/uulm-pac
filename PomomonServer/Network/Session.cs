@@ -34,6 +34,12 @@ namespace PomomonServer.Network
         /// </summary>
         public BoardConfig BoardConfig;
 
+        /// <summary> Gets the unique identifier of the associated chatroom. </summary>
+        public Guid ChatRoomId { get; set; }
+
+        /// <summary> Gets the URL of the chat server. </summary>
+        public string ChatUrl { get; set; } = string.Empty;
+
         /// <summary> Returns the number of players in this session. </summary>
         public int ConnectedPlayersCount =>
             _players.Values.Count(player => player.Role is PlayerRole.PLAYER or PlayerRole.AI);

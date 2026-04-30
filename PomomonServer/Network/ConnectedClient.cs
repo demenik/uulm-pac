@@ -176,6 +176,9 @@ namespace PomomonServer.Network
 
                     var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
 
+                    // Track the current message for automatic exception handling
+                    ProtocolContext.CurrentRawMessage.Value = json;
+
                     try
                     {
                         var (type, payload) = json.ParseMessage();
@@ -201,6 +204,10 @@ namespace PomomonServer.Network
                     {
                         await HandleViolationAsync(ex.ErrorCode, ex.Message);
                     }
+                    catch (InvalidMessageException ex)
+                    {
+                        await HandleInvalidMessageAsync(ex.InvalidMessage);
+                    }
                     catch (JsonException ex)
                     {
                         _logger?.LogError(
@@ -211,10 +218,11 @@ namespace PomomonServer.Network
                             json
                         );
 
-                        await HandleViolationAsync(
-                            ErrorCode.INVALID_ENUM,
-                            "Malformed JSON or protocol violation."
-                        );
+                        await HandleInvalidMessageAsync(json);
+                    }
+                    finally
+                    {
+                        ProtocolContext.CurrentRawMessage.Value = null;
                     }
                 }
             }
@@ -240,19 +248,33 @@ namespace PomomonServer.Network
 
             if (kicked)
             {
-                await SendAsync(
-                    new ErrorData
-                    {
-                        Code = ErrorCode.KICKED,
-                        Reason = ErrorCode.KICKED.DefaultReason(),
-                    }
-                );
+                await SendErrorAsync(ErrorCode.KICKED, null);
                 await DisconnectAsync("Kicked for protocol violations.");
                 await _sessionManager.LeaveSessionAsync(PlayerId);
             }
             else
             {
-                await SendAsync(new ErrorData { Code = code, Reason = reason });
+                await SendErrorAsync(code, reason);
+            }
+        }
+
+        /// <summary>
+        /// Handles an invalid message by recording it and potentially kicking the client.
+        /// </summary>
+        /// <param name="invalidMessage">The original faulty message string.</param>
+        private async Task HandleInvalidMessageAsync(string invalidMessage)
+        {
+            bool kicked = _sessionManager.RecordViolation(PlayerId);
+
+            if (kicked)
+            {
+                await SendErrorAsync(ErrorCode.KICKED, null);
+                await DisconnectAsync("Kicked for protocol violations.");
+                await _sessionManager.LeaveSessionAsync(PlayerId);
+            }
+            else
+            {
+                await SendAsync(new InvalidMessageData { InvalidMessage = invalidMessage });
             }
         }
     }

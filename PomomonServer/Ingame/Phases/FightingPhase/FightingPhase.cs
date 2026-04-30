@@ -99,6 +99,13 @@ namespace PomomonServer.Ingame
 
             foreach (var attack in sortedAttacks)
             {
+                var attacker = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == attack.Attacker);  // Had to get the eliminated Player like this, which is O(n), cause there was no other way
+                var target = Ingame.Participants.FirstOrDefault(p => p.Client.PlayerId == attack.Target);
+
+                if (attacker == null || target == null) continue;
+                if (attacker.IsEliminated || target.IsEliminated) continue;
+
+
                 var territory = Ingame.Board.GetOrCreateTerritory(attack.X, attack.Y);
                 var defenderTeam = territory.GetOrCreateTeam(attack.Target);
                 var attackerTeam = territory.GetOrCreateTeam(attack.Attacker);
@@ -120,6 +127,10 @@ namespace PomomonServer.Ingame
 
                 CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig);
                 CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig);
+
+                if (Ingame.Board.GetPomCount(attack.Attacker) == 0) attacker.IsEliminated = true;
+
+                if (Ingame.Board.GetPomCount(attack.Target) == 0) target.IsEliminated = true;
 
                 var survivors = attackerTeam.Poms.Keys.Concat(defenderTeam.Poms.Keys).ToList();
 
