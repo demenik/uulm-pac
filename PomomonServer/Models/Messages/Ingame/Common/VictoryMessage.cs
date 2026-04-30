@@ -85,10 +85,10 @@ namespace PomomonServer.Models
         public int FledPoms { get; set; }
 
         [JsonPropertyName("gainedTiles")]
-        public int GainedTiles { get; set; }
+        public int GainedTiles { get; set; } // done
 
         [JsonPropertyName("lostTiles")]
-        public int LostTiles { get; set; }
+        public int LostTiles { get; set; } // done
 
         [JsonPropertyName("gainedBerries")]
         public int GainedBerries { get; set; } //done

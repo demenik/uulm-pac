@@ -427,12 +427,28 @@ public class IngameClass
     /// <summary>
     /// Applies the specified territory ownership changes to the board state and saves a snapshot of the game state after applying the changes.
     /// </summary>
-    /// <param name="changes">ChangedTerritorys</param>
+    /// <param name="changes">ChangedTerritories</param>
     public void ApplyTerritoryOwnershipChanges(List<Territory> changes)
     {
         foreach (var change in changes)
         {
             var state = Board.GetOrCreateTerritory(change.X, change.Y);
+
+            if (state.OwnerPlayerId != change.OwnerId)
+            {
+                if (state.OwnerPlayerId.HasValue)
+                {
+                    var previousOwner = GetPlayer(state.OwnerPlayerId.Value);
+                    previousOwner?.TrackLostTile();
+                }
+                if (change.OwnerId.HasValue)
+                {
+                    var newOwner = GetPlayer(change.OwnerId.Value);
+                    newOwner?.TrackGainedTile();
+                }
+            }
+
+
             state.OwnerPlayerId = change.OwnerId;
         }
 

@@ -114,7 +114,7 @@ public class IngamePlayer
     /// <summary>
     /// Tracks the number of territories gained.
     /// </summary>
-    public void TrackGainedTile()
+    public void TrackGainedTile() // TODO: check if startDistribution counts a gainedTile
     {
         Stats.GainedTiles++;
     }
