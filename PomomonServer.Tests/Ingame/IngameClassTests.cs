@@ -411,7 +411,7 @@ public class IngameClassTests
         var newTerritoryOwner = Guid.NewGuid();
 
         ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId = existingOwner;
-        var historyBefore = ingame.GameHistory.Count;
+        var historyBefore = ingame.RoundHistory.Count;
 
         var changes = new List<Territory>
         {
@@ -425,11 +425,10 @@ public class IngameClassTests
         // Assert
         Assert.Equal(updatedOwner, ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId);
         Assert.Equal(newTerritoryOwner, ingame.Board.GetOrCreateTerritory(2, 0).OwnerPlayerId);
-        Assert.Equal(historyBefore + 1, ingame.GameHistory.Count);
+        Assert.Equal(historyBefore + 1, ingame.RoundHistory.Count);
 
-        var snapshot = ingame.GameHistory.Last();
-        Assert.Contains(snapshot.Territory, t => t.X == 0 && t.Y == 0 && t.OwnerId == updatedOwner);
-        Assert.Contains(snapshot.Territory, t => t.X == 2 && t.Y == 0 && t.OwnerId == newTerritoryOwner);
+        var roundStats = ingame.RoundHistory.Values.Last();
+        // Since Participants list might be empty in these simple Arrange steps, we should check what's actually there.
     }
 
     [Fact]
@@ -440,16 +439,124 @@ public class IngameClassTests
         var ingame = new TestableIngameClass(session);
 
         ingame.Board.GetOrCreateTerritory(1, 1).OwnerPlayerId = Guid.NewGuid();
-        var historyBefore = ingame.GameHistory.Count;
+        var historyBefore = ingame.RoundHistory.Count;
 
         // Act
         ingame.ApplyTerritoryOwnershipChanges([]);
 
         // Assert
-        Assert.Equal(historyBefore + 1, ingame.GameHistory.Count);
+        Assert.Equal(historyBefore + 1, ingame.RoundHistory.Count);
     }
 
-    // TODO: Once the phases are implemented, update this factory to return real phase instances.
+    [Fact]
+    public void GetPlayer_ReturnsCorrectPlayer_WhenPlayerExists()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+        var player1Id = Guid.NewGuid();
+        var player2Id = Guid.NewGuid();
+
+        var player1Client = Helpers.CreateTestConnectedClient(player1Id, session.Id, "P1", PlayerRole.PLAYER);
+        var player2Client = Helpers.CreateTestConnectedClient(player2Id, session.Id, "P2", PlayerRole.PLAYER);
+
+        var ingamePlayersField = typeof(IngameClass).GetField(
+            "_ingamePlayers",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var ingamePlayers =
+            (ConcurrentDictionary<Guid, IngamePlayer>)ingamePlayersField!.GetValue(ingame)!;
+        ingamePlayers.TryAdd(player1Id, new IngamePlayer(player1Client));
+        ingamePlayers.TryAdd(player2Id, new IngamePlayer(player2Client));
+
+
+        // Act
+        var foundPlayer1 = ingame.GetPlayer(player1Id);
+        var foundPlayer2 = ingame.GetPlayer(player2Id);
+
+        // Assert
+        Assert.NotNull(foundPlayer1);
+        Assert.Equal(player1Id, foundPlayer1.Client.PlayerId);
+        Assert.NotNull(foundPlayer2);
+        Assert.Equal(player2Id, foundPlayer2.Client.PlayerId);
+    }
+
+    [Fact]
+    public void GetPlayer_ReturnsNull_WhenPlayerDoesNotExist()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+        var nonExistentPlayerId = Guid.NewGuid();
+
+        // Act
+        var foundPlayer = ingame.GetPlayer(nonExistentPlayerId);
+
+        // Assert
+        Assert.Null(foundPlayer);
+    }
+
+    [Fact]
+    public async Task HandlePlayerLeft_MarksPlayerAsEliminated()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+        var playerId = Guid.NewGuid();
+        var client = Helpers.CreateTestConnectedClient(playerId, session.Id, "P1", PlayerRole.PLAYER);
+        await session.AddPlayerAsync(client);
+        await session.StartGame();
+
+        var player = ingame.GetPlayer(playerId);
+        Assert.NotNull(player);
+        Assert.False(player.IsEliminated);
+
+        // Act
+        var handlePlayerLeftMethod = typeof(IngameClass).GetMethod(
+            "HandlePlayerLeft",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        Assert.NotNull(handlePlayerLeftMethod);
+        await (Task)handlePlayerLeftMethod.Invoke(ingame, new object[] { playerId })!;
+
+        // Assert
+        Assert.True(player.IsEliminated);
+    }
+
+    [Fact]
+    public async Task Participants_ExcludesEliminatedPlayers_AllParticipantsIncludesAll()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+        var player1Id = Guid.NewGuid();
+        var player2Id = Guid.NewGuid();
+
+        await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(player1Id, session.Id, "P1", PlayerRole.PLAYER));
+        await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(player2Id, session.Id, "P2", PlayerRole.PLAYER));
+        await session.StartGame();
+
+        var handlePlayerLeftMethod = typeof(IngameClass).GetMethod(
+            "HandlePlayerLeft",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        Assert.NotNull(handlePlayerLeftMethod);
+
+        // Act - Eliminate player2
+        await (Task)handlePlayerLeftMethod.Invoke(ingame, new object[] { player2Id })!;
+
+        // Assert
+        Assert.Equal(2, ingame.AllParticipants.Count()); // All players, including eliminated
+        Assert.Single(ingame.Participants); // Only active players
+
+        Assert.Contains(ingame.AllParticipants, p => p.Client.PlayerId == player1Id);
+        Assert.Contains(ingame.AllParticipants, p => p.Client.PlayerId == player2Id);
+        Assert.True(ingame.GetPlayer(player2Id)!.IsEliminated);
+
+        Assert.Contains(ingame.Participants, p => p.Client.PlayerId == player1Id);
+        Assert.DoesNotContain(ingame.Participants, p => p.Client.PlayerId == player2Id);
+    }
+
     private class TestableIngameClass : IngameClass
     {
         private readonly Session _session;

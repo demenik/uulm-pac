@@ -30,17 +30,44 @@ public class IngameClass
     public BoardState Board { get; } = new();
 
     /// <summary>
-    /// Maintains a history of game states at the end of each round for the victory-screen
+    /// Maintains a history of player statistics at the end of each round for the victory-screen.
+    /// Key is the round number, value is a mapping from player ID to their statistics snapshot.
     /// </summary>
-    public readonly List<GameStateData> GameHistory = [];
-
-    private void SaveRoundSnapshot() => GameHistory.Add(GetCurrentGameState());
+    public readonly Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory = new();
 
     /// <summary>
-    /// Gets all active players (Players and AI) participating in the match.
+    /// Gets all players (Players and AI) who are still actively participating in the match.
     /// </summary>
     public IEnumerable<IngamePlayer> Participants =>
+        AllParticipants.Where(p => !p.IsEliminated);
+
+    /// <summary>
+    /// Gets all players (Players and AI) who are or were part of the match.
+    /// </summary>
+    public IEnumerable<IngamePlayer> AllParticipants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
+
+    private void SaveRoundSnapshot()
+    {
+        RoundHistory[_currentRound] = AllParticipants.ToDictionary(
+            p => p.Client.PlayerId,
+            p => new RoundPlayerSnapshot
+            {
+                TerritoryCount = Board.GetTerritoryCount(p.Client.PlayerId),
+                PomCount = Board.GetPomCount(p.Client.PlayerId),
+                BerryCount = p.Berries,
+                ArenaCount = Board.GetArenaCount(p.Client.PlayerId, _session.BoardConfig),
+                BerryFarmCount = Board.GetFarmCount(p.Client.PlayerId, _session.BoardConfig)
+            }
+        );
+    }
+
+    /// <summary>
+    /// Gets a specific player by their ID.
+    /// </summary>
+    /// <param name="playerId">The ID of the player to retrieve.</param>
+    /// <returns>The <see cref="IngamePlayer"/> if found; otherwise, null.</returns>
+    public IngamePlayer? GetPlayer(Guid playerId) => _ingamePlayers.GetValueOrDefault(playerId);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="IngameClass"/> class and sets up event handlers.
@@ -184,12 +211,17 @@ public class IngameClass
         {
             PomomonArenaChampion = winnerId,
             WinReason = reason,
-            PlayerStats = _ingamePlayers.Values.Select(p => new PlayerStats
+            PlayerStats = AllParticipants.Select(p => new PlayerStats
             {
                 PlayerId = p.Client.PlayerId,
-                // TODO: Fill with actual stats once tracking is implemented
+                GainedBerries = p.TotalIncome,
+                SoldBerries = p.TotalExpenses,
+                // TODO: Add other stats
             }).ToList(),
-            RoundStats = new Dictionary<string, Dictionary<Guid, RoundPlayerSnapshot>>()
+            RoundStats = RoundHistory.ToDictionary(
+                kvp => kvp.Key.ToString(),
+                kvp => kvp.Value
+            )
         };
 
         await _session.BroadcastMessage(victoryData);
@@ -197,7 +229,10 @@ public class IngameClass
 
     private async Task HandlePlayerLeft(Guid playerId)
     {
-        _ingamePlayers.TryRemove(playerId, out _);
+        if (_ingamePlayers.TryGetValue(playerId, out var player))
+        {
+            player.IsEliminated = true;
+        }
     }
 
     private async Task HandlePlayerReconnected(ConnectedClient client)
@@ -317,7 +352,7 @@ public class IngameClass
 
         foreach (var player in Participants)
         {
-            player.Berries = economy.Berries;
+            player.AddBerries(economy.Berries);
 
             if (assignments.TryGetValue(player.Client.PlayerId, out var coords))
             {
