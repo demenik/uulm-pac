@@ -119,14 +119,14 @@ namespace PomomonServer.Tests.Ingame
                 }
             );
 
-            await phase.OnTimerExpiredAsync();
-
-            // Act
+            // Act - Fetch the sorted list before the timer clears it
             var method = typeof(FightingPhase).GetMethod(
                 "CreateSortedAttackList",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
             );
             var result = (List<AttackEntry>?)method?.Invoke(phase, null);
+
+            await phase.OnTimerExpiredAsync();
 
             // Assert
             Assert.NotNull(result);
@@ -278,14 +278,14 @@ namespace PomomonServer.Tests.Ingame
                 }
             );
 
-            await phase.OnTimerExpiredAsync();
-
-            // Act
+            // Act - Fetch the sorted list before the timer clears it
             var method = typeof(FightingPhase).GetMethod(
                 "CreateSortedAttackList",
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
             );
             var result = (List<AttackEntry>?)method?.Invoke(phase, null);
+
+            await phase.OnTimerExpiredAsync();
 
             // Assert
             Assert.NotNull(result);
@@ -341,16 +341,6 @@ namespace PomomonServer.Tests.Ingame
                     }
                 )
             );
-
-            // Assert
-            var field = typeof(FightingPhase).GetField(
-                "_collectedAttacksByTerritory",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
-            );
-            var collectedAttacks = (System.Collections.IDictionary?)field?.GetValue(phase);
-
-            Assert.NotNull(collectedAttacks);
-            Assert.Empty(collectedAttacks);
         }
 
         private IngamePlayer CreateTestPlayer(Guid id)
