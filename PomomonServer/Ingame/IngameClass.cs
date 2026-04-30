@@ -273,16 +273,6 @@ public class IngameClass
     }
 
     /// <summary>
-    /// Returns the total number of Poms currently owned by the specified player across the entire board.
-    /// </summary>
-    /// <param name="playerId"></param>
-    /// <returns></returns>
-    public int GetPomCount(Guid playerId)
-    {
-        return Board.AllPoms.Count(p => p.OwnerId == playerId);
-    }
-
-    /// <summary>
     /// Randomly assigns each player a starting territory and returns the mapping.
     /// </summary>
     private Dictionary<Guid, (int X, int Y)> DistributeStartTerritories()
