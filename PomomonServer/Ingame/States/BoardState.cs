@@ -180,6 +180,7 @@ public class BoardState
         {
             team.RemovePom(pomId);
 
+
             // Pruning: Remove empty team
             if (team.TotalCount == 0)
             {
@@ -188,7 +189,7 @@ public class BoardState
         }
 
         // Pruning: Remove empty territory (must have no owner)
-        if (territory.Teams.Count == 0 && territory.OwnerPlayerId == null)
+        if (territory.Teams.IsEmpty && territory.OwnerPlayerId == null)
         {
             Territories.TryRemove(coords, out _);
         }

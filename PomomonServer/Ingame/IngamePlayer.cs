@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using PomomonServer.Models;
 using PomomonServer.Network;
@@ -24,6 +25,13 @@ public class IngamePlayer
     /// Gets or sets the cumulative global statistics.
     /// </summary>
     public PlayerStats Stats { get; set; } = new() { PlayerId = Guid.Empty };
+
+    public ConcurrentDictionary<PomType, int> usedPomTypes { get; set; } = new()
+    {
+        [PomType.WATER] = 0,
+        [PomType.FIRE] = 0,
+        [PomType.PLANT] = 0
+    };
 
     /// <summary>
     /// Gets or sets the snapshot of this player's state for the current round.
@@ -77,6 +85,76 @@ public class IngamePlayer
     {
         Client = client;
         Stats.PlayerId = client.PlayerId;
+    }
+
+    /// <summary>
+    /// Tracks the number of times a water route was used.
+    /// </summary>
+    public void TrackSwim()
+    {
+        Stats.SwimAmount++;
+    }
+
+    /// <summary>
+    /// Tracks a won fight.
+    /// </summary>
+    public void TrackWonFight()
+    {
+        Stats.WonFights++;
+    }
+
+    /// <summary>
+    /// Tracks a lost fight.
+    /// </summary>
+    public void TrackLostFight()
+    {
+        Stats.LostFights++;
+    }
+
+    /// <summary>
+    /// Tracks the number of territories gained.
+    /// </summary>
+    public void TrackGainedTile()
+    {
+        Stats.GainedTiles++;
+    }
+
+    /// <summary>
+    /// Tracks the number of territories lost.
+    /// </summary>
+    public void TrackLostTile()
+    {
+        Stats.LostTiles++;
+    }
+
+    /// <summary>
+    /// Tracks the number of Poms bought or initially deployed.
+    /// </summary>
+    /// <param name="count">The number of Poms bought.</param>
+    public void TrackBoughtPoms(int count)
+    {
+        if (count <= 0) return;
+        Stats.BoughtPoms += count;
+    }
+
+    /// <summary>
+    /// Tracks the number of Poms lost in combat.
+    /// </summary>
+    /// <param name="count">The number of Poms lost.</param>
+    public void TrackLostPoms(int count)
+    {
+        if (count <= 0) return;
+        Stats.LostPoms += count;
+    }
+
+    /// <summary>
+    /// Tracks the number of Poms that fled because they were not fed.
+    /// </summary>
+    /// <param name="count">The number of Poms that fled.</param>
+    public void TrackFledPoms(int count)
+    {
+        if (count <= 0) return;
+        Stats.FledPoms += count;
     }
 
     /// <summary>
