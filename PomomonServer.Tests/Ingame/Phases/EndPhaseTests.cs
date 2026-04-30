@@ -171,7 +171,7 @@ public class EndPhaseTests
 
         // Register players in IngameClass via reflection since _ingamePlayers is private
         var field = typeof(IngameClass).GetField("_ingamePlayers", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        var ingamePlayers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, IngamePlayer>)field.GetValue(_ingame)!;
+        var ingamePlayers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, IngamePlayer>)field!.GetValue(_ingame)!;
         ingamePlayers.TryAdd(player1Id, _player1);
         ingamePlayers.TryAdd(player2Id, _player2);
 
