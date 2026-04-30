@@ -32,12 +32,24 @@ public class EndPhase : IngamePhase
         var hungryPoms = Ingame
             .Board.AllPoms.Where(pom => !pom.Fed && !pom.IsNewThisRound)
             .ToList();
-        var fleeChance = Session.MatchConfig.Match.PomFleeChance;
-        var pomsThatFled = hungryPoms.Where(_ => _random.NextDouble() < fleeChance).ToList();
 
-        foreach (var pom in pomsThatFled)
+        var pomsThatFled = hungryPoms
+            .Where(_ => _random.NextDouble() < Session.MatchConfig.Match.PomFleeChance)
+            .ToList();
+
+        var fledGroups = pomsThatFled
+            .GroupBy(p => p.OwnerId)
+            .ToList();
+
+        foreach (var group in fledGroups)
         {
-            Ingame.Board.RemovePom(pom);
+            var owner = Ingame.GetPlayer(group.Key);
+            owner?.TrackFledPoms(group.Count());
+
+            foreach (var pom in group)
+            {
+                Ingame.Board.RemovePom(pom);
+            }
         }
 
         foreach (var pom in Ingame.Board.AllPoms)

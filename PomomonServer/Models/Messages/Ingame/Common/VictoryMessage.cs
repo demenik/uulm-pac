@@ -73,13 +73,13 @@ namespace PomomonServer.Models
     {
 #pragma warning disable CS1591
         [JsonPropertyName("playerId")]
-        public required Guid PlayerId { get; set; }
+        public required Guid PlayerId { get; set; } // done
 
         [JsonPropertyName("boughtPoms")]
-        public int BoughtPoms { get; set; }
+        public int BoughtPoms { get; set; } // TODO: tracking
 
         [JsonPropertyName("lostPoms")]
-        public int LostPoms { get; set; }
+        public int LostPoms { get; set; } // done
 
         [JsonPropertyName("fledPoms")]
         public int FledPoms { get; set; }

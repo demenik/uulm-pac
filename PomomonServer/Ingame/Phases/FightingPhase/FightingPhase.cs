@@ -125,19 +125,24 @@ namespace PomomonServer.Ingame
                 var winner = combatOutcome.IsAttackerWinner ? attackerTeam : defenderTeam;
                 var loser = combatOutcome.IsAttackerWinner ? defenderTeam : attackerTeam;
 
+                var lostPomsWinner = CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig);
+                var lostPomsLosser = CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig);
+
                 if(combatOutcome.IsAttackerWinner)
                 {
                     attacker.TrackWonFight();
+                    attacker.TrackLostPoms(lostPomsWinner.Count);
                     target.TrackLostFight();
+                    target.TrackLostPoms(lostPomsLosser.Count);
                 }
                 else
                 {
                     attacker.TrackLostFight();
+                    attacker.TrackLostPoms(lostPomsLosser.Count);
                     target.TrackWonFight();
+                    target.TrackLostPoms(lostPomsWinner.Count);
                 }
 
-                CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig);
-                CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig);
 
                 if (Ingame.Board.GetPomCount(attack.Attacker) == 0) attacker.IsEliminated = true;
 
