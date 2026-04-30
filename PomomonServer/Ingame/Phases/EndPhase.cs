@@ -1,4 +1,4 @@
-﻿using PomomonServer.Models;
+using PomomonServer.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Ingame.Phases;
@@ -114,16 +114,87 @@ public class EndPhase : IngamePhase
             return (playersWithResources[0].Client.PlayerId, WinReason.ONLY_PLAYER_WITH_POMS);
         }
 
-        // 3. Max rounds reached
+        // 3. Max rounds reached - Cascading Tie-Breaker
         if (round >= Session.MatchConfig.Match.MaxRounds)
         {
-            // TODO: Implement victory logic for max rounds reached
-            return (
-                playersWithResources.FirstOrDefault()?.Client.PlayerId ?? Guid.Empty,
-                WinReason.MOST_ARENAS_CONTROLLED
-            );
+            var candidates = Ingame.Participants.Where(p => !p.IsEliminated).ToList();
+            if (!candidates.Any())
+                return (Guid.Empty, WinReason.RANDOM_ALGO);
+
+            var scored = candidates
+                .Select(p =>
+                    (
+                        Player: p,
+                        Score: (
+                            Arenas: Ingame.Board.GetArenaCount(
+                                p.Client.PlayerId,
+                                Session.BoardConfig
+                            ),
+                            Territories: Ingame.Board.GetTerritoryCount(p.Client.PlayerId),
+                            Poms: Ingame.Board.GetPomCount(p.Client.PlayerId),
+                            Berries: p.Berries
+                        )
+                    )
+                )
+                .ToList();
+
+            // Tuples are compared from left (arenas) to right (berries) by default
+            var maxScore = scored.Max(x => x.Score);
+            var winners = scored.Where(x => x.Score == maxScore).ToList();
+
+            var winner = winners.Count == 1 ? winners[0] : winners[_random.Next(winners.Count)];
+            var reason = DetermineReason(scored, winner.Score);
+
+            return (winner.Player.Client.PlayerId, reason);
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Find the winning criteria.
+    /// Checks the hierarchy of tie-breakers: Arenas > Territories > Poms > Berries.
+    /// </summary>
+    /// <param name="allScored">The list of all participants and their pre-calculated scores.</param>
+    /// <param name="top">The highest score tuple achieved in the match.</param>
+    /// <returns>The <see cref="WinReason"/> describing why the player won.</returns>
+    private WinReason DetermineReason(
+        List<(
+            IngamePlayer Player,
+            (int Arenas, int Territories, int Poms, int Berries) Scores
+        )> allScored,
+        (int Arenas, int Territories, int Poms, int Berries) top
+    )
+    {
+        if (allScored.Count(x => x.Scores.Arenas == top.Arenas) == 1)
+            return WinReason.MOST_ARENAS_CONTROLLED;
+
+        if (
+            allScored.Count(x =>
+                x.Scores.Arenas == top.Arenas && x.Scores.Territories == top.Territories
+            ) == 1
+        )
+            return WinReason.MOST_TERRITORY_CONTROLLED;
+
+        if (
+            allScored.Count(x =>
+                x.Scores.Arenas == top.Arenas
+                && x.Scores.Territories == top.Territories
+                && x.Scores.Poms == top.Poms
+            ) == 1
+        )
+            return WinReason.MOST_POMS_OWNED;
+
+        if (
+            allScored.Count(x =>
+                x.Scores.Arenas == top.Arenas
+                && x.Scores.Territories == top.Territories
+                && x.Scores.Poms == top.Poms
+                && x.Scores.Berries == top.Berries
+            ) == 1
+        )
+            return WinReason.MOST_BERRIES_OWNED;
+
+        return WinReason.RANDOM_ALGO;
     }
 }
