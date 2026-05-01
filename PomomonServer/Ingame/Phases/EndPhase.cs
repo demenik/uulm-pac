@@ -61,13 +61,20 @@ public class EndPhase : IngamePhase
 
         Ingame.ApplyTerritoryOwnershipChanges(changedTerritories);
 
-        var eliminatedPlayers = Ingame
-            .Participants.Where(p =>
-                !p.IsEliminated
-                && Ingame.Board.GetPomCount(p.Client.PlayerId) == 0
-                && Ingame.Board.GetTerritoryCount(p.Client.PlayerId) == 0
-            )
-            .ToList();
+        var eliminatedPlayers = new List<IngamePlayer>();
+        foreach (var player in Ingame.Participants)
+        {
+            if(player.IsEliminated) continue;
+
+            player.UpdateMostUsedPomType();
+
+            if(Ingame.Board.GetPomCount(player.Client.PlayerId) == 0
+               && Ingame.Board.GetTerritoryCount(player.Client.PlayerId) == 0)
+            {
+                player.IsEliminated = true;
+                eliminatedPlayers.Add(player);
+            }
+        }
 
         foreach (var player in eliminatedPlayers)
         {

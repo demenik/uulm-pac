@@ -131,13 +131,25 @@ public class IngamePlayer
     }
 
     /// <summary>
-    /// Tracks the number of Poms bought or initially deployed.
+    /// Tracks the number of Poms bought or initially deployed and updates type-specific usage.
     /// </summary>
+    /// <param name="type">The type of Pom bought.</param>
     /// <param name="count">The number of Poms bought.</param>
-    public void TrackBoughtPoms(int count)
+    public void TrackBoughtPoms(PomType type, int count)
     {
         if (count <= 0) return;
         Stats.BoughtPoms += count;
+        UsedPomTypes[type] += count;
+    }
+
+    /// <summary>
+    /// Determines and updates the most used Pom type for this player based on the tracked usage in <see cref="UsedPomTypes"/>.
+    /// </summary>
+    public void UpdateMostUsedPomType()
+    {
+        Stats.MostUsedPomType = UsedPomTypes
+            .OrderByDescending(kvp => kvp.Value)
+            .First().Key;
     }
 
     /// <summary>

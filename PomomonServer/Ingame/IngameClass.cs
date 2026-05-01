@@ -347,7 +347,7 @@ public class IngameClass
             {
                 foreach (var (type, count) in economy.Poms)
                 {
-                    player.UsedPomTypes[type] += count;
+                    player.TrackBoughtPoms(type, count);
 
                     for (int i = 0; i < count; i++)
                     {
