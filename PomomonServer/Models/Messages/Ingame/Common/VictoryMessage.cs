@@ -73,34 +73,34 @@ namespace PomomonServer.Models
     {
 #pragma warning disable CS1591
         [JsonPropertyName("playerId")]
-        public required Guid PlayerId { get; set; } // done
+        public required Guid PlayerId { get; set; }
 
         [JsonPropertyName("boughtPoms")]
         public int BoughtPoms { get; set; } // TODO: tracking when buying pom
 
         [JsonPropertyName("lostPoms")]
-        public int LostPoms { get; set; } // done
+        public int LostPoms { get; set; }
 
         [JsonPropertyName("fledPoms")]
-        public int FledPoms { get; set; } // done
+        public int FledPoms { get; set; }
 
         [JsonPropertyName("gainedTiles")]
-        public int GainedTiles { get; set; } // done
+        public int GainedTiles { get; set; }
 
         [JsonPropertyName("lostTiles")]
-        public int LostTiles { get; set; } // done
+        public int LostTiles { get; set; }
 
         [JsonPropertyName("gainedBerries")]
-        public int GainedBerries { get; set; } //done
+        public int GainedBerries { get; set; }
 
         [JsonPropertyName("soldBerries")]
-        public int SoldBerries { get; set; }//done
+        public int SoldBerries { get; set; }
 
         [JsonPropertyName("wonFights")]
-        public int WonFights { get; set; } //done
+        public int WonFights { get; set; }
 
         [JsonPropertyName("lostFights")]
-        public int LostFights { get; set; } //done
+        public int LostFights { get; set; }
 
         [JsonPropertyName("mostUsedPomType")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
