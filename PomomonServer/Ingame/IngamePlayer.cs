@@ -61,7 +61,7 @@ public class IngamePlayer
         if (Berries < amount) return false;
 
         Berries -= amount;
-        if(!feedingPoms) Stats.SoldBerries += amount;
+        if (!feedingPoms) Stats.SoldBerries += amount;
         return true;
     }
 

@@ -324,6 +324,8 @@ public class IngameClass
                 }
             );
 
+            player.TrackGainedTile();
+
             assignments[player.Client.PlayerId] = coords;
             acceptableStartTerritories.RemoveAt(randomIndex);
         }
@@ -347,7 +349,6 @@ public class IngameClass
             {
                 foreach (var (type, count) in economy.Poms)
                 {
-
                     for (int i = 0; i < count; i++)
                     {
                         Board.AddPom(
