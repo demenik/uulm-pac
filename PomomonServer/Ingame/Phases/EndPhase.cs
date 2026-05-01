@@ -64,11 +64,11 @@ public class EndPhase : IngamePhase
         var eliminatedPlayers = new List<IngamePlayer>();
         foreach (var player in Ingame.Participants)
         {
-            if(player.IsEliminated) continue;
+            if (player.IsEliminated) continue;
 
             player.UpdateMostUsedPomType();
 
-            if(Ingame.Board.GetPomCount(player.Client.PlayerId) == 0
+            if (Ingame.Board.GetPomCount(player.Client.PlayerId) == 0
                && Ingame.Board.GetTerritoryCount(player.Client.PlayerId) == 0)
             {
                 player.IsEliminated = true;

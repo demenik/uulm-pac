@@ -128,7 +128,7 @@ namespace PomomonServer.Ingame
                 var lostPomsWinner = CombatEvaluator.DistributeLosses(winner, combatOutcome.EPVWinner, Session.MatchConfig);
                 var lostPomsLosser = CombatEvaluator.DistributeLosses(loser, combatOutcome.EPVLoser, Session.MatchConfig);
 
-                if(combatOutcome.IsAttackerWinner)
+                if (combatOutcome.IsAttackerWinner)
                 {
                     attacker.TrackWonFight();
                     attacker.TrackLostPoms(lostPomsWinner.Count);
