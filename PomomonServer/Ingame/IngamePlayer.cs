@@ -39,7 +39,7 @@ public class IngamePlayer
     /// <summary>
     /// Gets or sets the snapshot of this player's state for the current round.
     /// </summary>
-    public RoundPlayerSnapshot RoundSnapShot { get; set; } = new();
+    public RoundPlayerSnapshot RoundSnapshot { get; set; } = new();
 
     /// <summary>
     /// Adds berries to the player's balance and tracks it as income.
@@ -93,7 +93,7 @@ public class IngamePlayer
     /// <summary>
     /// Tracks the number of times a water route was used.
     /// </summary>
-    public void TrackSwim() // TODO: check if for each pom or each use
+    public void TrackSwim()
     {
         Stats.SwimAmount++;
     }

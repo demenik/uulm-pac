@@ -64,8 +64,6 @@ public class EndPhase : IngamePhase
         var eliminatedPlayers = new List<IngamePlayer>();
         foreach (var player in Ingame.Participants)
         {
-            if (player.IsEliminated) continue;
-
             player.UpdateMostUsedPomType();
 
             if (Ingame.Board.GetPomCount(player.Client.PlayerId) == 0
@@ -74,11 +72,6 @@ public class EndPhase : IngamePhase
                 player.IsEliminated = true;
                 eliminatedPlayers.Add(player);
             }
-        }
-
-        foreach (var player in eliminatedPlayers)
-        {
-            player.IsEliminated = true;
         }
 
         await Session.BroadcastMessage(
