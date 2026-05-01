@@ -124,7 +124,7 @@ public class IngameStatisticsTests
     }
 
     [Fact]
-    public async Task EndPhase_TracksFledPoms()
+    public async Task EndPhase_TracksFledPomsAndMostUsedPoms()
     {
         // Arrange
         var session = new Session(Guid.NewGuid(), _config, _boardConfig, 10);
@@ -140,6 +140,9 @@ public class IngameStatisticsTests
 
         // Add unfed Pom (not new this round)
         var pom = new Pom { PomId = Guid.NewGuid(), OwnerId = p1Id, Type = PomType.WATER, X = 0, Y = 0, Fed = false, IsNewThisRound = false };
+        var pom2 = new Pom { PomId = Guid.NewGuid(), OwnerId = p1Id, Type = PomType.WATER, X = 0, Y = 0, Fed = false, IsNewThisRound = false };
+        var po3 = new Pom { PomId = Guid.NewGuid(), OwnerId = p1Id, Type = PomType.FIRE, X = 0, Y = 0, Fed = false, IsNewThisRound = false };
+        var po4 = new Pom { PomId = Guid.NewGuid(), OwnerId = p1Id, Type = PomType.PLANT, X = 0, Y = 0, Fed = false, IsNewThisRound = false };
         ingame.Board.AddPom(pom);
 
         _config.Match.PomFleeChance = 1.0f;
@@ -151,6 +154,8 @@ public class IngameStatisticsTests
 
         // Assert
         Assert.Equal(1, p1.Stats.FledPoms);
+
+        Assert.Equal(PomType.WATER, p1.Stats.MostUsedPomType); // WATER was used 2 times, FIRE and PLANT only once
     }
 
     [Fact]
@@ -199,5 +204,7 @@ public class IngameStatisticsTests
 
         // Assert
         Assert.Equal(1, p1.Stats.SwimAmount);
+        // Water route cost is 2 in default config
+        Assert.Equal(2, p1.Stats.SoldBerries);
     }
 }
