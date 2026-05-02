@@ -193,7 +193,7 @@ public class IngameStatisticsTests
         {
             Moves = new List<MoveEntry>
             {
-                new() { PomId = pom.PomId, From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 2, Y = 0 } }
+                new() { PomId = pom.PomId, From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 2, Y = 0 }, WaterRoute = true }
             }
         };
 
