@@ -108,26 +108,26 @@ namespace PomomonServer.Network
         /// </summary>
         /// <param name="client">The connected client representing the player.</param>
         /// <returns>
-        /// <c>true</c> if the player was successfully added;
-        /// <c>false</c> if a player with the same ID is already present.
+        /// <c>null</c> if the player was successfully added;
+        /// otherwise an <see cref="ErrorCode"/> describing the failure.
         /// </returns>
-        public async Task<bool> AddPlayerAsync(ConnectedClient client)
+        public async Task<ErrorCode?> AddPlayerAsync(ConnectedClient client)
         {
-            if (IsGameRunning)
-                return false;
+            if (IsGameRunning && (client.Role is PlayerRole.PLAYER or PlayerRole.AI))
+                return ErrorCode.GAME_ALREADY_RUNNING;
 
             if (
                 (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
                 && ConnectedPlayersCount >= BoardConfig.MaxPlayers
             )
-                return false;
+                return ErrorCode.MAX_PLAYER_COUNT_REACHED;
 
             if (
                 _players.Values.Any(p =>
                     p.Name.Equals(client.Name, StringComparison.OrdinalIgnoreCase)
                 )
             )
-                return false;
+                return ErrorCode.NAME_ALREADY_TAKEN;
 
             if (_players.TryAdd(client.PlayerId, client))
             {
@@ -153,9 +153,9 @@ namespace PomomonServer.Network
                         .Select(h => h(client));
                     await Task.WhenAll(tasks);
                 }
-                return true;
+                return null;
             }
-            return false;
+            return ErrorCode.ALREADY_CONNECTED;
         }
 
         /// <summary>

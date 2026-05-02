@@ -34,6 +34,11 @@ namespace PomomonServer.Ingame
 
                 foreach (var request in fightData.Attacks)
                 {
+                    if (!Session.BoardConfig.TileMap.TryGetValue((request.X, request.Y), out var tile))
+                    {
+                        throw new ProtocolViolationException(ErrorCode.POM_FIGHT_INVALID_TILE);
+                    }
+
                     // Check if target and attacker are the same
                     if (request.Target == player.Client.PlayerId)
                     {

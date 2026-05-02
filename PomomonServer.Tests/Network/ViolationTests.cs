@@ -21,8 +21,8 @@ namespace PomomonServer.Tests.Network
             );
 
             // Join session so we can record violations
-            bool joined = await manager.TryJoinSessionAsync(client, Guid.NewGuid());
-            Assert.True(joined);
+            var joinedResult = await manager.TryJoinSessionAsync(client, Guid.NewGuid());
+            Assert.Null(joinedResult);
 
             client.OnMessageReceived += (c, p) =>
             {
@@ -59,8 +59,8 @@ namespace PomomonServer.Tests.Network
                 sessionManager: manager,
                 sessionId: sessionId
             );
-            bool joined = await manager.TryJoinSessionAsync(client, Guid.NewGuid());
-            Assert.True(joined);
+            var joinedResult = await manager.TryJoinSessionAsync(client, Guid.NewGuid());
+            Assert.Null(joinedResult);
 
             client.OnMessageReceived += (c, p) =>
             {
@@ -176,8 +176,8 @@ namespace PomomonServer.Tests.Network
                 sessionId: sessionId
             );
 
-            var joined = await manager.TryJoinSessionAsync(client, token);
-            Assert.True(joined);
+            var joinedResult = await manager.TryJoinSessionAsync(client, token);
+            Assert.Null(joinedResult);
 
             // Kick manually
             manager.RecordViolation(clientId);

@@ -200,22 +200,23 @@ namespace PomomonServer.Network
         /// <param name="client">The connected client attempting to join.</param>
         /// <param name="reconnectToken">The token generated for this player's session.</param>
         /// <returns>
-        /// A task representing the operation, returning <c>true</c> if the join was successful;
-        /// <c>false</c> if the player is already in a session or the session was not found.
+        /// <c>null</c> if the join was successful;
+        /// otherwise an <see cref="ErrorCode"/> describing the failure.
         /// </returns>
-        public async Task<bool> TryJoinSessionAsync(ConnectedClient client, Guid reconnectToken)
+        public async Task<ErrorCode?> TryJoinSessionAsync(ConnectedClient client, Guid reconnectToken)
         {
             // Player is already in session
             if (_playerToSessionMap.ContainsKey(client.PlayerId))
-                return false;
+                return ErrorCode.ALREADY_CONNECTED;
 
             // Kicked players cannot join new sessions
             if (IsKicked(client.PlayerId))
-                return false;
+                return ErrorCode.KICKED;
 
             if (_sessions.TryGetValue(client.SessionId, out var session))
             {
-                if (await session.AddPlayerAsync(client))
+                var error = await session.AddPlayerAsync(client);
+                if (error == null)
                 {
                     _playerToSessionMap[client.PlayerId] = client.SessionId;
                     _reconnectTokens[client.PlayerId] = reconnectToken;
@@ -226,10 +227,11 @@ namespace PomomonServer.Network
                         info = new PlayerInfo(client.Name, client.Role);
                         _playerInfos[client.PlayerId] = info;
                     }
-                    return true;
+                    return null;
                 }
+                return error;
             }
-            return false;
+            return ErrorCode.SESSION_DOESNT_EXIST;
         }
 
         /// <summary>

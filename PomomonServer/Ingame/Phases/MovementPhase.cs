@@ -68,11 +68,16 @@ public class MovementPhase : IngamePhase
             // Ensure each Pom is only moved once per message
             if (!seenPomIds.Add(move.PomId))
             {
-                throw new ProtocolViolationException(ErrorCode.MOVED_POM_DOESNT_EXIST, "You can move a Pom only once per Movement phase.");
+                throw new ProtocolViolationException(ErrorCode.REPEAT_ORDERS_FOR_SAME_POM, "You can move a Pom only once per Movement phase.");
             }
 
             var from = (move.From.X, move.From.Y);
             var to = (move.To.X, move.To.Y);
+
+            if (!Session.BoardConfig.TileMap.ContainsKey(from) || !Session.BoardConfig.TileMap.ContainsKey(to))
+            {
+                throw new ProtocolViolationException(ErrorCode.POM_MOVE_INVALID_TILE);
+            }
 
             // Adjacency check
             if (!Session.BoardConfig.GraphEdges.TryGetValue(from, out var neighbors) || !neighbors.Contains(to))
@@ -80,8 +85,18 @@ public class MovementPhase : IngamePhase
                 throw new ProtocolViolationException(ErrorCode.INVALID_MOVE_NON_ADJACENT);
             }
 
+            bool isWaterRoute = _waterRouteLookup.Contains((from, to));
+            if (move.WaterRoute && !isWaterRoute)
+            {
+                throw new ProtocolViolationException(ErrorCode.MOVE_NOT_A_WATERROUTE);
+            }
+            if (!move.WaterRoute && isWaterRoute)
+            {
+                throw new ProtocolViolationException(ErrorCode.MOVE_REQUIRE_WATERROUTE);
+            }
+
             // Calculate Toll
-            if (_waterRouteLookup.Contains((from, to)))
+            if (isWaterRoute)
             {
                 if (!player.PaidWaterRoutes.Contains((from, to)) && !newlyPaidRoutes.Contains((from, to)))
                 {
@@ -92,6 +107,10 @@ public class MovementPhase : IngamePhase
 
             if (!playerPomsLookup.TryGetValue(move.PomId, out var pom))
             {
+                if (Ingame.Board.AllPoms.Any(p => p.PomId == move.PomId))
+                {
+                    throw new ProtocolViolationException(ErrorCode.POM_NOT_OWNED_BY_PLAYER);
+                }
                 throw new ProtocolViolationException(ErrorCode.MOVED_POM_DOESNT_EXIST);
             }
 

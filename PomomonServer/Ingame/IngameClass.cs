@@ -20,6 +20,17 @@ public class IngameClass
     private CancellationTokenSource? _phaseTimerCts;
 
     /// <summary>
+    /// Gets the pause manager for this session.
+    /// </summary>
+    public PauseManager PauseManager { get; }
+
+    /// <summary>
+    /// Gets the Unix timestamp (ms) when the current phase is expected to end.
+    /// Used by <see cref="PauseManager"/> to calculate remaining time.
+    /// </summary>
+    public long PhaseExpectedEnd { get; private set; }
+
+    /// <summary>
     /// Gets the list of all Poms currently present in the game.
     /// </summary>
     public List<Pom> Poms => Board.AllPoms.ToList();
@@ -75,6 +86,7 @@ public class IngameClass
     public IngameClass(Session session)
     {
         _session = session;
+        PauseManager = new PauseManager(this, _session);
 
         _session.OnPlayerLeft += HandlePlayerLeft;
         _session.OnPlayerReconnected += HandlePlayerReconnected;
@@ -94,6 +106,7 @@ public class IngameClass
         }
 
         _currentRound = 1;
+        PauseManager.Reset();
 
         var assignments = DistributeStartTerritories();
         DistributeStartResources(assignments);
@@ -107,7 +120,8 @@ public class IngameClass
     /// <param name="type">The phase to transition to.</param>
     public async Task TransitionToPhase(PhaseType type)
     {
-        _phaseTimerCts?.Cancel();
+        CancelPhaseTimer();
+        PauseManager.Reset();
 
         _currentPhase = CreatePhaseInstance(type);
 
@@ -142,6 +156,7 @@ public class IngameClass
     public void StartPhaseTimer(int durationMs)
     {
         _phaseTimerCts = new CancellationTokenSource();
+        PhaseExpectedEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs;
         var token = _phaseTimerCts.Token;
 
         _ = Task.Run(
@@ -159,6 +174,15 @@ public class IngameClass
             },
             token
         );
+    }
+
+    /// <summary>
+    /// Cancels the current phase timer.
+    /// </summary>
+    public void CancelPhaseTimer()
+    {
+        _phaseTimerCts?.Cancel();
+        _phaseTimerCts = null;
     }
 
     private async Task OnPhaseTimerExpired()
@@ -203,8 +227,7 @@ public class IngameClass
     /// <param name="reason">The reason for victory.</param>
     public async Task HandleVictory(Guid winnerId, WinReason reason)
     {
-        if (_phaseTimerCts != null)
-            await _phaseTimerCts.CancelAsync();
+        CancelPhaseTimer();
         _currentPhase = null;
 
         var victoryData = new VictoryData
@@ -241,6 +264,17 @@ public class IngameClass
 
     private async Task PlayerSentMessage(ConnectedClient client, object payload)
     {
+        if (payload is PauseRequestData pauseRequest)
+        {
+            await PauseManager.HandlePauseRequestAsync(client, pauseRequest);
+            return;
+        }
+
+        if (PauseManager.IsPaused)
+        {
+            throw new ProtocolViolationException(ErrorCode.CANT_DO_ACTION_WHILE_PAUSED, null);
+        }
+
         if (!_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             return;
 

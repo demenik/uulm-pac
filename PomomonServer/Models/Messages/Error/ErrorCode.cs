@@ -136,6 +136,18 @@ namespace PomomonServer.Models
 
         /// <summary> The client declared an attack on a territory, but the specified target player has no Poms there. </summary>
         TARGET_HAS_NO_POM_ON_TERRITORY,
+
+        /// <summary> The movement requires a water route but the client specified it doesn't. </summary>
+        MOVE_REQUIRE_WATERROUTE,
+
+        /// <summary> The client attempted to move or fight with a Pom they do not own. </summary>
+        POM_NOT_OWNED_BY_PLAYER,
+
+        /// <summary> The client attempted to issue a second order to a Pom that already has an order this phase. </summary>
+        REPEAT_ORDERS_FOR_SAME_POM,
+
+        /// <summary> The client attempted an action while the game is paused. </summary>
+        CANT_DO_ACTION_WHILE_PAUSED,
     }
 
     /// <summary> Provides extension methods for the <see cref="ErrorCode"/> enumeration. </summary>
@@ -201,6 +213,8 @@ namespace PomomonServer.Models
                     "Spectators do not have the authority to pause or resume the game.",
                 ErrorCode.CANT_PAUSE_IN_LOBBY =>
                     "Pausing is only available during active gameplay, not in the lobby.",
+                ErrorCode.CANT_DO_ACTION_WHILE_PAUSED =>
+                    "Actions are not allowed while the game is paused.",
 
                 // ===================
                 // Placement Phase Errors
@@ -231,6 +245,12 @@ namespace PomomonServer.Models
                     "No valid water route exists between these territories.",
                 ErrorCode.POM_MOVE_INVALID_TILE =>
                     "Movement to or from the specified tile is not possible.",
+                ErrorCode.MOVE_REQUIRE_WATERROUTE =>
+                    "This movement requires a water route according to the board topology.",
+                ErrorCode.POM_NOT_OWNED_BY_PLAYER =>
+                    "You do not have ownership of the specified Pom.",
+                ErrorCode.REPEAT_ORDERS_FOR_SAME_POM =>
+                    "This Pom has already been assigned an action in the current phase.",
 
                 // ===================
                 // Combat Phase Errors

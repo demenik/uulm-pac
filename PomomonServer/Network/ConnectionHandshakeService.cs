@@ -174,7 +174,8 @@ namespace PomomonServer.Network
                 _sessionManager
             );
 
-            if (await _sessionManager.TryJoinSessionAsync(client, reconnectToken))
+            var error = await _sessionManager.TryJoinSessionAsync(client, reconnectToken);
+            if (error == null)
             {
                 _logger?.LogInformation(
                     $"Handshake: Player {client.Name} successfully connected as {client.Role}.",
@@ -182,9 +183,9 @@ namespace PomomonServer.Network
                 );
                 await client.ListenAsync();
             }
-            else // TODO: returning different kinds of errors to client instead of MAX_PLAYER_COUNT_REACHED
+            else
             {
-                await SendErrorAndCloseAsync(socket, (ErrorCode.MAX_PLAYER_COUNT_REACHED, null));
+                await SendErrorAndCloseAsync(socket, (error.Value, null));
                 return;
             }
         }
