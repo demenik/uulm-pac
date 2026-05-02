@@ -56,6 +56,7 @@ public class IngameClass
                 TerritoryCount = Board.GetTerritoryCount(p.Client.PlayerId),
                 PomCount = Board.GetPomCount(p.Client.PlayerId),
                 BerryCount = p.Berries,
+                WonFights = p.WonFightsThisRound,
                 ArenaCount = Board.GetArenaCount(p.Client.PlayerId, _session.BoardConfig),
                 BerryFarmCount = Board.GetFarmCount(p.Client.PlayerId, _session.BoardConfig)
             }
@@ -349,6 +350,7 @@ public class IngameClass
         foreach (var player in Participants)
         {
             player.AddBerries(economy.Berries);
+            player.WonFightsThisRound = 0;
 
             if (assignments.TryGetValue(player.Client.PlayerId, out var coords))
             {

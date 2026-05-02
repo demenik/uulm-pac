@@ -22,6 +22,11 @@ public class IngamePlayer
     public int Berries { get; set; }
 
     /// <summary>
+    /// Gets or sets the number of fights this player has won in the current round used for Round-Snapshot.
+    /// </summary>
+    public int WonFightsThisRound { get; set; }
+
+    /// <summary>
     /// Gets or sets the cumulative global statistics.
     /// </summary>
     public PlayerStats Stats { get; set; } = new() { PlayerId = Guid.Empty };
@@ -104,6 +109,7 @@ public class IngamePlayer
     public void TrackWonFight()
     {
         Stats.WonFights++;
+        WonFightsThisRound++;
     }
 
     /// <summary>
