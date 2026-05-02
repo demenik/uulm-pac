@@ -251,7 +251,12 @@ public class IngameClass
             return;
 
         if (ingamePlayer.IsEliminated)
-            return;
+        {
+            throw new ProtocolViolationException(
+                ErrorCode.FORBIDDEN_PHASE_ACTION,
+                "Eliminated players cannot perform game actions."
+            );
+        }
 
         bool handled = false;
         if (_currentPhase != null)
