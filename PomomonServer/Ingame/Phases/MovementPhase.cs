@@ -162,6 +162,8 @@ public class MovementPhase : IngamePhase
             // Execute Movements
             foreach (var (pom, from, to) in _pendingMovements[playerId])
             {
+                if (_waterRouteLookup.Contains(((from.X, from.Y), (to.X, to.Y)))) player.TrackSwim();
+
                 Ingame.Board.MovePom(pom, from.X, from.Y, to.X, to.Y);
             }
         }

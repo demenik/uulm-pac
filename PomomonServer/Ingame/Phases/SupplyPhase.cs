@@ -143,7 +143,7 @@ namespace PomomonServer.Ingame
                             cost += matchConfig.Match.arenaExtraHunger;
                         }
 
-                        if (player.SpendBerries(cost))
+                        if (player.SpendBerries(cost, true))
                         {
                             pomToFeed.Fed = true;
                             fedAnyInIter = true;

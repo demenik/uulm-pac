@@ -32,12 +32,24 @@ public class EndPhase : IngamePhase
         var hungryPoms = Ingame
             .Board.AllPoms.Where(pom => !pom.Fed && !pom.IsNewThisRound)
             .ToList();
-        var fleeChance = Session.MatchConfig.Match.PomFleeChance;
-        var pomsThatFled = hungryPoms.Where(_ => _random.NextDouble() < fleeChance).ToList();
 
-        foreach (var pom in pomsThatFled)
+        var pomsThatFled = hungryPoms
+            .Where(_ => _random.NextDouble() < Session.MatchConfig.Match.PomFleeChance)
+            .ToList();
+
+        var fledGroups = pomsThatFled
+            .GroupBy(p => p.OwnerId)
+            .ToList();
+
+        foreach (var group in fledGroups)
         {
-            Ingame.Board.RemovePom(pom);
+            var owner = Ingame.GetPlayer(group.Key);
+            owner?.TrackFledPoms(group.Count());
+
+            foreach (var pom in group)
+            {
+                Ingame.Board.RemovePom(pom);
+            }
         }
 
         foreach (var pom in Ingame.Board.AllPoms)
@@ -49,17 +61,17 @@ public class EndPhase : IngamePhase
 
         Ingame.ApplyTerritoryOwnershipChanges(changedTerritories);
 
-        var eliminatedPlayers = Ingame
-            .Participants.Where(p =>
-                !p.IsEliminated
-                && Ingame.Board.GetPomCount(p.Client.PlayerId) == 0
-                && Ingame.Board.GetTerritoryCount(p.Client.PlayerId) == 0
-            )
-            .ToList();
-
-        foreach (var player in eliminatedPlayers)
+        var eliminatedPlayers = new List<IngamePlayer>();
+        foreach (var player in Ingame.Participants)
         {
-            player.IsEliminated = true;
+            player.UpdateMostUsedPomType();
+
+            if (Ingame.Board.GetPomCount(player.Client.PlayerId) == 0
+               && Ingame.Board.GetTerritoryCount(player.Client.PlayerId) == 0)
+            {
+                player.IsEliminated = true;
+                eliminatedPlayers.Add(player);
+            }
         }
 
         await Session.BroadcastMessage(

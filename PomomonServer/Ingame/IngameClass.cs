@@ -211,13 +211,7 @@ public class IngameClass
         {
             PomomonArenaChampion = winnerId,
             WinReason = reason,
-            PlayerStats = AllParticipants.Select(p => new PlayerStats
-            {
-                PlayerId = p.Client.PlayerId,
-                GainedBerries = p.TotalIncome,
-                SoldBerries = p.TotalExpenses,
-                // TODO: Add other stats
-            }).ToList(),
+            PlayerStats = AllParticipants.Select(p => p.Stats).ToList(),
             RoundStats = RoundHistory.ToDictionary(
                 kvp => kvp.Key.ToString(),
                 kvp => kvp.Value
@@ -335,6 +329,8 @@ public class IngameClass
                 }
             );
 
+            player.TrackGainedTile();
+
             assignments[player.Client.PlayerId] = coords;
             acceptableStartTerritories.RemoveAt(randomIndex);
         }
@@ -356,11 +352,8 @@ public class IngameClass
 
             if (assignments.TryGetValue(player.Client.PlayerId, out var coords))
             {
-                foreach (var pomTypeEntry in economy.Poms)
+                foreach (var (type, count) in economy.Poms)
                 {
-                    var type = pomTypeEntry.Key;
-                    var count = pomTypeEntry.Value;
-
                     for (int i = 0; i < count; i++)
                     {
                         Board.AddPom(
@@ -438,12 +431,28 @@ public class IngameClass
     /// <summary>
     /// Applies the specified territory ownership changes to the board state and saves a snapshot of the game state after applying the changes.
     /// </summary>
-    /// <param name="changes">ChangedTerritorys</param>
+    /// <param name="changes">ChangedTerritories</param>
     public void ApplyTerritoryOwnershipChanges(List<Territory> changes)
     {
         foreach (var change in changes)
         {
             var state = Board.GetOrCreateTerritory(change.X, change.Y);
+
+            if (state.OwnerPlayerId != change.OwnerId)
+            {
+                if (state.OwnerPlayerId.HasValue)
+                {
+                    var previousOwner = GetPlayer(state.OwnerPlayerId.Value);
+                    previousOwner?.TrackLostTile();
+                }
+                if (change.OwnerId.HasValue)
+                {
+                    var newOwner = GetPlayer(change.OwnerId.Value);
+                    newOwner?.TrackGainedTile();
+                }
+            }
+
+
             state.OwnerPlayerId = change.OwnerId;
         }
 
