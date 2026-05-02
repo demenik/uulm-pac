@@ -88,6 +88,7 @@ public class IngameClass
         _session = session;
         PauseManager = new PauseManager(this, _session);
 
+        _session.OnPlayerJoined += HandlePlayerJoined;
         _session.OnPlayerLeft += HandlePlayerLeft;
         _session.OnPlayerReconnected += HandlePlayerReconnected;
         _session.OnGameStarted += HandleGameStarted;
@@ -252,6 +253,12 @@ public class IngameClass
         }
     }
 
+    private async Task HandlePlayerJoined(ConnectedClient client)
+    {
+        if (_session.IsGameRunning)
+            await SendFullSyncToClient(client);
+    }
+
     private async Task HandlePlayerReconnected(ConnectedClient client)
     {
         if (_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
@@ -260,6 +267,43 @@ public class IngameClass
         {
             _ingamePlayers.TryAdd(client.PlayerId, new IngamePlayer(client));
         }
+
+        if (_session.IsGameRunning)
+            await SendFullSyncToClient(client);
+    }
+
+    private async Task SendFullSyncToClient(ConnectedClient client)
+    {
+        await client.SendAsync(GetCurrentGameState());
+
+        if (_currentPhase != null)
+        {
+            var durations = _session.MatchConfig.Durations;
+            int animationDuration = _currentPhase.Type switch
+            {
+                PhaseType.SUPPLY_PHASE => durations.SupplyAnimation,
+                PhaseType.PLACEMENT_PHASE => durations.PlaceAnimation,
+                PhaseType.MOVEMENT_PHASE => durations.MoveAnimation,
+                PhaseType.FIGHT_PHASE => durations.FightingAnimation,
+                PhaseType.END_PHASE => durations.EndAnimation,
+                _ => 0,
+            };
+
+            await client.SendAsync(
+                new PhaseStartData
+                {
+                    Phase = _currentPhase.Type,
+                    Round = _currentRound,
+                    ActionEnd = PhaseExpectedEnd - animationDuration,
+                    PhaseEnd = PhaseExpectedEnd,
+                }
+            );
+        }
+
+        if (PauseManager.IsPaused)
+            await client.SendAsync(
+                new PausedData { Paused = true, TimerStart = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }
+            );
     }
 
     private async Task PlayerSentMessage(ConnectedClient client, object payload)
