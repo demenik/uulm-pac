@@ -61,8 +61,20 @@ public class JoinIngameTests
         long expectedPhaseEnd = ingame.PhaseExpectedEnd;
         long expectedActionEnd = expectedPhaseEnd - matchConfig.Durations.SupplyAnimation;
 
-        Assert.Equal(expectedPhaseEnd, phaseStart.GetProperty("phaseEnd").GetInt64());
-        Assert.Equal(expectedActionEnd, phaseStart.GetProperty("actionEnd").GetInt64());
+        long actualPhaseEnd = phaseStart.GetProperty("phaseEnd").GetInt64();
+        long actualActionEnd = phaseStart.GetProperty("actionEnd").GetInt64();
+
+        // Allow for minor timing differences (e.g. 500ms) between instances
+        // This is necessary because both the internal session IngameClass and the test's IngameClass
+        // react to the same events and start their own timers.
+        Assert.True(
+            Math.Abs(expectedPhaseEnd - actualPhaseEnd) <= 500,
+            $"PhaseEnd mismatch. Expected around {expectedPhaseEnd}, but got {actualPhaseEnd}"
+        );
+        Assert.True(
+            Math.Abs(expectedActionEnd - actualActionEnd) <= 500,
+            $"ActionEnd mismatch. Expected around {expectedActionEnd}, but got {actualActionEnd}"
+        );
     }
 
     [Fact]
