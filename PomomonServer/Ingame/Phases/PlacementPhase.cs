@@ -110,15 +110,29 @@ public class PlacementPhase : IngamePhase
             var player = Ingame.GetPlayer(playerId);
             if (player != null && player.SpendBerries(totalCost))
             {
-                // TODO: Implement actual Pom placement via a centralized factory or service
-                // to avoid manual 'new Pom' instantiation here.
-                // This should iterate through placementData.Placements and add the Poms to Ingame.Board.
                 foreach (var entry in placementData.Placements)
                 {
-                    // Placeholder for actual placement logic
-                    // AddToBoard(player, entry.X, entry.Y, entry.Amount);
+                    AddPomsOfType(player, entry.X, entry.Y, PomType.FIRE, entry.Amount.Fire);
+                    AddPomsOfType(player, entry.X, entry.Y, PomType.WATER, entry.Amount.Water);
+                    AddPomsOfType(player, entry.X, entry.Y, PomType.PLANT, entry.Amount.Plant);
                 }
             }
+        }
+    }
+
+    private void AddPomsOfType(IngamePlayer player, int x, int y, PomType type, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Ingame.Board.AddPom(new Pom
+            {
+                PomId = Guid.NewGuid(),
+                OwnerId = player.Client.PlayerId,
+                Type = type,
+                X = x,
+                Y = y,
+                IsNewThisRound = true
+            });
         }
     }
 
