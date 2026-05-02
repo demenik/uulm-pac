@@ -74,6 +74,8 @@ public class EndPhase : IngamePhase
             }
         }
 
+        Ingame.SaveRoundSnapshot();
+
         await Session.BroadcastMessage(
             new EndMessageData
             {

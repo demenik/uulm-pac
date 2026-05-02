@@ -47,7 +47,10 @@ public class IngameClass
     public IEnumerable<IngamePlayer> AllParticipants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
-    private void SaveRoundSnapshot()
+    /// <summary>
+    /// Saves a snapshot of the current game state for all players at the end of a round, storing it in the RoundHistory dictionary.
+    /// </summary>
+    public void SaveRoundSnapshot()
     {
         RoundHistory[_currentRound] = AllParticipants.ToDictionary(
             p => p.Client.PlayerId,
@@ -350,7 +353,7 @@ public class IngameClass
         foreach (var player in Participants)
         {
             player.AddBerries(economy.Berries);
-            player.WonFightsThisRound = 0;
+            player.WonFightsThisRound = 0; // for optimization in an already used foreach loop
 
             if (assignments.TryGetValue(player.Client.PlayerId, out var coords))
             {
@@ -454,10 +457,7 @@ public class IngameClass
                 }
             }
 
-
             state.OwnerPlayerId = change.OwnerId;
         }
-
-        SaveRoundSnapshot();
     }
 }

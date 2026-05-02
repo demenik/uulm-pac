@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -42,11 +41,6 @@ public class IngamePlayer
     };
 
     /// <summary>
-    /// Gets or sets the snapshot of this player's state for the current round.
-    /// </summary>
-    public RoundPlayerSnapshot RoundSnapshot { get; set; } = new();
-
-    /// <summary>
     /// Adds berries to the player's balance and tracks it as income.
     /// </summary>
     public void AddBerries(int amount)
@@ -74,11 +68,6 @@ public class IngamePlayer
     /// Tracks which water routes have already been paid for this round (directional).
     /// </summary>
     public HashSet<((int x, int y) from, (int x, int y) to)> PaidWaterRoutes { get; } = new();
-
-    /// <summary>
-    /// Gets or sets a value indicating whether this player is ready for the next phase.
-    /// </summary>
-    public bool IsReady { get; set; } // TODO: use or delete this property
 
     /// <summary>
     /// Gets or sets a value indicating whether this player has been eliminated from the game.
@@ -123,7 +112,7 @@ public class IngamePlayer
     /// <summary>
     /// Tracks the number of territories gained.
     /// </summary>
-    public void TrackGainedTile() // TODO: check if startDistribution counts a gainedTile
+    public void TrackGainedTile()
     {
         Stats.GainedTiles++;
     }
@@ -179,11 +168,12 @@ public class IngamePlayer
     }
 
     /// <summary>
-    /// Resets per-round player state, specifically cleared paid water routes.
+    /// Resets per-round player state, specifically cleared paid water routes and round-specific statistics.
     /// </summary>
     public void ResetRoundState()
     {
         PaidWaterRoutes.Clear();
+        WonFightsThisRound = 0;
     }
 
     /// <summary>
