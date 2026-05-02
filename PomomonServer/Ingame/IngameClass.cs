@@ -154,10 +154,11 @@ public class IngameClass
     /// Starts a timer for the current phase. When it expires, the game transitions to the next phase.
     /// </summary>
     /// <param name="durationMs">Total duration of the phase in milliseconds.</param>
-    public void StartPhaseTimer(int durationMs)
+    /// <param name="expectedEnd">Optional pre-calculated end timestamp. If null, it's calculated from current time.</param>
+    public void StartPhaseTimer(int durationMs, long? expectedEnd = null)
     {
         _phaseTimerCts = new CancellationTokenSource();
-        PhaseExpectedEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs;
+        PhaseExpectedEnd = expectedEnd ?? (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs);
         var token = _phaseTimerCts.Token;
 
         _ = Task.Run(

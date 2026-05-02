@@ -105,7 +105,7 @@ public abstract class IngamePhase
         );
 
         // Set up the internal timer for the phase duration
-        Ingame.StartPhaseTimer(actionDuration + animationDuration);
+        Ingame.StartPhaseTimer(actionDuration + animationDuration, phaseEnd);
     }
 
     /// <summary>
