@@ -112,22 +112,25 @@ public class PlacementPhase : IngamePhase
             {
                 foreach (var entry in placementData.Placements)
                 {
-                    AddPomsOfType(player, entry.X, entry.Y, PomType.FIRE, entry.Amount.Fire);
-                    AddPomsOfType(player, entry.X, entry.Y, PomType.WATER, entry.Amount.Water);
-                    AddPomsOfType(player, entry.X, entry.Y, PomType.PLANT, entry.Amount.Plant);
+                    var territory = Ingame.Board.GetOrCreateTerritory(entry.X, entry.Y);
+                    var team = territory.GetOrCreateTeam(player.Client.PlayerId);
+
+                    AddPomsOfType(team, player.Client.PlayerId, entry.X, entry.Y, PomType.FIRE, entry.Amount.Fire);
+                    AddPomsOfType(team, player.Client.PlayerId, entry.X, entry.Y, PomType.WATER, entry.Amount.Water);
+                    AddPomsOfType(team, player.Client.PlayerId, entry.X, entry.Y, PomType.PLANT, entry.Amount.Plant);
                 }
             }
         }
     }
 
-    private void AddPomsOfType(IngamePlayer player, int x, int y, PomType type, int count)
+    private void AddPomsOfType(PlayerTeamState team, Guid ownerId, int x, int y, PomType type, int count)
     {
         for (int i = 0; i < count; i++)
         {
-            Ingame.Board.AddPom(new Pom
+            team.AddPom(new Pom
             {
                 PomId = Guid.NewGuid(),
-                OwnerId = player.Client.PlayerId,
+                OwnerId = ownerId,
                 Type = type,
                 X = x,
                 Y = y,
