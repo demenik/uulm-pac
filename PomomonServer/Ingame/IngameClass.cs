@@ -353,7 +353,6 @@ public class IngameClass
         foreach (var player in Participants)
         {
             player.AddBerries(economy.Berries);
-            player.WonFightsThisRound = 0; // for optimization in an already used foreach loop
 
             if (assignments.TryGetValue(player.Client.PlayerId, out var coords))
             {
