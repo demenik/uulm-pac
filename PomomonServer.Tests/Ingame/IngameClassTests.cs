@@ -421,6 +421,7 @@ public class IngameClassTests
 
         // Act
         ingame.ApplyTerritoryOwnershipChanges(changes);
+        ingame.SaveRoundSnapshot();
 
         // Assert
         Assert.Equal(updatedOwner, ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId);
@@ -443,6 +444,7 @@ public class IngameClassTests
 
         // Act
         ingame.ApplyTerritoryOwnershipChanges([]);
+        ingame.SaveRoundSnapshot();
 
         // Assert
         Assert.Equal(historyBefore + 1, ingame.RoundHistory.Count);

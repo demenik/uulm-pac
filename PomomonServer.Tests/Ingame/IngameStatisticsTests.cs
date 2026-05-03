@@ -207,4 +207,54 @@ public class IngameStatisticsTests
         // Water route cost is 2 in default config
         Assert.Equal(2, p1.Stats.SoldBerries);
     }
+
+    [Fact]
+    public async Task ApplyTerritoryOwnership_SnapshotSafesRight()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), _config, _boardConfig, 10);
+        var ingame = new IngameClass(session);
+        var p1Id = Guid.NewGuid();
+        var p2Id = Guid.NewGuid();
+
+        var p1Client = Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1");
+        var p2Client = Helpers.CreateTestConnectedClient(p2Id, session.Id, "P2");
+
+        var ingamePlayersField = typeof(IngameClass).GetField("_ingamePlayers", BindingFlags.NonPublic | BindingFlags.Instance);
+        var ingamePlayers = (ConcurrentDictionary<Guid, IngamePlayer>)ingamePlayersField!.GetValue(ingame)!;
+
+        var p1 = new IngamePlayer(p1Client);
+        var p2 = new IngamePlayer(p2Client);
+        ingamePlayers.TryAdd(p1Id, p1);
+        ingamePlayers.TryAdd(p2Id, p2);
+
+        ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId = p1Id;
+
+        var pom = new Pom { PomId = Guid.NewGuid(), OwnerId = p1Id, Type = PomType.WATER, X = 0, Y = 0 };
+        ingame.Board.AddPom(pom);
+
+        p1.WonFightsThisRound = 1; // Simulate that P1 won a fight this round
+
+        var changes = new List<Territory>
+        {
+            new() { X = 0, Y = 0, OwnerId = p2Id }, // P1 loses to P2
+            new() { X = 1, Y = 0, OwnerId = p1Id }  // P1 gains new tile
+        };
+
+        // Act
+        ingame.ApplyTerritoryOwnershipChanges(changes);
+        ingame.SaveRoundSnapshot();
+
+        p1.WonFightsThisRound = 0;
+        p1.AddBerries(50);
+
+        // Assert
+        Assert.True(ingame.RoundHistory.ContainsKey(1));
+        var snapshot = ingame.RoundHistory[1][p1Id];
+
+        Assert.Equal(1, snapshot.TerritoryCount); // P1 lost (0,0) but gained (1,0)
+        Assert.Equal(1, snapshot.PomCount);
+        Assert.Equal(1, snapshot.WonFights);
+        Assert.Equal(p1.Berries - 50, snapshot.BerryCount); // Snapshot should have old berry count
+    }
 }

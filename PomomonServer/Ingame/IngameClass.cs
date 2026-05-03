@@ -58,7 +58,10 @@ public class IngameClass
     public IEnumerable<IngamePlayer> AllParticipants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
 
-    private void SaveRoundSnapshot()
+    /// <summary>
+    /// Saves a snapshot of the current game state for all players at the end of a round, storing it in the RoundHistory dictionary.
+    /// </summary>
+    public void SaveRoundSnapshot()
     {
         RoundHistory[_currentRound] = AllParticipants.ToDictionary(
             p => p.Client.PlayerId,
@@ -67,6 +70,7 @@ public class IngameClass
                 TerritoryCount = Board.GetTerritoryCount(p.Client.PlayerId),
                 PomCount = Board.GetPomCount(p.Client.PlayerId),
                 BerryCount = p.Berries,
+                WonFights = p.WonFightsThisRound,
                 ArenaCount = Board.GetArenaCount(p.Client.PlayerId, _session.BoardConfig),
                 BerryFarmCount = Board.GetFarmCount(p.Client.PlayerId, _session.BoardConfig)
             }
@@ -486,10 +490,7 @@ public class IngameClass
                 }
             }
 
-
             state.OwnerPlayerId = change.OwnerId;
         }
-
-        SaveRoundSnapshot();
     }
 }
