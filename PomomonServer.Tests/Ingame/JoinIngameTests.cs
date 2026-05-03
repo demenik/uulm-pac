@@ -128,6 +128,7 @@ public class JoinIngameTests
             client1,
             new PauseRequestData { Pause = true }
         );
+        await ingame.TransitionToPhase(PhaseType.PLACEMENT_PHASE);
 
         // Act - Reconnect
         var socketReconnect = new FakeWebSocket();

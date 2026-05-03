@@ -170,6 +170,9 @@ public class LobbyClass
 
     private async Task PlayerSentMessage(ConnectedClient client, object payload)
     {
+        if (_session.IsGameRunning)
+            return;
+
         if (payload is PauseRequestData)
         {
             throw new ProtocolViolationException(ErrorCode.CANT_PAUSE_IN_LOBBY);

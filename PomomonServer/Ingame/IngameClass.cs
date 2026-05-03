@@ -122,7 +122,11 @@ public class IngameClass
     public async Task TransitionToPhase(PhaseType type)
     {
         CancelPhaseTimer();
-        PauseManager.Reset();
+
+        if (await PauseManager.ExecutePauseIfRequestedAsync(type))
+        {
+            return;
+        }
 
         _currentPhase = CreatePhaseInstance(type);
 
@@ -303,7 +307,7 @@ public class IngameClass
 
         if (PauseManager.IsPaused)
             await client.SendAsync(
-                new PausedData { Paused = true, TimerStart = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }
+                new PausedData { Paused = true, TimerStart = PauseManager.PauseStartedAtMs }
             );
     }
 
