@@ -101,33 +101,29 @@ public class PauseManager
                 PauseRequested = true;
             }
         }
-        else
+        else if (IsPaused)
         {
-            if (IsPaused)
+            IsPaused = false;
+            PauseRequested = false;
+
+            if (_pendingPhase.HasValue)
             {
-                IsPaused = false;
-                PauseRequested = false;
+                var phaseToStart = _pendingPhase.Value;
+                _pendingPhase = null;
 
-                if (_pendingPhase.HasValue)
-                {
-                    var phaseToStart = _pendingPhase.Value;
-                    _pendingPhase = null;
+                await _session.BroadcastMessage(
+                    new PausedData
+                    {
+                        Paused = false,
+                        TimerStart = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                    }
+                );
 
-                    await _session.BroadcastMessage(
-                        new PausedData
-                        {
-                            Paused = false,
-                            TimerStart = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                        }
-                    );
-
-                    await _ingame.TransitionToPhase(phaseToStart);
-                }
-            }
-            else
-            {
-                PauseRequested = false;
+                await _ingame.TransitionToPhase(phaseToStart);
             }
         }
+
+        // TODO: Send error if e.g. "pause": false and the game is not paused?
+        // See https://discord.com/channels/1450090558377693212/1500791139022667797/1500791139022667797
     }
 }

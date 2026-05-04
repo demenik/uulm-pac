@@ -256,11 +256,11 @@ public class PauseTests
         );
 
         // Assert
-        Assert.False(_ingame.PauseManager.PauseRequested);
+        Assert.True(_ingame.PauseManager.PauseRequested);
         Assert.False(_ingame.PauseManager.IsPaused);
 
-        // Transition should NOT pause
+        // Transition should STILL pause
         await _ingame.TransitionToPhase(PhaseType.SUPPLY_PHASE);
-        Assert.False(_ingame.PauseManager.IsPaused);
+        Assert.True(_ingame.PauseManager.IsPaused);
     }
 }
