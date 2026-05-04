@@ -11,6 +11,9 @@ namespace PomomonServer.Network
     /// </summary>
     public class Session
     {
+        private LobbyClass _lobby;
+        private IngameClass _ingame;
+
         /// <summary> Gets the unique identifier for this session. </summary>
         public Guid Id { get; }
 
@@ -47,35 +50,18 @@ namespace PomomonServer.Network
         /// <summary> Thread-safe dictionary storing all currently associated players, keyed by their unique PlayerId. </summary>
         private readonly ConcurrentDictionary<Guid, ConnectedClient> _players = new();
 
-        /// <summary> Occurs when a new player successfully joins the session for the first time. </summary>
-        public event Func<ConnectedClient, Task>? OnPlayerJoined;
-
-        /// <summary> Occurs when an existing player reconnects to the session after a connection loss. </summary>
-        public event Func<ConnectedClient, Task>? OnPlayerReconnected;
-
-        /// <summary> Occurs when the game match officially starts. </summary>
-        public event Func<Task>? OnGameStarted;
-
         /// <summary>
-        /// Marks the game as running and triggers the <see cref="OnGameStarted"/> event.
+        /// Marks the game as running and notifies the <see cref="IngameClass"/>.
         /// </summary>
         public async Task StartGame()
         {
             IsGameRunning = true;
-            if (OnGameStarted != null)
-            {
-                var tasks = OnGameStarted.GetInvocationList().Cast<Func<Task>>().Select(h => h());
-                await Task.WhenAll(tasks);
-            }
+            await _ingame.HandleGameStarted();
         }
 
         /// <summary> Occurs when any connected player sends a message. </summary>
-        public event MessageRecievedHandler? OnPlayerMessage;
         private readonly ConcurrentDictionary<Guid, MessageRecievedHandler> _clientMessageHandlers =
             new();
-
-        /// <summary> Occurs when a player is removed from the session. </summary>
-        public event Func<Guid, Task>? OnPlayerLeft;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="Session"/> class.
@@ -96,15 +82,15 @@ namespace PomomonServer.Network
             BoardConfig = boardConfig;
             MessageLimitPerSecond = messageLimitPerSecond;
 
-            new LobbyClass(this);
-            new IngameClass(this);
+            _lobby = new LobbyClass(this);
+            _ingame = new IngameClass(this);
         }
 
         /// <summary> Gets a read-only collection of all clients currently connected to this session. </summary>
         public IReadOnlyCollection<ConnectedClient> Players => _players.Values.ToList();
 
         /// <summary>
-        /// Adds a player to the session and triggers the <see cref="OnPlayerJoined"/> event.
+        /// Adds a player to the session and notifies the <see cref="LobbyClass"/>.
         /// </summary>
         /// <param name="client">The connected client representing the player.</param>
         /// <returns>
@@ -133,33 +119,29 @@ namespace PomomonServer.Network
             {
                 MessageRecievedHandler handler = async (ConnectedClient client, object payload) =>
                 {
-                    if (OnPlayerMessage != null)
-                    {
-                        var tasks = OnPlayerMessage
-                            .GetInvocationList()
-                            .Cast<MessageRecievedHandler>()
-                            .Select(h => h(client, payload));
-                        await Task.WhenAll(tasks);
-                    }
+                    if (IsGameRunning)
+                        await _ingame.PlayerSentMessage(client, payload);
+                    else
+                        await _lobby.PlayerSentMessage(client, payload);
                 };
                 _clientMessageHandlers.TryAdd(client.PlayerId, handler);
                 client.OnMessageReceived += handler;
 
-                if (OnPlayerJoined != null)
+                if (!IsGameRunning)
                 {
-                    var tasks = OnPlayerJoined
-                        .GetInvocationList()
-                        .Cast<Func<ConnectedClient, Task>>()
-                        .Select(h => h(client));
-                    await Task.WhenAll(tasks);
+                    await _lobby.HandlePlayerJoined(client);
+                    return null;
                 }
-                return null;
+                else
+                {
+                    return ErrorCode.GAME_ALREADY_RUNNING;
+                }
             }
             return ErrorCode.ALREADY_CONNECTED;
         }
 
         /// <summary>
-        /// Replaces an existing player's client with a new connection and triggers the <see cref="OnPlayerReconnected"/> event.
+        /// Replaces an existing player's client with a new connection and notifies either the <see cref="LobbyClass"/> or <see cref="IngameClass"/>.
         /// </summary>
         /// <param name="client">The new connected client instance for the reconnecting player.</param>
         /// <returns>
@@ -179,35 +161,28 @@ namespace PomomonServer.Network
                     object payload
                 ) =>
                 {
-                    if (OnPlayerMessage != null)
-                    {
-                        var tasks = OnPlayerMessage
-                            .GetInvocationList()
-                            .Cast<MessageRecievedHandler>()
-                            .Select(h => h(client, payload));
-                        await Task.WhenAll(tasks);
-                    }
+                    if (IsGameRunning)
+                        await _ingame.PlayerSentMessage(client, payload);
+                    else
+                        await _lobby.PlayerSentMessage(client, payload);
                 };
                 _clientMessageHandlers.TryAdd(client.PlayerId, newHandler);
                 client.OnMessageReceived += newHandler;
 
                 _players[client.PlayerId] = client;
 
-                if (OnPlayerReconnected != null)
-                {
-                    var tasks = OnPlayerReconnected
-                        .GetInvocationList()
-                        .Cast<Func<ConnectedClient, Task>>()
-                        .Select(h => h(client));
-                    await Task.WhenAll(tasks);
-                }
+                if (IsGameRunning)
+                    await _ingame.HandlePlayerReconnected(client);
+                else
+                    await _lobby.HandlePlayerReconnected(client);
+
                 return true;
             }
             return false;
         }
 
         /// <summary>
-        /// Removes a player from the session by their ID and triggers the <see cref="OnPlayerLeft"/> event.
+        /// Removes a player from the session by their ID and notifies either <see cref="LobbyClass"/> or <see cref="IngameClass"/>.
         /// </summary>
         /// <param name="playerId">The unique ID of the player to remove.</param>
         /// <returns>A task representing the asynchronous removal operation.</returns>
@@ -220,14 +195,11 @@ namespace PomomonServer.Network
                     client.OnMessageReceived -= oldHandler;
                 }
 
-                if (OnPlayerLeft != null)
-                {
-                    var tasks = OnPlayerLeft
-                        .GetInvocationList()
-                        .Cast<Func<Guid, Task>>()
-                        .Select(h => h(playerId));
-                    await Task.WhenAll(tasks);
-                }
+                if (IsGameRunning)
+                    await _ingame.HandlePlayerLeft(playerId);
+                else
+                    await _lobby.HandlePlayerLeft(playerId);
+
                 await Task.FromResult(true);
             }
         }

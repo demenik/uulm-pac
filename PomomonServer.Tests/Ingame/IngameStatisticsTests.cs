@@ -18,6 +18,10 @@ public class IngameStatisticsTests
         // Arrange
         var session = new Session(Guid.NewGuid(), _config, _boardConfig, 10);
         var ingame = new IngameClass(session);
+
+        var ingameField = typeof(Session).GetField("_ingame", BindingFlags.NonPublic | BindingFlags.Instance);
+        ingameField!.SetValue(session, ingame);
+
         var p1Id = Guid.NewGuid();
         await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER));
 

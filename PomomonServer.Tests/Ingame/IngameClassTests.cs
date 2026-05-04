@@ -13,7 +13,13 @@ public class IngameClassTests
     {
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
-        _ = new TestableIngameClass(session);
+        var ingame = new TestableIngameClass(session);
+
+        var ingameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        ingameField!.SetValue(session, ingame);
 
         var socket = new FakeWebSocket();
         var client = Helpers.CreateTestConnectedClient(
@@ -41,6 +47,12 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
 
         var type = typeof(IngameClass);
         var currentPhaseField = type.GetField(
@@ -91,6 +103,13 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var socket = new FakeWebSocket();
         var client = Helpers.CreateTestConnectedClient(
             playerId: Guid.NewGuid(),
@@ -133,6 +152,12 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var type = typeof(IngameClass);
         var currentRoundField = type.GetField(
             "_currentRound",
@@ -172,6 +197,12 @@ public class IngameClassTests
 
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
 
         var sessionManager = Helpers.CreateTestSessionManager();
         var player1 = new ConnectedClient(
@@ -236,6 +267,13 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var p1Id = Guid.NewGuid();
         var p2Id = Guid.NewGuid();
 
@@ -261,9 +299,18 @@ public class IngameClassTests
         var matchConfig = MatchConfig.Default;
         var session = new Session(Guid.NewGuid(), matchConfig, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var p1Id = Guid.NewGuid();
 
-        await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER));
+        await session.AddPlayerAsync(
+            Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER)
+        );
 
         // Act
         await session.StartGame();
@@ -296,6 +343,12 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var strongestOwner = Guid.NewGuid();
         var previousOwner = Guid.NewGuid();
 
@@ -320,6 +373,12 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var ownerA = Guid.NewGuid();
         var ownerB = Guid.NewGuid();
 
@@ -341,6 +400,12 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var strongestOwner = Guid.NewGuid();
         var previousOwner = Guid.NewGuid();
 
@@ -361,6 +426,12 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
 
         var currentOwner = Guid.NewGuid();
         var otherOwner = Guid.NewGuid();
@@ -386,6 +457,12 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), matchConfig, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var strongestOwner = Guid.NewGuid();
         var previousOwner = Guid.NewGuid();
 
@@ -406,6 +483,12 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var existingOwner = Guid.NewGuid();
         var updatedOwner = Guid.NewGuid();
         var newTerritoryOwner = Guid.NewGuid();
@@ -415,8 +498,18 @@ public class IngameClassTests
 
         var changes = new List<Territory>
         {
-            new() { X = 0, Y = 0, OwnerId = updatedOwner },
-            new() { X = 2, Y = 0, OwnerId = newTerritoryOwner }
+            new()
+            {
+                X = 0,
+                Y = 0,
+                OwnerId = updatedOwner,
+            },
+            new()
+            {
+                X = 2,
+                Y = 0,
+                OwnerId = newTerritoryOwner,
+            },
         };
 
         // Act
@@ -439,6 +532,12 @@ public class IngameClassTests
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
 
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         ingame.Board.GetOrCreateTerritory(1, 1).OwnerPlayerId = Guid.NewGuid();
         var historyBefore = ingame.RoundHistory.Count;
 
@@ -456,11 +555,28 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var player1Id = Guid.NewGuid();
         var player2Id = Guid.NewGuid();
 
-        var player1Client = Helpers.CreateTestConnectedClient(player1Id, session.Id, "P1", PlayerRole.PLAYER);
-        var player2Client = Helpers.CreateTestConnectedClient(player2Id, session.Id, "P2", PlayerRole.PLAYER);
+        var player1Client = Helpers.CreateTestConnectedClient(
+            player1Id,
+            session.Id,
+            "P1",
+            PlayerRole.PLAYER
+        );
+        var player2Client = Helpers.CreateTestConnectedClient(
+            player2Id,
+            session.Id,
+            "P2",
+            PlayerRole.PLAYER
+        );
 
         var ingamePlayersField = typeof(IngameClass).GetField(
             "_ingamePlayers",
@@ -470,7 +586,6 @@ public class IngameClassTests
             (ConcurrentDictionary<Guid, IngamePlayer>)ingamePlayersField!.GetValue(ingame)!;
         ingamePlayers.TryAdd(player1Id, new IngamePlayer(player1Client));
         ingamePlayers.TryAdd(player2Id, new IngamePlayer(player2Client));
-
 
         // Act
         var foundPlayer1 = ingame.GetPlayer(player1Id);
@@ -489,6 +604,13 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var nonExistentPlayerId = Guid.NewGuid();
 
         // Act
@@ -504,8 +626,20 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var playerId = Guid.NewGuid();
-        var client = Helpers.CreateTestConnectedClient(playerId, session.Id, "P1", PlayerRole.PLAYER);
+        var client = Helpers.CreateTestConnectedClient(
+            playerId,
+            session.Id,
+            "P1",
+            PlayerRole.PLAYER
+        );
         await session.AddPlayerAsync(client);
         await session.StartGame();
 
@@ -514,12 +648,7 @@ public class IngameClassTests
         Assert.False(player.IsEliminated);
 
         // Act
-        var handlePlayerLeftMethod = typeof(IngameClass).GetMethod(
-            "HandlePlayerLeft",
-            BindingFlags.NonPublic | BindingFlags.Instance
-        );
-        Assert.NotNull(handlePlayerLeftMethod);
-        await (Task)handlePlayerLeftMethod.Invoke(ingame, new object[] { playerId })!;
+        await ingame.HandlePlayerLeft(playerId);
 
         // Assert
         Assert.True(player.IsEliminated);
@@ -531,21 +660,26 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
         var player1Id = Guid.NewGuid();
         var player2Id = Guid.NewGuid();
 
-        await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(player1Id, session.Id, "P1", PlayerRole.PLAYER));
-        await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(player2Id, session.Id, "P2", PlayerRole.PLAYER));
+        await session.AddPlayerAsync(
+            Helpers.CreateTestConnectedClient(player1Id, session.Id, "P1", PlayerRole.PLAYER)
+        );
+        await session.AddPlayerAsync(
+            Helpers.CreateTestConnectedClient(player2Id, session.Id, "P2", PlayerRole.PLAYER)
+        );
         await session.StartGame();
 
-        var handlePlayerLeftMethod = typeof(IngameClass).GetMethod(
-            "HandlePlayerLeft",
-            BindingFlags.NonPublic | BindingFlags.Instance
-        );
-        Assert.NotNull(handlePlayerLeftMethod);
-
         // Act - Eliminate player2
-        await (Task)handlePlayerLeftMethod.Invoke(ingame, new object[] { player2Id })!;
+        await ingame.HandlePlayerLeft(player2Id);
 
         // Assert
         Assert.Equal(2, ingame.AllParticipants.Count()); // All players, including eliminated
@@ -596,18 +730,21 @@ public class IngameClassTests
             return Task.FromResult(HandledResult);
         }
     }
+
     private static void AddPoms(IngameClass ingame, Guid ownerId, int x, int y, int count)
     {
         for (int i = 0; i < count; i++)
         {
-            ingame.Board.AddPom(new Pom
-            {
-                PomId = Guid.NewGuid(),
-                OwnerId = ownerId,
-                Type = PomType.FIRE,
-                X = x,
-                Y = y,
-            });
+            ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerId,
+                    Type = PomType.FIRE,
+                    X = x,
+                    Y = y,
+                }
+            );
         }
     }
 }

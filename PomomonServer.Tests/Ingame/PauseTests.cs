@@ -20,23 +20,20 @@ public class TestableSession : Session
         : base(id, matchConfig, boardConfig, messageLimitPerSecond) { }
 
     /// <summary>
-    /// Manually triggers the OnPlayerMessage event for testing purposes.
-    /// Awaits all subscribers to ensure exceptions are propagated.
+    /// Manually triggers the message received logic for testing purposes.
     /// </summary>
     public async Task TriggerPlayerMessage(ConnectedClient client, object payload)
     {
         var field = typeof(Session).GetField(
-            "OnPlayerMessage",
+            "_clientMessageHandlers",
             BindingFlags.NonPublic | BindingFlags.Instance
         );
-        var handler = (MessageRecievedHandler)field!.GetValue(this)!;
+        var handlers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, MessageRecievedHandler>)field!.GetValue(this)!;
 
-        var tasks = handler
-            .GetInvocationList()
-            .Cast<MessageRecievedHandler>()
-            .Select(h => h(client, payload));
-
-        await Task.WhenAll(tasks);
+        if (handlers.TryGetValue(client.PlayerId, out var handler))
+        {
+            await handler(client, payload);
+        }
     }
 }
 
@@ -68,6 +65,11 @@ public class PauseTests
 
         _ingame = new IngameClass(_session);
         _lobby = new LobbyClass(_session);
+
+        var ingameField = typeof(Session).GetField("_ingame", BindingFlags.NonPublic | BindingFlags.Instance);
+        ingameField!.SetValue(_session, _ingame);
+        var lobbyField = typeof(Session).GetField("_lobby", BindingFlags.NonPublic | BindingFlags.Instance);
+        lobbyField!.SetValue(_session, _lobby);
 
         _playerA = new ConnectedClient(
             Guid.NewGuid(),
@@ -102,6 +104,26 @@ public class PauseTests
             null!
         );
 
+        var playersField = typeof(Session).GetField("_players", BindingFlags.NonPublic | BindingFlags.Instance);
+        var sessionPlayers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, ConnectedClient>)playersField!.GetValue(_session)!;
+        sessionPlayers.TryAdd(_playerA.PlayerId, _playerA);
+        sessionPlayers.TryAdd(_playerB.PlayerId, _playerB);
+
+        // Setup message handlers in Session
+        var handlersField = typeof(Session).GetField("_clientMessageHandlers", BindingFlags.NonPublic | BindingFlags.Instance);
+        var handlers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, MessageRecievedHandler>)handlersField!.GetValue(_session)!;
+
+        MessageRecievedHandler handler = async (ConnectedClient client, object payload) =>
+        {
+            if (_session.IsGameRunning)
+                await _ingame.PlayerSentMessage(client, payload);
+            else
+                await _lobby.PlayerSentMessage(client, payload);
+        };
+
+        handlers.TryAdd(_playerA.PlayerId, handler);
+        handlers.TryAdd(_playerB.PlayerId, handler);
+
         var field = typeof(IngameClass).GetField(
             "_ingamePlayers",
             BindingFlags.NonPublic | BindingFlags.Instance
@@ -110,6 +132,8 @@ public class PauseTests
             field!.GetValue(_ingame)!;
         players.TryAdd(_playerA.PlayerId, new IngamePlayer(_playerA));
         players.TryAdd(_playerB.PlayerId, new IngamePlayer(_playerB));
+
+        _session.IsGameRunning = true;
     }
 
     [Fact]
@@ -196,6 +220,7 @@ public class PauseTests
     public async Task HandlePauseRequest_InLobby_ThrowsError()
     {
         // Arrange
+        _session.IsGameRunning = false;
         var pauseRequest = new PauseRequestData { Pause = true };
 
         // Act & Assert

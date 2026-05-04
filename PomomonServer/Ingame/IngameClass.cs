@@ -49,8 +49,7 @@ public class IngameClass
     /// <summary>
     /// Gets all players (Players and AI) who are still actively participating in the match.
     /// </summary>
-    public IEnumerable<IngamePlayer> Participants =>
-        AllParticipants.Where(p => !p.IsEliminated);
+    public IEnumerable<IngamePlayer> Participants => AllParticipants.Where(p => !p.IsEliminated);
 
     /// <summary>
     /// Gets all players (Players and AI) who are or were part of the match.
@@ -72,7 +71,7 @@ public class IngameClass
                 BerryCount = p.Berries,
                 WonFights = p.WonFightsThisRound,
                 ArenaCount = Board.GetArenaCount(p.Client.PlayerId, _session.BoardConfig),
-                BerryFarmCount = Board.GetFarmCount(p.Client.PlayerId, _session.BoardConfig)
+                BerryFarmCount = Board.GetFarmCount(p.Client.PlayerId, _session.BoardConfig),
             }
         );
     }
@@ -91,15 +90,10 @@ public class IngameClass
     {
         _session = session;
         PauseManager = new PauseManager(this, _session);
-
-        _session.OnPlayerLeft += HandlePlayerLeft;
-        _session.OnPlayerReconnected += HandlePlayerReconnected;
-        _session.OnGameStarted += HandleGameStarted;
-
-        _session.OnPlayerMessage += PlayerSentMessage;
     }
 
-    private async Task HandleGameStarted()
+    /// <summary> Handle game start. </summary>
+    public async Task HandleGameStarted()
     {
         foreach (var player in _session.Players)
         {
@@ -239,16 +233,17 @@ public class IngameClass
             PomomonArenaChampion = winnerId,
             WinReason = reason,
             PlayerStats = AllParticipants.Select(p => p.Stats).ToList(),
-            RoundStats = RoundHistory.ToDictionary(
-                kvp => kvp.Key.ToString(),
-                kvp => kvp.Value
-            )
+            RoundStats = RoundHistory.ToDictionary(kvp => kvp.Key.ToString(), kvp => kvp.Value),
         };
 
         await _session.BroadcastMessage(victoryData);
     }
 
-    private async Task HandlePlayerLeft(Guid playerId)
+    /// <summary>
+    /// Handles the logic when a player leaves the session during the ingame phase.
+    /// </summary>
+    /// <param name="playerId">The unique identifier of the player who left.</param>
+    public async Task HandlePlayerLeft(Guid playerId)
     {
         if (_ingamePlayers.TryGetValue(playerId, out var player))
         {
@@ -256,7 +251,11 @@ public class IngameClass
         }
     }
 
-    private async Task HandlePlayerReconnected(ConnectedClient client)
+    /// <summary>
+    /// Handles the logic when a player reconnects to the session during the ingame phase.
+    /// </summary>
+    /// <param name="client">The connected client representing the reconnected player.</param>
+    public async Task HandlePlayerReconnected(ConnectedClient client)
     {
         if (_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             ingamePlayer.ReconnectClient(client);
@@ -266,7 +265,12 @@ public class IngameClass
         }
     }
 
-    private async Task PlayerSentMessage(ConnectedClient client, object payload)
+    /// <summary>
+    /// Processes a message sent by a player during the ingame phase.
+    /// </summary>
+    /// <param name="client">The client that sent the message.</param>
+    /// <param name="payload">The message payload.</param>
+    public async Task PlayerSentMessage(ConnectedClient client, object payload)
     {
         if (payload is PauseRequestData pauseRequest)
         {
