@@ -39,14 +39,24 @@ public class LobbyClass
     private async Task HandlePlayerJoined(ConnectedClient client)
     {
         _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
-        ResetTimer();
+
+        if (client.Role == PlayerRole.PLAYER)
+            ResetTimer();
+
         await BroadcastLobbyStateAsync();
     }
 
     private async Task HandlePlayerLeft(Guid playerId)
     {
         _lobbyPlayers.TryRemove(playerId, out _);
-        ResetTimer();
+
+        if (Participants.Count() < 2)
+        {
+            _timerCts?.Cancel();
+            _timerCts = null;
+            _timerStart = 0;
+        }
+
         await BroadcastLobbyStateAsync();
     }
 
@@ -57,7 +67,9 @@ public class LobbyClass
         else
         {
             _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
-            ResetTimer();
+
+            if (client.Role == PlayerRole.PLAYER)
+                ResetTimer();
         }
 
         await BroadcastLobbyStateAsync();
@@ -238,10 +250,7 @@ public class LobbyClass
     {
         if (player.Client.Role == PlayerRole.SPECTATOR)
         {
-            throw new InvalidMessageException(
-                null,
-                "Spectators cannot be ready."
-            );
+            throw new InvalidMessageException(null, "Spectators cannot be ready.");
         }
 
         if (data.Ready && player.SelectedCharacter == CharacterType.NONE)
