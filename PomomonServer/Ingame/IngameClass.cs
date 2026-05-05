@@ -92,6 +92,7 @@ public class IngameClass
         _session = session;
         PauseManager = new PauseManager(this, _session);
 
+        _session.OnPlayerJoined += HandlePlayerJoined;
         _session.OnPlayerLeft += HandlePlayerLeft;
         _session.OnPlayerReconnected += HandlePlayerReconnected;
         _session.OnGameStarted += HandleGameStarted;
@@ -125,7 +126,11 @@ public class IngameClass
     public async Task TransitionToPhase(PhaseType type)
     {
         CancelPhaseTimer();
-        PauseManager.Reset();
+
+        if (await PauseManager.ExecutePauseIfRequestedAsync(type))
+        {
+            return;
+        }
 
         _currentPhase = CreatePhaseInstance(type);
 
@@ -157,10 +162,11 @@ public class IngameClass
     /// Starts a timer for the current phase. When it expires, the game transitions to the next phase.
     /// </summary>
     /// <param name="durationMs">Total duration of the phase in milliseconds.</param>
-    public void StartPhaseTimer(int durationMs)
+    /// <param name="expectedEnd">Optional pre-calculated end timestamp. If null, it's calculated from current time.</param>
+    public void StartPhaseTimer(int durationMs, long? expectedEnd = null)
     {
         _phaseTimerCts = new CancellationTokenSource();
-        PhaseExpectedEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs;
+        PhaseExpectedEnd = expectedEnd ?? (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs);
         var token = _phaseTimerCts.Token;
 
         _ = Task.Run(
@@ -256,6 +262,12 @@ public class IngameClass
         }
     }
 
+    private async Task HandlePlayerJoined(ConnectedClient client)
+    {
+        if (_session.IsGameRunning)
+            await SendFullSyncToClient(client);
+    }
+
     private async Task HandlePlayerReconnected(ConnectedClient client)
     {
         if (_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
@@ -264,6 +276,43 @@ public class IngameClass
         {
             _ingamePlayers.TryAdd(client.PlayerId, new IngamePlayer(client));
         }
+
+        if (_session.IsGameRunning)
+            await SendFullSyncToClient(client);
+    }
+
+    private async Task SendFullSyncToClient(ConnectedClient client)
+    {
+        await client.SendAsync(GetCurrentGameState());
+
+        if (_currentPhase != null)
+        {
+            var durations = _session.MatchConfig.Durations;
+            int animationDuration = _currentPhase.Type switch
+            {
+                PhaseType.SUPPLY_PHASE => durations.SupplyAnimation,
+                PhaseType.PLACEMENT_PHASE => durations.PlaceAnimation,
+                PhaseType.MOVEMENT_PHASE => durations.MoveAnimation,
+                PhaseType.FIGHT_PHASE => durations.FightingAnimation,
+                PhaseType.END_PHASE => durations.EndAnimation,
+                _ => 0,
+            };
+
+            await client.SendAsync(
+                new PhaseStartData
+                {
+                    Phase = _currentPhase.Type,
+                    Round = _currentRound,
+                    ActionEnd = PhaseExpectedEnd - animationDuration,
+                    PhaseEnd = PhaseExpectedEnd,
+                }
+            );
+        }
+
+        if (PauseManager.IsPaused)
+            await client.SendAsync(
+                new PausedData { Paused = true, TimerStart = PauseManager.PauseStartedAtMs }
+            );
     }
 
     private async Task PlayerSentMessage(ConnectedClient client, object payload)

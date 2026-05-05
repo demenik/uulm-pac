@@ -15,7 +15,18 @@ public class PauseManager
     /// Gets a value indicating whether the game is currently paused.
     /// </summary>
     public bool IsPaused { get; private set; }
-    private int _remainingDurationMs;
+
+    /// <summary>
+    /// Gets a value indicating whether a pause has been requested for the next phase.
+    /// </summary>
+    public bool PauseRequested { get; private set; }
+
+    /// <summary>
+    /// Gets the Unix timestamp (in milliseconds) when the current pause started.
+    /// </summary>
+    public long PauseStartedAtMs { get; private set; }
+
+    private PhaseType? _pendingPhase;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PauseManager"/> class.
@@ -29,12 +40,37 @@ public class PauseManager
     }
 
     /// <summary>
-    /// Resets the pause state. Should be called when a new phase starts.
+    /// Resets the pause state. Should be called when a new game starts.
     /// </summary>
     public void Reset()
     {
         IsPaused = false;
-        _remainingDurationMs = 0;
+        PauseRequested = false;
+        _pendingPhase = null;
+        PauseStartedAtMs = 0;
+    }
+
+    /// <summary>
+    /// Checks if a pause was requested and enters the paused state if so.
+    /// This should be called during phase transitions.
+    /// </summary>
+    /// <param name="nextPhase">The phase that is about to start.</param>
+    /// <returns>True if the game entered a paused state; otherwise, false.</returns>
+    public async Task<bool> ExecutePauseIfRequestedAsync(PhaseType nextPhase)
+    {
+        if (PauseRequested)
+        {
+            IsPaused = true;
+            _pendingPhase = nextPhase;
+            PauseStartedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+            await _session.BroadcastMessage(
+                new PausedData { Paused = true, TimerStart = PauseStartedAtMs }
+            );
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -58,32 +94,36 @@ public class PauseManager
         if (client.Role != PlayerRole.PLAYER)
             return;
 
-        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-
-        if (pauseRequest.Pause && !IsPaused)
+        if (pauseRequest.Pause)
         {
-            IsPaused = true;
-            // Calculate how much time is left in the current phase
-            _remainingDurationMs = (int)Math.Max(0, _ingame.PhaseExpectedEnd - now);
-            _ingame.CancelPhaseTimer();
-
-            await _session.BroadcastMessage(new PausedData
+            if (!IsPaused && !PauseRequested)
             {
-                Paused = true,
-                TimerStart = now
-            });
+                PauseRequested = true;
+            }
         }
-        else if (!pauseRequest.Pause && IsPaused)
+        else if (IsPaused)
         {
             IsPaused = false;
-            // Resume the timer with the stored remaining duration
-            _ingame.StartPhaseTimer(_remainingDurationMs);
+            PauseRequested = false;
 
-            await _session.BroadcastMessage(new PausedData
+            if (_pendingPhase.HasValue)
             {
-                Paused = false,
-                TimerStart = now
-            });
+                var phaseToStart = _pendingPhase.Value;
+                _pendingPhase = null;
+
+                await _session.BroadcastMessage(
+                    new PausedData
+                    {
+                        Paused = false,
+                        TimerStart = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                    }
+                );
+
+                await _ingame.TransitionToPhase(phaseToStart);
+            }
         }
+
+        // TODO: Send error if e.g. "pause": false and the game is not paused?
+        // See https://discord.com/channels/1450090558377693212/1500791139022667797/1500791139022667797
     }
 }
