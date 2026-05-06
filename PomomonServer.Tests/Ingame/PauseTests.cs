@@ -1,6 +1,5 @@
 using System.Reflection;
 using PomomonServer.Ingame;
-using PomomonServer.Lobby;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -39,15 +38,8 @@ public class TestableSession : Session
 
 public class PauseTests
 {
-    private readonly TestableSession _session = new(
-        Guid.NewGuid(),
-        MatchConfig.Default,
-        new BoardConfig { Tiles = [], WaterRoutes = [] },
-        100
-    );
-
+    private readonly TestableSession _session;
     private readonly IngameClass _ingame;
-    private readonly LobbyClass _lobby;
 
     private readonly ConnectedClient _playerA;
     private readonly ConnectedClient _playerB;
@@ -61,15 +53,12 @@ public class PauseTests
 
     public PauseTests()
     {
+        var board = BoardConfig.Default;
+        _session = new TestableSession(Guid.NewGuid(), MatchConfig.Default, board, 100);
         _session.MatchConfig.Durations.Supply = 10000;
 
-        _ingame = new IngameClass(_session);
-        _lobby = new LobbyClass(_session);
-
         var ingameField = typeof(Session).GetField("_ingame", BindingFlags.NonPublic | BindingFlags.Instance);
-        ingameField!.SetValue(_session, _ingame);
-        var lobbyField = typeof(Session).GetField("_lobby", BindingFlags.NonPublic | BindingFlags.Instance);
-        lobbyField!.SetValue(_session, _lobby);
+        _ingame = (IngameClass)ingameField!.GetValue(_session)!;
 
         _playerA = new ConnectedClient(
             Guid.NewGuid(),
@@ -104,50 +93,35 @@ public class PauseTests
             null!
         );
 
-        var playersField = typeof(Session).GetField("_players", BindingFlags.NonPublic | BindingFlags.Instance);
-        var sessionPlayers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, ConnectedClient>)playersField!.GetValue(_session)!;
-        sessionPlayers.TryAdd(_playerA.PlayerId, _playerA);
-        sessionPlayers.TryAdd(_playerB.PlayerId, _playerB);
+        _session.AddPlayerAsync(_playerA).Wait();
+        _session.AddPlayerAsync(_playerB).Wait();
+        _session.AddPlayerAsync(_aiClient).Wait();
+        _session.AddPlayerAsync(_spectator).Wait();
 
-        // Setup message handlers in Session
-        var handlersField = typeof(Session).GetField("_clientMessageHandlers", BindingFlags.NonPublic | BindingFlags.Instance);
-        var handlers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, MessageRecievedHandler>)handlersField!.GetValue(_session)!;
-
-        MessageRecievedHandler handler = async (ConnectedClient client, object payload) =>
-        {
-            if (_session.IsGameRunning)
-                await _ingame.PlayerSentMessage(client, payload);
-            else
-                await _lobby.PlayerSentMessage(client, payload);
-        };
-
-        handlers.TryAdd(_playerA.PlayerId, handler);
-        handlers.TryAdd(_playerB.PlayerId, handler);
-
-        var field = typeof(IngameClass).GetField(
+        var ingamePlayersField = typeof(IngameClass).GetField(
             "_ingamePlayers",
             BindingFlags.NonPublic | BindingFlags.Instance
         );
-        var players = (System.Collections.Concurrent.ConcurrentDictionary<Guid, IngamePlayer>)
-            field!.GetValue(_ingame)!;
-        players.TryAdd(_playerA.PlayerId, new IngamePlayer(_playerA));
-        players.TryAdd(_playerB.PlayerId, new IngamePlayer(_playerB));
+        var ingamePlayers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, IngamePlayer>)
+            ingamePlayersField!.GetValue(_ingame)!;
+        ingamePlayers.TryAdd(_playerA.PlayerId, new IngamePlayer(_playerA));
+        ingamePlayers.TryAdd(_playerB.PlayerId, new IngamePlayer(_playerB));
 
         _session.IsGameRunning = true;
     }
 
     [Fact]
-    public async Task HandlePauseRequest_PausesGame_WhenRequestedByPlayer()
+    public async Task HandlePauseRequest_SetsRequested_WhenRequestedByPlayer()
     {
         // Arrange
-        _ingame.StartPhaseTimer(10000);
         var pauseRequest = new PauseRequestData { Pause = true };
 
         // Act
         await _ingame.PauseManager.HandlePauseRequestAsync(_playerA, pauseRequest);
 
         // Assert
-        Assert.True(_ingame.PauseManager.IsPaused);
+        Assert.True(_ingame.PauseManager.PauseRequested);
+        Assert.False(_ingame.PauseManager.IsPaused);
     }
 
     [Fact]
@@ -160,6 +134,7 @@ public class PauseTests
         await _ingame.PauseManager.HandlePauseRequestAsync(_aiClient, pauseRequest);
 
         // Assert
+        Assert.False(_ingame.PauseManager.PauseRequested);
         Assert.False(_ingame.PauseManager.IsPaused);
         Assert.Contains(_socketAI.SentMessages, m => m.Contains("AI_UNABLE_TO_PAUSE"));
     }
@@ -174,19 +149,40 @@ public class PauseTests
         await _ingame.PauseManager.HandlePauseRequestAsync(_spectator, pauseRequest);
 
         // Assert
+        Assert.False(_ingame.PauseManager.PauseRequested);
         Assert.False(_ingame.PauseManager.IsPaused);
         Assert.Contains(_socketSpec.SentMessages, m => m.Contains("SPECTATORS_UNABLE_TO_PAUSE"));
     }
 
     [Fact]
-    public async Task HandlePauseRequest_ResumesByAnyPlayer()
+    public async Task TransitionToPhase_PausesGame_IfRequested()
     {
         // Arrange
-        _ingame.StartPhaseTimer(10000);
         await _ingame.PauseManager.HandlePauseRequestAsync(
             _playerA,
             new PauseRequestData { Pause = true }
         );
+        Assert.True(_ingame.PauseManager.PauseRequested);
+        Assert.False(_ingame.PauseManager.IsPaused);
+
+        // Act
+        await _ingame.TransitionToPhase(PhaseType.MOVEMENT_PHASE);
+
+        // Assert
+        Assert.True(_ingame.PauseManager.IsPaused);
+        // Should have sent PAUSED message
+        Assert.Contains(_socketA.SentMessages, m => m.Contains("PAUSED") && m.Contains("true"));
+    }
+
+    [Fact]
+    public async Task HandlePauseRequest_ResumesGame_WhenActuallyPaused()
+    {
+        // Arrange
+        await _ingame.PauseManager.HandlePauseRequestAsync(
+            _playerA,
+            new PauseRequestData { Pause = true }
+        );
+        await _ingame.TransitionToPhase(PhaseType.SUPPLY_PHASE);
         Assert.True(_ingame.PauseManager.IsPaused);
 
         // Act - Resume by Player B
@@ -197,20 +193,27 @@ public class PauseTests
 
         // Assert
         Assert.False(_ingame.PauseManager.IsPaused);
+        Assert.False(_ingame.PauseManager.PauseRequested);
+        // Should have sent PAUSED(false) and transitioned to phase
+        Assert.Contains(_socketA.SentMessages, m => m.Contains("PAUSED") && m.Contains("false"));
+        Assert.Contains(_socketA.SentMessages, m => m.Contains("PHASE_START"));
     }
 
     [Fact]
     public async Task PlayerSentMessage_ThrowsException_WhenGameIsPaused()
     {
         // Arrange
+        _session.IsGameRunning = true;
         await _ingame.PauseManager.HandlePauseRequestAsync(
             _playerA,
             new PauseRequestData { Pause = true }
         );
+        await _ingame.TransitionToPhase(PhaseType.PLACEMENT_PHASE);
+        Assert.True(_ingame.PauseManager.IsPaused);
 
         // Act & Assert
         var exception = await Assert.ThrowsAsync<ProtocolViolationException>(() =>
-            _session.TriggerPlayerMessage(_playerA, new ReadyData { Ready = true })
+            _session.TriggerPlayerMessage(_playerA, new PomPlacementData { Placements = [] })
         );
 
         Assert.Equal(ErrorCode.CANT_DO_ACTION_WHILE_PAUSED, exception.ErrorCode);
@@ -232,46 +235,27 @@ public class PauseTests
     }
 
     [Fact]
-    public async Task HandlePauseRequest_TimerCalculation_StoresRemainingTime()
-    {
-        // Arrange
-        int duration = 10000;
-        _ingame.StartPhaseTimer(duration);
-
-        // Wait a bit to have some elapsed time
-        await Task.Delay(500);
-
-        // Act
-        await _ingame.PauseManager.HandlePauseRequestAsync(
-            _playerA,
-            new PauseRequestData { Pause = true }
-        );
-
-        // Assert
-        var field = typeof(PauseManager).GetField(
-            "_remainingDurationMs",
-            BindingFlags.NonPublic | BindingFlags.Instance
-        );
-        int remaining = (int)field!.GetValue(_ingame.PauseManager)!;
-
-        // Remaining should be around 9500ms
-        Assert.InRange(remaining, 9000, 9600);
-    }
-
-    [Fact]
-    public async Task TransitionToPhase_ResetsPauseState()
+    public async Task CancelPendingPause_BeforeTransition()
     {
         // Arrange
         await _ingame.PauseManager.HandlePauseRequestAsync(
             _playerA,
             new PauseRequestData { Pause = true }
         );
-        Assert.True(_ingame.PauseManager.IsPaused);
+        Assert.True(_ingame.PauseManager.PauseRequested);
 
-        // Act
-        await _ingame.TransitionToPhase(PhaseType.MOVEMENT_PHASE);
+        // Act - Unpause before transition
+        await _ingame.PauseManager.HandlePauseRequestAsync(
+            _playerA,
+            new PauseRequestData { Pause = false }
+        );
 
         // Assert
+        Assert.True(_ingame.PauseManager.PauseRequested);
         Assert.False(_ingame.PauseManager.IsPaused);
+
+        // Transition should STILL pause
+        await _ingame.TransitionToPhase(PhaseType.SUPPLY_PHASE);
+        Assert.True(_ingame.PauseManager.IsPaused);
     }
 }

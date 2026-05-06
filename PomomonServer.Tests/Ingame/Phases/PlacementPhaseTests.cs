@@ -217,6 +217,8 @@ public class PlacementPhaseTests
         player.Berries = 10;
         _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client.PlayerId };
 
+        var initialPomCount = _ingame.Board.GetTeamSize(0, 0, player.Client.PlayerId);
+
         var placementData = new PomPlacementData
         {
             Placements = new List<PlacementEntry>
@@ -232,5 +234,9 @@ public class PlacementPhaseTests
 
         // Assert
         Assert.Equal(6, player.Berries); // 10 - 4 = 6
+        Assert.Equal(initialPomCount + 1, _ingame.Board.GetTeamSize(0, 0, player.Client.PlayerId));
+
+        var placedPom = _ingame.Board.AllPoms.First(p => p.OwnerId == player.Client.PlayerId && p.X == 0 && p.Y == 0);
+        Assert.Equal(PomType.FIRE, placedPom.Type);
     }
 }

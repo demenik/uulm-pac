@@ -132,6 +132,11 @@ namespace PomomonServer.Network
                     await _lobby.HandlePlayerJoined(client);
                     return null;
                 }
+                else if (client.Role == PlayerRole.SPECTATOR)
+                {
+                    await _ingame.HandlePlayerJoined(client);
+                    return null;
+                }
                 else
                 {
                     return ErrorCode.GAME_ALREADY_RUNNING;

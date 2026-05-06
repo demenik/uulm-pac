@@ -61,7 +61,7 @@ public class IngameClass
     public IngamePlayer? GetPlayer(Guid playerId) => _ingamePlayers.GetValueOrDefault(playerId);
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="IngameClass"/> class and sets up event handlers.
+    /// Initializes a new instance of the <see cref="IngameClass"/> class.
     /// </summary>
     public IngameClass(Session session)
     {
@@ -96,7 +96,11 @@ public class IngameClass
     public async Task TransitionToPhase(PhaseType type)
     {
         CancelPhaseTimer();
-        PauseManager.Reset();
+
+        if (await PauseManager.ExecutePauseIfRequestedAsync(type))
+        {
+            return;
+        }
 
         CurrentPhase = CreatePhaseInstance(type);
 
@@ -128,10 +132,11 @@ public class IngameClass
     /// Starts a timer for the current phase. When it expires, the game transitions to the next phase.
     /// </summary>
     /// <param name="durationMs">Total duration of the phase in milliseconds.</param>
-    public void StartPhaseTimer(int durationMs)
+    /// <param name="expectedEnd">Optional pre-calculated end timestamp. If null, it's calculated from current time.</param>
+    public void StartPhaseTimer(int durationMs, long? expectedEnd = null)
     {
         _phaseTimerCts = new CancellationTokenSource();
-        PhaseExpectedEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs;
+        PhaseExpectedEnd = expectedEnd ?? (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs);
         var token = _phaseTimerCts.Token;
 
         _ = Task.Run(
@@ -208,6 +213,16 @@ public class IngameClass
     }
 
     /// <summary>
+    /// Handles the logic when a player joins the session during the ingame phase.
+    /// </summary>
+    /// <param name="client">The connected client representing the player.</param>
+    public async Task HandlePlayerJoined(ConnectedClient client)
+    {
+        if (_session.IsGameRunning)
+            await SendFullSyncToClient(client);
+    }
+
+    /// <summary>
     /// Handles the logic when a player reconnects to the session during the ingame phase.
     /// </summary>
     /// <param name="client">The connected client representing the reconnected player.</param>
@@ -219,6 +234,43 @@ public class IngameClass
         {
             _ingamePlayers.TryAdd(client.PlayerId, new IngamePlayer(client));
         }
+
+        if (_session.IsGameRunning)
+            await SendFullSyncToClient(client);
+    }
+
+    private async Task SendFullSyncToClient(ConnectedClient client)
+    {
+        await client.SendAsync(GetCurrentGameState());
+
+        if (CurrentPhase != null)
+        {
+            var durations = _session.MatchConfig.Durations;
+            int animationDuration = CurrentPhase.Type switch
+            {
+                PhaseType.SUPPLY_PHASE => durations.SupplyAnimation,
+                PhaseType.PLACEMENT_PHASE => durations.PlaceAnimation,
+                PhaseType.MOVEMENT_PHASE => durations.MoveAnimation,
+                PhaseType.FIGHT_PHASE => durations.FightingAnimation,
+                PhaseType.END_PHASE => durations.EndAnimation,
+                _ => 0,
+            };
+
+            await client.SendAsync(
+                new PhaseStartData
+                {
+                    Phase = CurrentPhase.Type,
+                    Round = CurrentRound,
+                    ActionEnd = PhaseExpectedEnd - animationDuration,
+                    PhaseEnd = PhaseExpectedEnd,
+                }
+            );
+        }
+
+        if (PauseManager.IsPaused)
+            await client.SendAsync(
+                new PausedData { Paused = true, TimerStart = PauseManager.PauseStartedAtMs }
+            );
     }
 
     /// <summary>
