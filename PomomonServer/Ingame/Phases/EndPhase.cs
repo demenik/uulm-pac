@@ -63,9 +63,9 @@ public class EndPhase : IngamePhase
             pom.IsNewThisRound = false;
         }
 
-        var changedTerritories = Ingame.GetChangedTerritories();
+        var changedTerritories = GetChangedTerritories();
 
-        Ingame.ApplyTerritoryOwnershipChanges(changedTerritories);
+        ApplyTerritoryOwnershipChanges(changedTerritories);
 
         var eliminatedPlayers = new List<IngamePlayer>();
         foreach (var player in Ingame.Participants)
@@ -256,5 +256,89 @@ public class EndPhase : IngamePhase
                 BerryFarmCount = Ingame.Board.GetFarmCount(p.Client.PlayerId, Session.BoardConfig),
             }
         );
+    }
+
+    /// <summary>
+    /// Returns a list of territories that have changed ownership throughout a round.
+    /// </summary>
+    /// <returns></returns>
+    public List<Territory> GetChangedTerritories()
+    {
+        var changedTerritories = new List<Territory>();
+        var listMinPomsForCapture = Session.MatchConfig.Match.PomsToCaptureTile;
+
+        foreach (var (coords, state) in Ingame.Board.Territories)
+        {
+            var teamCounts = state
+                .Teams.Select(t => new { OwnerId = t.Key, Count = t.Value.TotalCount })
+                .OrderByDescending(x => x.Count)
+                .ToList();
+
+            if (teamCounts.Count == 0)
+                continue;
+
+            var strongest = teamCounts[0];
+
+            var hasTieForFirst = teamCounts.Count > 1 && teamCounts[1].Count == strongest.Count;
+            if (hasTieForFirst)
+                continue;
+
+            if (!Session.BoardConfig.TileMap.TryGetValue(coords, out var tile))
+                continue;
+
+            int minPomsForCapture = tile.Type switch
+            {
+                TileType.NORMAL => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
+                TileType.ARENA => listMinPomsForCapture.GetValueOrDefault(TileType.ARENA),
+                TileType.BERRYFARM => listMinPomsForCapture.GetValueOrDefault(TileType.BERRYFARM),
+                TileType.STARTFIELD => listMinPomsForCapture.GetValueOrDefault(TileType.STARTFIELD),
+                _ => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
+            };
+
+            if (strongest.Count < minPomsForCapture)
+                continue;
+
+            if (state.OwnerPlayerId == strongest.OwnerId)
+                continue;
+
+            changedTerritories.Add(
+                new Territory
+                {
+                    X = coords.X,
+                    Y = coords.Y,
+                    OwnerId = strongest.OwnerId,
+                }
+            );
+        }
+
+        return changedTerritories;
+    }
+
+    /// <summary>
+    /// Applies the specified territory ownership changes to the board state and saves a snapshot of the game state after applying the changes.
+    /// </summary>
+    /// <param name="changes">ChangedTerritories</param>
+    public void ApplyTerritoryOwnershipChanges(List<Territory> changes)
+    {
+        foreach (var change in changes)
+        {
+            var state = Ingame.Board.GetOrCreateTerritory(change.X, change.Y);
+
+            if (state.OwnerPlayerId != change.OwnerId)
+            {
+                if (state.OwnerPlayerId.HasValue)
+                {
+                    var previousOwner = Ingame.GetPlayer(state.OwnerPlayerId.Value);
+                    previousOwner?.TrackLostTile();
+                }
+                if (change.OwnerId.HasValue)
+                {
+                    var newOwner = Ingame.GetPlayer(change.OwnerId.Value);
+                    newOwner?.TrackGainedTile();
+                }
+            }
+
+            state.OwnerPlayerId = change.OwnerId;
+        }
     }
 }

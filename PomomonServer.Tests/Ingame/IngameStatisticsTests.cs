@@ -67,8 +67,10 @@ public class IngameStatisticsTests
             new() { X = 1, Y = 0, OwnerId = p1Id }  // P1 gains new tile
         };
 
+        var endPhase = new EndPhase(ingame, session);
+
         // Act
-        ingame.ApplyTerritoryOwnershipChanges(changes);
+        endPhase.ApplyTerritoryOwnershipChanges(changes);
 
         // Assert
         Assert.Equal(1, p1.Stats.GainedTiles);
@@ -249,7 +251,7 @@ public class IngameStatisticsTests
         var endPhase = new EndPhase(ingame, session);
         ingame.CurrentPhase = endPhase;
 
-        ingame.ApplyTerritoryOwnershipChanges(changes);
+        endPhase.ApplyTerritoryOwnershipChanges(changes);
         endPhase.SaveRoundSnapshot();
 
         p1.WonFightsThisRound = 0;

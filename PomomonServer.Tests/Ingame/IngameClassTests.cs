@@ -335,8 +335,10 @@ public class IngameClassTests
         AddPoms(ingame, strongestOwner, 2, 0, 4);
         AddPoms(ingame, previousOwner, 2, 0, 1);
 
+        var endPhase = new EndPhase(ingame, session);
+
         // Act
-        var changed = ingame.GetChangedTerritories();
+        var changed = endPhase.GetChangedTerritories();
 
         // Assert
         var entry = Assert.Single(changed);
@@ -365,8 +367,10 @@ public class IngameClassTests
         AddPoms(ingame, ownerA, 1, 1, 2);
         AddPoms(ingame, ownerB, 1, 1, 2);
 
+        var endPhase = new EndPhase(ingame, session);
+
         // Act
-        var changed = ingame.GetChangedTerritories();
+        var changed = endPhase.GetChangedTerritories();
 
         // Assert
         Assert.Empty(changed);
@@ -392,8 +396,10 @@ public class IngameClassTests
         AddPoms(ingame, strongestOwner, 0, 1, 3);
         AddPoms(ingame, previousOwner, 0, 1, 1);
 
+        var endPhase = new EndPhase(ingame, session);
+
         // Act
-        var changed = ingame.GetChangedTerritories();
+        var changed = endPhase.GetChangedTerritories();
 
         // Assert
         Assert.Empty(changed);
@@ -419,8 +425,10 @@ public class IngameClassTests
         AddPoms(ingame, currentOwner, 1, 0, 3);
         AddPoms(ingame, otherOwner, 1, 0, 1);
 
+        var endPhase = new EndPhase(ingame, session);
+
         // Act
-        var changed = ingame.GetChangedTerritories();
+        var changed = endPhase.GetChangedTerritories();
 
         // Assert
         Assert.Empty(changed);
@@ -448,8 +456,10 @@ public class IngameClassTests
         ingame.Board.GetOrCreateTerritory(99, 99).OwnerPlayerId = previousOwner;
         AddPoms(ingame, strongestOwner, 99, 99, 2);
 
+        var endPhase = new EndPhase(ingame, session);
+
         // Act
-        var changed = ingame.GetChangedTerritories();
+        var changed = endPhase.GetChangedTerritories();
 
         // Assert
         Assert.Empty(changed);
@@ -495,7 +505,7 @@ public class IngameClassTests
         };
 
         // Act
-        ingame.ApplyTerritoryOwnershipChanges(changes);
+        endPhase.ApplyTerritoryOwnershipChanges(changes);
         endPhase.SaveRoundSnapshot();
 
         // Assert
@@ -527,7 +537,7 @@ public class IngameClassTests
         var historyBefore = endPhase.RoundHistory.Count;
 
         // Act
-        ingame.ApplyTerritoryOwnershipChanges([]);
+        endPhase.ApplyTerritoryOwnershipChanges([]);
         endPhase.SaveRoundSnapshot();
 
         // Assert
