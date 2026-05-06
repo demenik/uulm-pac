@@ -59,6 +59,17 @@ namespace PomomonServer.Network
             await _ingame.HandleGameStarted();
         }
 
+        /// <summary>
+        /// Resets the session state back to the lobby phase.
+        /// Re-initializes the lobby and ingame logic components.
+        /// </summary>
+        public void Reset()
+        {
+            IsGameRunning = false;
+            _lobby = new LobbyClass(this);
+            _ingame = new IngameClass(this);
+        }
+
         /// <summary> Occurs when any connected player sends a message. </summary>
         private readonly ConcurrentDictionary<Guid, MessageRecievedHandler> _clientMessageHandlers =
             new();

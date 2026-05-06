@@ -421,4 +421,13 @@ public class IngameClass
             }
         }
     }
+
+    /// <summary>
+    /// Disconnects all players from the session and resets the session state back to the lobby phase..
+    /// </summary>
+    public async Task DisconnectAllPlayerAndDeleteSession()
+    {
+        await Task.WhenAll(_session.Players.Select(p => p.DisconnectAsync("Game has ended.")));
+        _session.Reset();
+    }
 }
