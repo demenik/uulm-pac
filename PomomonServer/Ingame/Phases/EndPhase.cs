@@ -26,6 +26,12 @@ public class EndPhase : IngamePhase
     public override Task<bool> HandleMessageAsync(IngamePlayer player, object payload) =>
         Task.FromResult(false); // This phase does not allow any messages from the client.
 
+    /// <summary>
+    /// Maintains a history of player statistics at the end of each round for the victory-screen.
+    /// Key is the round number, value is a mapping from player ID to their statistics snapshot.
+    /// </summary>
+    public readonly Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory = new();
+
     /// <inheritdoc />
     public override async Task StartAsync(int round)
     {
@@ -74,7 +80,7 @@ public class EndPhase : IngamePhase
             }
         }
 
-        Ingame.SaveRoundSnapshot();
+        SaveRoundSnapshot();
 
         await Session.BroadcastMessage(
             new EndMessageData
@@ -89,7 +95,7 @@ public class EndPhase : IngamePhase
         var victory = CheckVictory(round);
         if (victory != null)
         {
-            await Ingame.HandleVictory(victory.Value.WinnerId, victory.Value.Reason);
+            await HandleVictory(victory.Value.WinnerId, victory.Value.Reason);
             return;
         }
 
@@ -210,5 +216,45 @@ public class EndPhase : IngamePhase
             return WinReason.MOST_BERRIES_OWNED;
 
         return WinReason.RANDOM_ALGO;
+    }
+
+    /// <summary>
+    /// Handles the victory of a player, broadcasting the result and stopping the game.
+    /// </summary>
+    /// <param name="winnerId">The ID of the winner.</param>
+    /// <param name="reason">The reason for victory.</param>
+    public async Task HandleVictory(Guid winnerId, WinReason reason)
+    {
+        Ingame.CancelPhaseTimer();
+        Ingame.CurrentPhase = null;
+
+        var victoryData = new VictoryData
+        {
+            PomomonArenaChampion = winnerId,
+            WinReason = reason,
+            PlayerStats = Ingame.AllParticipants.Select(p => p.Stats).ToList(),
+            RoundStats = RoundHistory.ToDictionary(kvp => kvp.Key.ToString(), kvp => kvp.Value),
+        };
+
+        await Session.BroadcastMessage(victoryData);
+    }
+
+    /// <summary>
+    /// Saves a snapshot of the current game state for all players at the end of a round, storing it in the RoundHistory dictionary.
+    /// </summary>
+    public void SaveRoundSnapshot()
+    {
+        RoundHistory[Ingame.CurrentRound] = Ingame.AllParticipants.ToDictionary(
+            p => p.Client.PlayerId,
+            p => new RoundPlayerSnapshot
+            {
+                TerritoryCount = Ingame.Board.GetTerritoryCount(p.Client.PlayerId),
+                PomCount = Ingame.Board.GetPomCount(p.Client.PlayerId),
+                BerryCount = p.Berries,
+                WonFights = p.WonFightsThisRound,
+                ArenaCount = Ingame.Board.GetArenaCount(p.Client.PlayerId, Session.BoardConfig),
+                BerryFarmCount = Ingame.Board.GetFarmCount(p.Client.PlayerId, Session.BoardConfig),
+            }
+        );
     }
 }

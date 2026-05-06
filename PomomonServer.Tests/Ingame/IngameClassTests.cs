@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using PomomonServer.Ingame;
+using PomomonServer.Ingame.Phases;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -55,16 +56,11 @@ public class IngameClassTests
         sessionIngameField!.SetValue(session, ingame);
 
         var type = typeof(IngameClass);
-        var currentPhaseField = type.GetField(
-            "_currentPhase",
-            BindingFlags.NonPublic | BindingFlags.Instance
-        );
         var advanceMethod = type.GetMethod(
             "AdvanceToNextPhase",
             BindingFlags.NonPublic | BindingFlags.Instance
         );
 
-        Assert.NotNull(currentPhaseField);
         Assert.NotNull(advanceMethod);
 
         // Transition logic test
@@ -72,27 +68,27 @@ public class IngameClassTests
         await ingame.TransitionToPhase(PhaseType.SUPPLY_PHASE);
 
         await (Task)advanceMethod.Invoke(ingame, null)!;
-        var phase2 = (IngamePhase?)currentPhaseField.GetValue(ingame);
+        var phase2 = ingame.CurrentPhase;
         Assert.NotNull(phase2);
         Assert.Equal(PhaseType.PLACEMENT_PHASE, phase2.Type);
 
         await (Task)advanceMethod.Invoke(ingame, null)!;
-        var phase3 = (IngamePhase?)currentPhaseField.GetValue(ingame);
+        var phase3 = ingame.CurrentPhase;
         Assert.NotNull(phase3);
         Assert.Equal(PhaseType.MOVEMENT_PHASE, phase3.Type);
 
         await (Task)advanceMethod.Invoke(ingame, null)!;
-        var phase4 = (IngamePhase?)currentPhaseField.GetValue(ingame);
+        var phase4 = ingame.CurrentPhase;
         Assert.NotNull(phase4);
         Assert.Equal(PhaseType.FIGHT_PHASE, phase4.Type);
 
         await (Task)advanceMethod.Invoke(ingame, null)!;
-        var phase5 = (IngamePhase?)currentPhaseField.GetValue(ingame);
+        var phase5 = ingame.CurrentPhase;
         Assert.NotNull(phase5);
         Assert.Equal(PhaseType.END_PHASE, phase5.Type);
 
         await (Task)advanceMethod.Invoke(ingame, null)!;
-        var phase6 = (IngamePhase?)currentPhaseField.GetValue(ingame);
+        var phase6 = ingame.CurrentPhase;
         Assert.NotNull(phase6);
         Assert.Equal(PhaseType.SUPPLY_PHASE, phase6.Type);
     }
@@ -122,17 +118,11 @@ public class IngameClassTests
         await session.AddPlayerAsync(client);
         await session.StartGame();
 
-        var currentPhaseField = typeof(IngameClass).GetField(
-            "_currentPhase",
-            BindingFlags.NonPublic | BindingFlags.Instance
-        );
-        Assert.NotNull(currentPhaseField);
-
         var mockPhase = new MockPhase(ingame, session, PhaseType.SUPPLY_PHASE)
         {
             HandledResult = true,
         };
-        currentPhaseField.SetValue(ingame, mockPhase);
+        ingame.CurrentPhase = mockPhase;
 
         // Act
         var msg = new ReadyData { Ready = true }
@@ -159,32 +149,21 @@ public class IngameClassTests
         sessionIngameField!.SetValue(session, ingame);
 
         var type = typeof(IngameClass);
-        var currentRoundField = type.GetField(
-            "_currentRound",
-            BindingFlags.NonPublic | BindingFlags.Instance
-        );
-        var currentPhaseField = type.GetField(
-            "_currentPhase",
-            BindingFlags.NonPublic | BindingFlags.Instance
-        );
         var advanceMethod = type.GetMethod(
             "AdvanceToNextPhase",
             BindingFlags.NonPublic | BindingFlags.Instance
         );
 
-        Assert.NotNull(currentRoundField);
-        Assert.NotNull(currentPhaseField);
         Assert.NotNull(advanceMethod);
 
-        currentRoundField.SetValue(ingame, 1);
+        ingame.CurrentRound = 1;
         await ingame.TransitionToPhase(PhaseType.END_PHASE);
 
         // Act
         await (Task)advanceMethod.Invoke(ingame, null)!;
 
         // Assert
-        var round = (int)currentRoundField.GetValue(ingame)!;
-        Assert.Equal(2, round);
+        Assert.Equal(2, ingame.CurrentRound);
     }
 
     [Fact]
@@ -494,7 +473,10 @@ public class IngameClassTests
         var newTerritoryOwner = Guid.NewGuid();
 
         ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId = existingOwner;
-        var historyBefore = ingame.RoundHistory.Count;
+
+        var endPhase = new EndPhase(ingame, session);
+        ingame.CurrentPhase = endPhase;
+        var historyBefore = endPhase.RoundHistory.Count;
 
         var changes = new List<Territory>
         {
@@ -514,14 +496,14 @@ public class IngameClassTests
 
         // Act
         ingame.ApplyTerritoryOwnershipChanges(changes);
-        ingame.SaveRoundSnapshot();
+        endPhase.SaveRoundSnapshot();
 
         // Assert
         Assert.Equal(updatedOwner, ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId);
         Assert.Equal(newTerritoryOwner, ingame.Board.GetOrCreateTerritory(2, 0).OwnerPlayerId);
-        Assert.Equal(historyBefore + 1, ingame.RoundHistory.Count);
+        Assert.Equal(historyBefore + 1, endPhase.RoundHistory.Count);
 
-        var roundStats = ingame.RoundHistory.Values.Last();
+        var roundStats = endPhase.RoundHistory.Values.Last();
         // Since Participants list might be empty in these simple Arrange steps, we should check what's actually there.
     }
 
@@ -539,14 +521,17 @@ public class IngameClassTests
         sessionIngameField!.SetValue(session, ingame);
 
         ingame.Board.GetOrCreateTerritory(1, 1).OwnerPlayerId = Guid.NewGuid();
-        var historyBefore = ingame.RoundHistory.Count;
+
+        var endPhase = new EndPhase(ingame, session);
+        ingame.CurrentPhase = endPhase;
+        var historyBefore = endPhase.RoundHistory.Count;
 
         // Act
         ingame.ApplyTerritoryOwnershipChanges([]);
-        ingame.SaveRoundSnapshot();
+        endPhase.SaveRoundSnapshot();
 
         // Assert
-        Assert.Equal(historyBefore + 1, ingame.RoundHistory.Count);
+        Assert.Equal(historyBefore + 1, endPhase.RoundHistory.Count);
     }
 
     [Fact]

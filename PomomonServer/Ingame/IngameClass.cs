@@ -15,8 +15,10 @@ public class IngameClass
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
     private readonly Random _random = new();
 
-    private IngamePhase? _currentPhase;
-    private int _currentRound = 1;
+    /// <summary> Stores the current active phase. </summary>
+    public IngamePhase? CurrentPhase;
+    /// <summary> Stores the current round. </summary>
+    public int CurrentRound = 1;
     private CancellationTokenSource? _phaseTimerCts;
 
     /// <summary>
@@ -41,12 +43,6 @@ public class IngameClass
     public BoardState Board { get; } = new();
 
     /// <summary>
-    /// Maintains a history of player statistics at the end of each round for the victory-screen.
-    /// Key is the round number, value is a mapping from player ID to their statistics snapshot.
-    /// </summary>
-    public readonly Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory = new();
-
-    /// <summary>
     /// Gets all players (Players and AI) who are still actively participating in the match.
     /// </summary>
     public IEnumerable<IngamePlayer> Participants => AllParticipants.Where(p => !p.IsEliminated);
@@ -56,25 +52,6 @@ public class IngameClass
     /// </summary>
     public IEnumerable<IngamePlayer> AllParticipants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
-
-    /// <summary>
-    /// Saves a snapshot of the current game state for all players at the end of a round, storing it in the RoundHistory dictionary.
-    /// </summary>
-    public void SaveRoundSnapshot()
-    {
-        RoundHistory[_currentRound] = AllParticipants.ToDictionary(
-            p => p.Client.PlayerId,
-            p => new RoundPlayerSnapshot
-            {
-                TerritoryCount = Board.GetTerritoryCount(p.Client.PlayerId),
-                PomCount = Board.GetPomCount(p.Client.PlayerId),
-                BerryCount = p.Berries,
-                WonFights = p.WonFightsThisRound,
-                ArenaCount = Board.GetArenaCount(p.Client.PlayerId, _session.BoardConfig),
-                BerryFarmCount = Board.GetFarmCount(p.Client.PlayerId, _session.BoardConfig),
-            }
-        );
-    }
 
     /// <summary>
     /// Gets a specific player by their ID.
@@ -103,7 +80,7 @@ public class IngameClass
             }
         }
 
-        _currentRound = 1;
+        CurrentRound = 1;
         PauseManager.Reset();
 
         var assignments = DistributeStartTerritories();
@@ -121,13 +98,13 @@ public class IngameClass
         CancelPhaseTimer();
         PauseManager.Reset();
 
-        _currentPhase = CreatePhaseInstance(type);
+        CurrentPhase = CreatePhaseInstance(type);
 
         await _session.BroadcastMessage(GetCurrentGameState());
 
-        if (_currentPhase != null)
+        if (CurrentPhase != null)
         {
-            await _currentPhase.StartAsync(_currentRound);
+            await CurrentPhase.StartAsync(CurrentRound);
         }
     }
 
@@ -190,12 +167,12 @@ public class IngameClass
 
     private async Task AdvanceToNextPhase()
     {
-        if (_currentPhase == null)
+        if (CurrentPhase == null)
             return;
 
-        await _currentPhase.OnTimerExpiredAsync();
+        await CurrentPhase.OnTimerExpiredAsync();
 
-        var nextPhase = _currentPhase.Type switch
+        var nextPhase = CurrentPhase.Type switch
         {
             PhaseType.SUPPLY_PHASE => PhaseType.PLACEMENT_PHASE,
             PhaseType.PLACEMENT_PHASE => PhaseType.MOVEMENT_PHASE,
@@ -212,31 +189,10 @@ public class IngameClass
                 player.ResetRoundState();
             }
 
-            _currentRound++;
+            CurrentRound++;
         }
 
         await TransitionToPhase(nextPhase);
-    }
-
-    /// <summary>
-    /// Handles the victory of a player, broadcasting the result and stopping the game.
-    /// </summary>
-    /// <param name="winnerId">The ID of the winner.</param>
-    /// <param name="reason">The reason for victory.</param>
-    public async Task HandleVictory(Guid winnerId, WinReason reason)
-    {
-        CancelPhaseTimer();
-        _currentPhase = null;
-
-        var victoryData = new VictoryData
-        {
-            PomomonArenaChampion = winnerId,
-            WinReason = reason,
-            PlayerStats = AllParticipants.Select(p => p.Stats).ToList(),
-            RoundStats = RoundHistory.ToDictionary(kvp => kvp.Key.ToString(), kvp => kvp.Value),
-        };
-
-        await _session.BroadcastMessage(victoryData);
     }
 
     /// <summary>
@@ -295,16 +251,16 @@ public class IngameClass
         }
 
         bool handled = false;
-        if (_currentPhase != null)
+        if (CurrentPhase != null)
         {
-            handled = await _currentPhase.HandleMessageAsync(ingamePlayer, payload);
+            handled = await CurrentPhase.HandleMessageAsync(ingamePlayer, payload);
         }
 
         if (!handled)
         {
             throw new InvalidMessageException(
                 null,
-                $"The message type {payload.GetType().Name} is not permitted during the {_currentPhase?.Type.ToString() ?? "Lobby"} phase."
+                $"The message type {payload.GetType().Name} is not permitted during the {CurrentPhase?.Type.ToString() ?? "Lobby"} phase."
             );
         }
     }
@@ -320,7 +276,7 @@ public class IngameClass
     /// <summary>
     /// Constructs and returns a comprehensive snapshot of the current game state, including player resources,
     /// </summary>
-    private GameStateData GetCurrentGameState() // TODO: Send when spectator connected to running game
+    private GameStateData GetCurrentGameState()
     {
         return new GameStateData
         {

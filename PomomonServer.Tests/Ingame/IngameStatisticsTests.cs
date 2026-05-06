@@ -246,15 +246,18 @@ public class IngameStatisticsTests
         };
 
         // Act
+        var endPhase = new EndPhase(ingame, session);
+        ingame.CurrentPhase = endPhase;
+
         ingame.ApplyTerritoryOwnershipChanges(changes);
-        ingame.SaveRoundSnapshot();
+        endPhase.SaveRoundSnapshot();
 
         p1.WonFightsThisRound = 0;
         p1.AddBerries(50);
 
         // Assert
-        Assert.True(ingame.RoundHistory.ContainsKey(1));
-        var snapshot = ingame.RoundHistory[1][p1Id];
+        Assert.True(endPhase.RoundHistory.ContainsKey(1));
+        var snapshot = endPhase.RoundHistory[1][p1Id];
 
         Assert.Equal(1, snapshot.TerritoryCount); // P1 lost (0,0) but gained (1,0)
         Assert.Equal(1, snapshot.PomCount);
