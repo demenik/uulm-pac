@@ -312,7 +312,8 @@ namespace PomomonServer.Network
 
         private void OnSessionEnded(Session session)
         {
-            _sessions[session.Id] = CreateSessionAsync().Result;
+            _sessions.TryRemove(session.Id, out _);
+            _ = CreateSessionAsync().Result;
         }
     }
 }
