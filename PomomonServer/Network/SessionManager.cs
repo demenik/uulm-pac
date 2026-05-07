@@ -144,6 +144,7 @@ namespace PomomonServer.Network
             var configPair = _configService.GetRandomConfigPair();
 
             var session = new Session(sessionId, configPair.Match, configPair.Board, 5);
+            session.OnSessionEnded += OnSessionEnded;
             _sessions.TryAdd(sessionId, session);
 
             var chatroom = await _chatService.CreateChatroomAsync(sessionId.ToString());
@@ -307,6 +308,11 @@ namespace PomomonServer.Network
 
                 await CleanupEmptyLobbiesAsync();
             }
+        }
+
+        private void OnSessionEnded(Session session)
+        {
+            _sessions[session.Id] = CreateSessionAsync().Result;
         }
     }
 }
