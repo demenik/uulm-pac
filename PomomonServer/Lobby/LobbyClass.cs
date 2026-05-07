@@ -117,6 +117,9 @@ public class LobbyClass
 
     private async Task OnTimerExpired()
     {
+        if (_session.IsGameRunning)
+            return;
+
         var availableChars = Enum.GetValues<CharacterType>()
             .Where(c =>
                 c != CharacterType.NONE && !_lobbyPlayers.Values.Any(p => p.SelectedCharacter == c)
@@ -149,6 +152,10 @@ public class LobbyClass
 
             if (Participants.Count(p => p.IsReady) >= 2)
             {
+                _timerCts?.Cancel();
+                _timerCts = null;
+                _timerStart = 0;
+
                 await _session.BroadcastMessage(new GameStartData());
                 await _session.StartGame();
             }
