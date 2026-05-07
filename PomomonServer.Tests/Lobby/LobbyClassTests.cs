@@ -613,5 +613,58 @@ namespace PomomonServer.Tests.Lobby
             Assert.True(p1Entry.Ready);
             Assert.True(p2Entry.Ready);
         }
+
+        [Fact]
+        public async Task SpectatorLeave_DoesNotResetTimer()
+        {
+            // Arrange
+            var config = MatchConfig.Default;
+            config.Durations.Lobby = 1000;
+            var session = new Session(Guid.NewGuid(), config, CreateTwoPlayerBoard(), 10);
+
+            var socket1 = new FakeWebSocket();
+            var client1 = Helpers.CreateTestConnectedClient(
+                sessionId: session.Id,
+                name: "Ash",
+                role: PlayerRole.PLAYER,
+                socket: socket1
+            );
+            await session.AddPlayerAsync(client1);
+
+            var socket2 = new FakeWebSocket();
+            var client2 = Helpers.CreateTestConnectedClient(
+                sessionId: session.Id,
+                name: "Misty",
+                role: PlayerRole.PLAYER,
+                socket: socket2
+            );
+            await session.AddPlayerAsync(client2);
+
+            // Timer should be started (Not 0)
+            var info1 = (PlayerInfoData)
+                socket1.SentMessages.Last().UncheckedParseMessage().Payload;
+            var timerStart1 = info1.TimerStart;
+            Assert.NotEqual(0, timerStart1);
+
+            var spectatorSocket = new FakeWebSocket();
+            var spectatorId = Guid.NewGuid();
+            var spectator = Helpers.CreateTestConnectedClient(
+                playerId: spectatorId,
+                sessionId: session.Id,
+                name: "Oak",
+                role: PlayerRole.SPECTATOR,
+                socket: spectatorSocket
+            );
+            await session.AddPlayerAsync(spectator);
+
+            // Act
+            await session.RemovePlayerAsync(spectatorId);
+
+            // Assert
+            var lastMsg = socket1.SentMessages.Last();
+            var info2 = (PlayerInfoData)lastMsg.UncheckedParseMessage().Payload;
+            Assert.Equal(timerStart1, info2.TimerStart);
+            Assert.NotEqual(0, info2.TimerStart);
+        }
     }
 }
