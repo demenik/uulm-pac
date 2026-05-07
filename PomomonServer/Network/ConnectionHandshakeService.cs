@@ -158,13 +158,6 @@ namespace PomomonServer.Network
             var playerId = Guid.NewGuid();
             var reconnectToken = Guid.NewGuid();
 
-            var connectedData = new ConnectedData
-            {
-                PlayerId = playerId,
-                ReconnectToken = reconnectToken,
-            };
-            await SendRawAsync(socket, connectedData);
-
             var client = new ConnectedClient(
                 playerId,
                 connectData.SessionId,
@@ -177,6 +170,13 @@ namespace PomomonServer.Network
             var error = await _sessionManager.TryJoinSessionAsync(client, reconnectToken);
             if (error == null)
             {
+                var connectedData = new ConnectedData
+                {
+                    PlayerId = playerId,
+                    ReconnectToken = reconnectToken,
+                };
+                await SendRawAsync(socket, connectedData);
+
                 _logger?.LogInformation(
                     $"Handshake: Player {client.Name} successfully connected as {client.Role}.",
                     client.Name
@@ -216,13 +216,6 @@ namespace PomomonServer.Network
                 return;
             }
 
-            var connectedData = new ConnectedData
-            {
-                PlayerId = reconnectData.PlayerId,
-                ReconnectToken = reconnectData.ReconnectToken,
-            };
-            await SendRawAsync(socket, connectedData);
-
             var client = new ConnectedClient(
                 reconnectData.PlayerId,
                 reconnectData.SessionId,
@@ -234,6 +227,13 @@ namespace PomomonServer.Network
 
             if (await _sessionManager.TryReconnectAsync(client, reconnectData.ReconnectToken))
             {
+                var connectedData = new ConnectedData
+                {
+                    PlayerId = reconnectData.PlayerId,
+                    ReconnectToken = reconnectData.ReconnectToken,
+                };
+                await SendRawAsync(socket, connectedData);
+
                 await client.ListenAsync();
             }
             else
