@@ -23,6 +23,7 @@ public class IngameClass
     /// <summary> Stores the current round. </summary>
     public int CurrentRound = 1;
     private CancellationTokenSource? _phaseTimerCts;
+    private CancellationTokenSource? _actionTimerCts;
 
     /// <summary>
     /// Gets the pause manager for this session.
@@ -167,15 +168,43 @@ public class IngameClass
     }
 
     /// <summary>
+    /// Starts a timer specifically for the action duration of a phase.
+    /// When it expires, timeout checks are performed.
+    /// </summary>
+    public void StartActionTimer(int durationMs)
+    {
+        _actionTimerCts = new CancellationTokenSource();
+        var token = _actionTimerCts.Token;
+
+        _ = Task.Run(
+            async () =>
+            {
+                try
+                {
+                    await Task.Delay(durationMs, token);
+                    await OnActionTimerExpired();
+                }
+                catch (OperationCanceledException)
+                {
+                    // Timer was canceled
+                }
+            },
+            token
+        );
+    }
+
+    /// <summary>
     /// Cancels the current phase timer.
     /// </summary>
     public void CancelPhaseTimer()
     {
         _phaseTimerCts?.Cancel();
         _phaseTimerCts = null;
+        _actionTimerCts?.Cancel();
+        _actionTimerCts = null;
     }
 
-    private async Task OnPhaseTimerExpired()
+    private async Task OnActionTimerExpired()
     {
         if (CurrentPhase != null)
         {
@@ -198,7 +227,10 @@ public class IngameClass
                 }
             }
         }
+    }
 
+    private async Task OnPhaseTimerExpired()
+    {
         await AdvanceToNextPhase();
     }
 

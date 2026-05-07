@@ -104,7 +104,10 @@ public abstract class IngamePhase
             }
         );
 
-        // Set up the internal timer for the phase duration
+        // Set up the internal timer for the action duration (to check for timeouts)
+        Ingame.StartActionTimer(actionDuration);
+
+        // Set up the internal timer for the total phase duration
         Ingame.StartPhaseTimer(actionDuration + animationDuration, phaseEnd);
     }
 
