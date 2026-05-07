@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -12,9 +13,9 @@ public class MovementPhase : IngamePhase
     private readonly HashSet<((int x, int y) from, (int x, int y) to)> _waterRouteLookup;
 
     // Phase-specific storage for intended actions
-    private readonly Dictionary<Guid, List<(Pom Pom, Coordinate From, Coordinate To)>> _pendingMovements = new();
-    private readonly Dictionary<Guid, int> _pendingTolls = new();
-    private readonly Dictionary<Guid, HashSet<((int, int), (int, int))>> _pendingPaidRoutes = new();
+    private readonly ConcurrentDictionary<Guid, List<(Pom Pom, Coordinate From, Coordinate To)>> _pendingMovements = new();
+    private readonly ConcurrentDictionary<Guid, int> _pendingTolls = new();
+    private readonly ConcurrentDictionary<Guid, HashSet<((int, int), (int, int))>> _pendingPaidRoutes = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MovementPhase"/> class.
