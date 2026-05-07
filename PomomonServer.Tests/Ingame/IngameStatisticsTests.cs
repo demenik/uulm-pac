@@ -18,6 +18,10 @@ public class IngameStatisticsTests
         // Arrange
         var session = new Session(Guid.NewGuid(), _config, _boardConfig, 10);
         var ingame = new IngameClass(session);
+
+        var ingameField = typeof(Session).GetField("_ingame", BindingFlags.NonPublic | BindingFlags.Instance);
+        ingameField!.SetValue(session, ingame);
+
         var p1Id = Guid.NewGuid();
         await session.AddPlayerAsync(Helpers.CreateTestConnectedClient(p1Id, session.Id, "P1", PlayerRole.PLAYER));
 
@@ -63,8 +67,10 @@ public class IngameStatisticsTests
             new() { X = 1, Y = 0, OwnerId = p1Id }  // P1 gains new tile
         };
 
+        var endPhase = new EndPhase(ingame, session);
+
         // Act
-        ingame.ApplyTerritoryOwnershipChanges(changes);
+        endPhase.ApplyTerritoryOwnershipChanges(changes);
 
         // Assert
         Assert.Equal(1, p1.Stats.GainedTiles);
@@ -242,15 +248,18 @@ public class IngameStatisticsTests
         };
 
         // Act
-        ingame.ApplyTerritoryOwnershipChanges(changes);
-        ingame.SaveRoundSnapshot();
+        var endPhase = new EndPhase(ingame, session);
+        ingame.CurrentPhase = endPhase;
+
+        endPhase.ApplyTerritoryOwnershipChanges(changes);
+        endPhase.SaveRoundSnapshot();
 
         p1.WonFightsThisRound = 0;
         p1.AddBerries(50);
 
         // Assert
-        Assert.True(ingame.RoundHistory.ContainsKey(1));
-        var snapshot = ingame.RoundHistory[1][p1Id];
+        Assert.True(endPhase.RoundHistory.ContainsKey(1));
+        var snapshot = endPhase.RoundHistory[1][p1Id];
 
         Assert.Equal(1, snapshot.TerritoryCount); // P1 lost (0,0) but gained (1,0)
         Assert.Equal(1, snapshot.PomCount);

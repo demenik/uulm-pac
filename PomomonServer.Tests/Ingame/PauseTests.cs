@@ -19,23 +19,20 @@ public class TestableSession : Session
         : base(id, matchConfig, boardConfig, messageLimitPerSecond) { }
 
     /// <summary>
-    /// Manually triggers the OnPlayerMessage event for testing purposes.
-    /// Awaits all subscribers to ensure exceptions are propagated.
+    /// Manually triggers the message received logic for testing purposes.
     /// </summary>
     public async Task TriggerPlayerMessage(ConnectedClient client, object payload)
     {
         var field = typeof(Session).GetField(
-            "OnPlayerMessage",
+            "_clientMessageHandlers",
             BindingFlags.NonPublic | BindingFlags.Instance
         );
-        var handler = (MessageRecievedHandler)field!.GetValue(this)!;
+        var handlers = (System.Collections.Concurrent.ConcurrentDictionary<Guid, MessageRecievedHandler>)field!.GetValue(this)!;
 
-        var tasks = handler
-            .GetInvocationList()
-            .Cast<MessageRecievedHandler>()
-            .Select(h => h(client, payload));
-
-        await Task.WhenAll(tasks);
+        if (handlers.TryGetValue(client.PlayerId, out var handler))
+        {
+            await handler(client, payload);
+        }
     }
 }
 
@@ -60,12 +57,8 @@ public class PauseTests
         _session = new TestableSession(Guid.NewGuid(), MatchConfig.Default, board, 100);
         _session.MatchConfig.Durations.Supply = 10000;
 
-        var field = typeof(Session).GetField(
-            "OnPlayerMessage",
-            BindingFlags.NonPublic | BindingFlags.Instance
-        );
-        var handler = (MessageRecievedHandler)field!.GetValue(_session)!;
-        _ingame = (IngameClass)handler.Target!;
+        var ingameField = typeof(Session).GetField("_ingame", BindingFlags.NonPublic | BindingFlags.Instance);
+        _ingame = (IngameClass)ingameField!.GetValue(_session)!;
 
         _playerA = new ConnectedClient(
             Guid.NewGuid(),
@@ -113,6 +106,8 @@ public class PauseTests
             ingamePlayersField!.GetValue(_ingame)!;
         ingamePlayers.TryAdd(_playerA.PlayerId, new IngamePlayer(_playerA));
         ingamePlayers.TryAdd(_playerB.PlayerId, new IngamePlayer(_playerB));
+
+        _session.IsGameRunning = true;
     }
 
     [Fact]

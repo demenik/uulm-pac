@@ -31,6 +31,10 @@ public class PlacementPhaseTests
 
         _session = new Session(Guid.NewGuid(), MatchConfig.Default, board, 10);
         _ingame = new IngameClass(_session);
+
+        var ingameField = typeof(Session).GetField("_ingame", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        ingameField!.SetValue(_session, _ingame);
+
         _phaseTester = new PhaseTester<PlacementPhase>(new PlacementPhase(_ingame, _session));
     }
 

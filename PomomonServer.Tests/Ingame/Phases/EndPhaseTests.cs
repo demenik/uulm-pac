@@ -297,4 +297,180 @@ public class EndPhaseTests
                 && m.Contains("ONLY_PLAYER_WITH_POMS")
         );
     }
+
+    [Fact]
+    public void GetChangedTerritories_ReturnsChange_WhenStrongestTeamMeetsThresholdAndOwnerDiffers()
+    {
+        // Arrange
+        var strongestOwner = Guid.NewGuid();
+        var previousOwner = Guid.NewGuid();
+
+        _ingame.Board.GetOrCreateTerritory(2, 0).OwnerPlayerId = previousOwner;
+        AddPoms(_ingame, strongestOwner, 2, 0, 4);
+        AddPoms(_ingame, previousOwner, 2, 0, 1);
+
+        _session.BoardConfig.TileMap[(2, 0)] = new Tile { X = 2, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA };
+
+        // Act
+        var changed = _phase.GetChangedTerritories();
+
+        // Assert
+        var entry = Assert.Single(changed);
+        Assert.Equal(2, entry.X);
+        Assert.Equal(0, entry.Y);
+        Assert.Equal(strongestOwner, entry.OwnerId);
+    }
+
+    [Fact]
+    public void GetChangedTerritories_ReturnsNoChange_WhenTieForFirst()
+    {
+        // Arrange
+        var ownerA = Guid.NewGuid();
+        var ownerB = Guid.NewGuid();
+
+        _ingame.Board.GetOrCreateTerritory(1, 1).OwnerPlayerId = Guid.NewGuid();
+        AddPoms(_ingame, ownerA, 1, 1, 2);
+        AddPoms(_ingame, ownerB, 1, 1, 2);
+
+        _session.BoardConfig.TileMap[(1, 1)] = new Tile { X = 1, Y = 1, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA };
+
+        // Act
+        var changed = _phase.GetChangedTerritories();
+
+        // Assert
+        Assert.Empty(changed);
+    }
+
+    [Fact]
+    public void GetChangedTerritories_ReturnsNoChange_WhenStrongestTeamBelowThreshold()
+    {
+        // Arrange
+        var strongestOwner = Guid.NewGuid();
+        var previousOwner = Guid.NewGuid();
+
+        _ingame.Board.GetOrCreateTerritory(0, 1).OwnerPlayerId = previousOwner;
+        AddPoms(_ingame, strongestOwner, 0, 1, 2);
+        AddPoms(_ingame, previousOwner, 0, 1, 1);
+
+        _session.BoardConfig.TileMap[(0, 1)] = new Tile { X = 0, Y = 1, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA };
+
+        // Act
+        var changed = _phase.GetChangedTerritories();
+
+        // Assert
+        Assert.Empty(changed);
+    }
+
+    [Fact]
+    public void GetChangedTerritories_ReturnsNoChange_WhenOwnerAlreadyStrongest()
+    {
+        // Arrange
+        var currentOwner = Guid.NewGuid();
+        var otherOwner = Guid.NewGuid();
+
+        _ingame.Board.GetOrCreateTerritory(1, 0).OwnerPlayerId = currentOwner;
+        AddPoms(_ingame, currentOwner, 1, 0, 3);
+        AddPoms(_ingame, otherOwner, 1, 0, 1);
+
+        _session.BoardConfig.TileMap[(1, 0)] = new Tile { X = 1, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA };
+
+        // Act
+        var changed = _phase.GetChangedTerritories();
+
+        // Assert
+        Assert.Empty(changed);
+    }
+
+    [Fact]
+    public void GetChangedTerritories_SkipsTerritory_WhenTileMapHasNoEntry()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.Match.PomsToCaptureTile[TileType.NORMAL] = 1;
+
+        var strongestOwner = Guid.NewGuid();
+        var previousOwner = Guid.NewGuid();
+
+        _ingame.Board.GetOrCreateTerritory(99, 99).OwnerPlayerId = previousOwner;
+        AddPoms(_ingame, strongestOwner, 99, 99, 2);
+
+        // Act
+        var changed = _phase.GetChangedTerritories();
+
+        // Assert
+        Assert.Empty(changed);
+    }
+
+    [Fact]
+    public void ApplyTerritoryOwnershipChanges_UpdatesOwners_AndCreatesMissingTerritory_AndSavesSnapshot()
+    {
+        // Arrange
+        var existingOwner = Guid.NewGuid();
+        var updatedOwner = Guid.NewGuid();
+        var newTerritoryOwner = Guid.NewGuid();
+
+        _ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId = existingOwner;
+
+        _ingame.CurrentPhase = _phase;
+        var historyBefore = _phase.RoundHistory.Count;
+
+        var changes = new List<Territory>
+        {
+            new()
+            {
+                X = 0,
+                Y = 0,
+                OwnerId = updatedOwner,
+            },
+            new()
+            {
+                X = 2,
+                Y = 0,
+                OwnerId = newTerritoryOwner,
+            },
+        };
+
+        // Act
+        _phase.ApplyTerritoryOwnershipChanges(changes);
+        _phase.SaveRoundSnapshot();
+
+        // Assert
+        Assert.Equal(updatedOwner, _ingame.Board.GetOrCreateTerritory(0, 0).OwnerPlayerId);
+        Assert.Equal(newTerritoryOwner, _ingame.Board.GetOrCreateTerritory(2, 0).OwnerPlayerId);
+        Assert.Equal(historyBefore + 1, _phase.RoundHistory.Count);
+    }
+
+    [Fact]
+    public void ApplyTerritoryOwnershipChanges_WithEmptyList_StillSavesSnapshot()
+    {
+        // Arrange
+        _ingame.Board.GetOrCreateTerritory(1, 1).OwnerPlayerId = Guid.NewGuid();
+
+        _ingame.CurrentPhase = _phase;
+        var historyBefore = _phase.RoundHistory.Count;
+
+        // Act
+        _phase.ApplyTerritoryOwnershipChanges([]);
+        _phase.SaveRoundSnapshot();
+
+        // Assert
+        Assert.Equal(historyBefore + 1, _phase.RoundHistory.Count);
+    }
+
+    private static void AddPoms(IngameClass ingame, Guid ownerId, int x, int y, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerId,
+                    X = x,
+                    Y = y,
+                    Type = PomType.WATER,
+                }
+            );
+        }
+    }
 }

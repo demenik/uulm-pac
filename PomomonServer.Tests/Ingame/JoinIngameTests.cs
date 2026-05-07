@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Json;
 using PomomonServer.Ingame;
 using PomomonServer.Models;
@@ -13,7 +14,7 @@ public class JoinIngameTests
         // Arrange
         var matchConfig = MatchConfig.Default;
         var session = new Session(Guid.NewGuid(), matchConfig, BoardConfig.Default, 10);
-        var ingame = new IngameClass(session);
+        var ingame = (IngameClass)typeof(Session).GetField("_ingame", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(session)!;
 
         var player1Id = Guid.NewGuid();
         var client1 = Helpers.CreateTestConnectedClient(
@@ -82,7 +83,7 @@ public class JoinIngameTests
     {
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
-        var ingame = new IngameClass(session);
+        var ingame = (IngameClass)typeof(Session).GetField("_ingame", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(session)!;
         await session.AddPlayerAsync(
             Helpers.CreateTestConnectedClient(Guid.NewGuid(), session.Id, "P1", PlayerRole.PLAYER)
         );
@@ -112,7 +113,7 @@ public class JoinIngameTests
     {
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
-        var ingame = new IngameClass(session);
+        var ingame = (IngameClass)typeof(Session).GetField("_ingame", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(session)!;
         var player1Id = Guid.NewGuid();
         var client1 = Helpers.CreateTestConnectedClient(
             player1Id,

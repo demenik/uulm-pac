@@ -26,6 +26,12 @@ public class EndPhase : IngamePhase
     public override Task<bool> HandleMessageAsync(IngamePlayer player, object payload) =>
         Task.FromResult(false); // This phase does not allow any messages from the client.
 
+    /// <summary>
+    /// Maintains a history of player statistics at the end of each round for the victory-screen.
+    /// Key is the round number, value is a mapping from player ID to their statistics snapshot.
+    /// </summary>
+    public readonly Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory = new();
+
     /// <inheritdoc />
     public override async Task StartAsync(int round)
     {
@@ -57,9 +63,9 @@ public class EndPhase : IngamePhase
             pom.IsNewThisRound = false;
         }
 
-        var changedTerritories = Ingame.GetChangedTerritories();
+        var changedTerritories = GetChangedTerritories();
 
-        Ingame.ApplyTerritoryOwnershipChanges(changedTerritories);
+        ApplyTerritoryOwnershipChanges(changedTerritories);
 
         var eliminatedPlayers = new List<IngamePlayer>();
         foreach (var player in Ingame.Participants)
@@ -74,7 +80,7 @@ public class EndPhase : IngamePhase
             }
         }
 
-        Ingame.SaveRoundSnapshot();
+        SaveRoundSnapshot();
 
         await Session.BroadcastMessage(
             new EndMessageData
@@ -89,7 +95,7 @@ public class EndPhase : IngamePhase
         var victory = CheckVictory(round);
         if (victory != null)
         {
-            await Ingame.HandleVictory(victory.Value.WinnerId, victory.Value.Reason);
+            await HandleVictory(victory.Value.WinnerId, victory.Value.Reason);
             return;
         }
 
@@ -210,5 +216,129 @@ public class EndPhase : IngamePhase
             return WinReason.MOST_BERRIES_OWNED;
 
         return WinReason.RANDOM_ALGO;
+    }
+
+    /// <summary>
+    /// Handles the victory of a player, broadcasting the result and stopping the game.
+    /// </summary>
+    /// <param name="winnerId">The ID of the winner.</param>
+    /// <param name="reason">The reason for victory.</param>
+    public async Task HandleVictory(Guid winnerId, WinReason reason)
+    {
+        Ingame.CancelPhaseTimer();
+        Ingame.CurrentPhase = null;
+
+        var victoryData = new VictoryData
+        {
+            PomomonArenaChampion = winnerId,
+            WinReason = reason,
+            PlayerStats = Ingame.AllParticipants.Select(p => p.Stats).ToList(),
+            RoundStats = RoundHistory.ToDictionary(kvp => kvp.Key.ToString(), kvp => kvp.Value),
+        };
+
+        await Session.BroadcastMessage(victoryData);
+    }
+
+    /// <summary>
+    /// Saves a snapshot of the current game state for all players at the end of a round, storing it in the RoundHistory dictionary.
+    /// </summary>
+    public void SaveRoundSnapshot()
+    {
+        RoundHistory[Ingame.CurrentRound] = Ingame.AllParticipants.ToDictionary(
+            p => p.Client.PlayerId,
+            p => new RoundPlayerSnapshot
+            {
+                TerritoryCount = Ingame.Board.GetTerritoryCount(p.Client.PlayerId),
+                PomCount = Ingame.Board.GetPomCount(p.Client.PlayerId),
+                BerryCount = p.Berries,
+                WonFights = p.WonFightsThisRound,
+                ArenaCount = Ingame.Board.GetArenaCount(p.Client.PlayerId, Session.BoardConfig),
+                BerryFarmCount = Ingame.Board.GetFarmCount(p.Client.PlayerId, Session.BoardConfig),
+            }
+        );
+    }
+
+    /// <summary>
+    /// Returns a list of territories that have changed ownership throughout a round.
+    /// </summary>
+    /// <returns></returns>
+    public List<Territory> GetChangedTerritories()
+    {
+        var changedTerritories = new List<Territory>();
+        var listMinPomsForCapture = Session.MatchConfig.Match.PomsToCaptureTile;
+
+        foreach (var (coords, state) in Ingame.Board.Territories)
+        {
+            var teamCounts = state
+                .Teams.Select(t => new { OwnerId = t.Key, Count = t.Value.TotalCount })
+                .OrderByDescending(x => x.Count)
+                .ToList();
+
+            if (teamCounts.Count == 0)
+                continue;
+
+            var strongest = teamCounts[0];
+
+            var hasTieForFirst = teamCounts.Count > 1 && teamCounts[1].Count == strongest.Count;
+            if (hasTieForFirst)
+                continue;
+
+            if (!Session.BoardConfig.TileMap.TryGetValue(coords, out var tile))
+                continue;
+
+            int minPomsForCapture = tile.Type switch
+            {
+                TileType.NORMAL => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
+                TileType.ARENA => listMinPomsForCapture.GetValueOrDefault(TileType.ARENA),
+                TileType.BERRYFARM => listMinPomsForCapture.GetValueOrDefault(TileType.BERRYFARM),
+                TileType.STARTFIELD => listMinPomsForCapture.GetValueOrDefault(TileType.STARTFIELD),
+                _ => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
+            };
+
+            if (strongest.Count < minPomsForCapture)
+                continue;
+
+            if (state.OwnerPlayerId == strongest.OwnerId)
+                continue;
+
+            changedTerritories.Add(
+                new Territory
+                {
+                    X = coords.X,
+                    Y = coords.Y,
+                    OwnerId = strongest.OwnerId,
+                }
+            );
+        }
+
+        return changedTerritories;
+    }
+
+    /// <summary>
+    /// Applies the specified territory ownership changes to the board state and saves a snapshot of the game state after applying the changes.
+    /// </summary>
+    /// <param name="changes">ChangedTerritories</param>
+    public void ApplyTerritoryOwnershipChanges(List<Territory> changes)
+    {
+        foreach (var change in changes)
+        {
+            var state = Ingame.Board.GetOrCreateTerritory(change.X, change.Y);
+
+            if (state.OwnerPlayerId != change.OwnerId)
+            {
+                if (state.OwnerPlayerId.HasValue)
+                {
+                    var previousOwner = Ingame.GetPlayer(state.OwnerPlayerId.Value);
+                    previousOwner?.TrackLostTile();
+                }
+                if (change.OwnerId.HasValue)
+                {
+                    var newOwner = Ingame.GetPlayer(change.OwnerId.Value);
+                    newOwner?.TrackGainedTile();
+                }
+            }
+
+            state.OwnerPlayerId = change.OwnerId;
+        }
     }
 }

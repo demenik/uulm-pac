@@ -15,8 +15,10 @@ public class IngameClass
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
     private readonly Random _random = new();
 
-    private IngamePhase? _currentPhase;
-    private int _currentRound = 1;
+    /// <summary> Stores the current active phase. </summary>
+    public IngamePhase? CurrentPhase;
+    /// <summary> Stores the current round. </summary>
+    public int CurrentRound = 1;
     private CancellationTokenSource? _phaseTimerCts;
 
     /// <summary>
@@ -41,41 +43,15 @@ public class IngameClass
     public BoardState Board { get; } = new();
 
     /// <summary>
-    /// Maintains a history of player statistics at the end of each round for the victory-screen.
-    /// Key is the round number, value is a mapping from player ID to their statistics snapshot.
-    /// </summary>
-    public readonly Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory = new();
-
-    /// <summary>
     /// Gets all players (Players and AI) who are still actively participating in the match.
     /// </summary>
-    public IEnumerable<IngamePlayer> Participants =>
-        AllParticipants.Where(p => !p.IsEliminated);
+    public IEnumerable<IngamePlayer> Participants => AllParticipants.Where(p => !p.IsEliminated);
 
     /// <summary>
     /// Gets all players (Players and AI) who are or were part of the match.
     /// </summary>
     public IEnumerable<IngamePlayer> AllParticipants =>
         _ingamePlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
-
-    /// <summary>
-    /// Saves a snapshot of the current game state for all players at the end of a round, storing it in the RoundHistory dictionary.
-    /// </summary>
-    public void SaveRoundSnapshot()
-    {
-        RoundHistory[_currentRound] = AllParticipants.ToDictionary(
-            p => p.Client.PlayerId,
-            p => new RoundPlayerSnapshot
-            {
-                TerritoryCount = Board.GetTerritoryCount(p.Client.PlayerId),
-                PomCount = Board.GetPomCount(p.Client.PlayerId),
-                BerryCount = p.Berries,
-                WonFights = p.WonFightsThisRound,
-                ArenaCount = Board.GetArenaCount(p.Client.PlayerId, _session.BoardConfig),
-                BerryFarmCount = Board.GetFarmCount(p.Client.PlayerId, _session.BoardConfig)
-            }
-        );
-    }
 
     /// <summary>
     /// Gets a specific player by their ID.
@@ -85,22 +61,16 @@ public class IngameClass
     public IngamePlayer? GetPlayer(Guid playerId) => _ingamePlayers.GetValueOrDefault(playerId);
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="IngameClass"/> class and sets up event handlers.
+    /// Initializes a new instance of the <see cref="IngameClass"/> class.
     /// </summary>
     public IngameClass(Session session)
     {
         _session = session;
         PauseManager = new PauseManager(this, _session);
-
-        _session.OnPlayerJoined += HandlePlayerJoined;
-        _session.OnPlayerLeft += HandlePlayerLeft;
-        _session.OnPlayerReconnected += HandlePlayerReconnected;
-        _session.OnGameStarted += HandleGameStarted;
-
-        _session.OnPlayerMessage += PlayerSentMessage;
     }
 
-    private async Task HandleGameStarted()
+    /// <summary> Handle game start. </summary>
+    public async Task HandleGameStarted()
     {
         foreach (var player in _session.Players)
         {
@@ -110,7 +80,7 @@ public class IngameClass
             }
         }
 
-        _currentRound = 1;
+        CurrentRound = 1;
         PauseManager.Reset();
 
         var assignments = DistributeStartTerritories();
@@ -132,13 +102,13 @@ public class IngameClass
             return;
         }
 
-        _currentPhase = CreatePhaseInstance(type);
+        CurrentPhase = CreatePhaseInstance(type);
 
         await _session.BroadcastMessage(GetCurrentGameState());
 
-        if (_currentPhase != null)
+        if (CurrentPhase != null)
         {
-            await _currentPhase.StartAsync(_currentRound);
+            await CurrentPhase.StartAsync(CurrentRound);
         }
     }
 
@@ -202,12 +172,12 @@ public class IngameClass
 
     private async Task AdvanceToNextPhase()
     {
-        if (_currentPhase == null)
+        if (CurrentPhase == null)
             return;
 
-        await _currentPhase.OnTimerExpiredAsync();
+        await CurrentPhase.OnTimerExpiredAsync();
 
-        var nextPhase = _currentPhase.Type switch
+        var nextPhase = CurrentPhase.Type switch
         {
             PhaseType.SUPPLY_PHASE => PhaseType.PLACEMENT_PHASE,
             PhaseType.PLACEMENT_PHASE => PhaseType.MOVEMENT_PHASE,
@@ -224,37 +194,17 @@ public class IngameClass
                 player.ResetRoundState();
             }
 
-            _currentRound++;
+            CurrentRound++;
         }
 
         await TransitionToPhase(nextPhase);
     }
 
     /// <summary>
-    /// Handles the victory of a player, broadcasting the result and stopping the game.
+    /// Handles the logic when a player leaves the session during the ingame phase.
     /// </summary>
-    /// <param name="winnerId">The ID of the winner.</param>
-    /// <param name="reason">The reason for victory.</param>
-    public async Task HandleVictory(Guid winnerId, WinReason reason)
-    {
-        CancelPhaseTimer();
-        _currentPhase = null;
-
-        var victoryData = new VictoryData
-        {
-            PomomonArenaChampion = winnerId,
-            WinReason = reason,
-            PlayerStats = AllParticipants.Select(p => p.Stats).ToList(),
-            RoundStats = RoundHistory.ToDictionary(
-                kvp => kvp.Key.ToString(),
-                kvp => kvp.Value
-            )
-        };
-
-        await _session.BroadcastMessage(victoryData);
-    }
-
-    private async Task HandlePlayerLeft(Guid playerId)
+    /// <param name="playerId">The unique identifier of the player who left.</param>
+    public async Task HandlePlayerLeft(Guid playerId)
     {
         if (_ingamePlayers.TryGetValue(playerId, out var player))
         {
@@ -262,13 +212,21 @@ public class IngameClass
         }
     }
 
-    private async Task HandlePlayerJoined(ConnectedClient client)
+    /// <summary>
+    /// Handles the logic when a player joins the session during the ingame phase.
+    /// </summary>
+    /// <param name="client">The connected client representing the player.</param>
+    public async Task HandlePlayerJoined(ConnectedClient client)
     {
         if (_session.IsGameRunning)
             await SendFullSyncToClient(client);
     }
 
-    private async Task HandlePlayerReconnected(ConnectedClient client)
+    /// <summary>
+    /// Handles the logic when a player reconnects to the session during the ingame phase.
+    /// </summary>
+    /// <param name="client">The connected client representing the reconnected player.</param>
+    public async Task HandlePlayerReconnected(ConnectedClient client)
     {
         if (_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             ingamePlayer.ReconnectClient(client);
@@ -285,10 +243,10 @@ public class IngameClass
     {
         await client.SendAsync(GetCurrentGameState());
 
-        if (_currentPhase != null)
+        if (CurrentPhase != null)
         {
             var durations = _session.MatchConfig.Durations;
-            int animationDuration = _currentPhase.Type switch
+            int animationDuration = CurrentPhase.Type switch
             {
                 PhaseType.SUPPLY_PHASE => durations.SupplyAnimation,
                 PhaseType.PLACEMENT_PHASE => durations.PlaceAnimation,
@@ -301,8 +259,8 @@ public class IngameClass
             await client.SendAsync(
                 new PhaseStartData
                 {
-                    Phase = _currentPhase.Type,
-                    Round = _currentRound,
+                    Phase = CurrentPhase.Type,
+                    Round = CurrentRound,
                     ActionEnd = PhaseExpectedEnd - animationDuration,
                     PhaseEnd = PhaseExpectedEnd,
                 }
@@ -315,7 +273,12 @@ public class IngameClass
             );
     }
 
-    private async Task PlayerSentMessage(ConnectedClient client, object payload)
+    /// <summary>
+    /// Processes a message sent by a player during the ingame phase.
+    /// </summary>
+    /// <param name="client">The client that sent the message.</param>
+    /// <param name="payload">The message payload.</param>
+    public async Task PlayerSentMessage(ConnectedClient client, object payload)
     {
         if (payload is PauseRequestData pauseRequest)
         {
@@ -340,16 +303,16 @@ public class IngameClass
         }
 
         bool handled = false;
-        if (_currentPhase != null)
+        if (CurrentPhase != null)
         {
-            handled = await _currentPhase.HandleMessageAsync(ingamePlayer, payload);
+            handled = await CurrentPhase.HandleMessageAsync(ingamePlayer, payload);
         }
 
         if (!handled)
         {
             throw new InvalidMessageException(
                 null,
-                $"The message type {payload.GetType().Name} is not permitted during the {_currentPhase?.Type.ToString() ?? "Lobby"} phase."
+                $"The message type {payload.GetType().Name} is not permitted during the {CurrentPhase?.Type.ToString() ?? "Lobby"} phase."
             );
         }
     }
@@ -365,7 +328,7 @@ public class IngameClass
     /// <summary>
     /// Constructs and returns a comprehensive snapshot of the current game state, including player resources,
     /// </summary>
-    private GameStateData GetCurrentGameState() // TODO: Send when spectator connected to running game
+    private GameStateData GetCurrentGameState()
     {
         return new GameStateData
         {
@@ -456,90 +419,6 @@ public class IngameClass
                     }
                 }
             }
-        }
-    }
-
-    /// <summary>
-    /// Returns a list of territories that have changed ownership throughout a round.
-    /// </summary>
-    /// <returns></returns>
-    public List<Territory> GetChangedTerritories()
-    {
-        var changedTerritories = new List<Territory>();
-        var listMinPomsForCapture = _session.MatchConfig.Match.PomsToCaptureTile;
-
-        foreach (var (coords, state) in Board.Territories)
-        {
-            var teamCounts = state
-                .Teams.Select(t => new { OwnerId = t.Key, Count = t.Value.TotalCount })
-                .OrderByDescending(x => x.Count)
-                .ToList();
-
-            if (teamCounts.Count == 0)
-                continue;
-
-            var strongest = teamCounts[0];
-
-            var hasTieForFirst = teamCounts.Count > 1 && teamCounts[1].Count == strongest.Count;
-            if (hasTieForFirst)
-                continue;
-
-            if (!_session.BoardConfig.TileMap.TryGetValue(coords, out var tile))
-                continue;
-
-            int minPomsForCapture = tile.Type switch
-            {
-                TileType.NORMAL => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
-                TileType.ARENA => listMinPomsForCapture.GetValueOrDefault(TileType.ARENA),
-                TileType.BERRYFARM => listMinPomsForCapture.GetValueOrDefault(TileType.BERRYFARM),
-                TileType.STARTFIELD => listMinPomsForCapture.GetValueOrDefault(TileType.STARTFIELD),
-                _ => listMinPomsForCapture.GetValueOrDefault(TileType.NORMAL),
-            };
-
-            if (strongest.Count < minPomsForCapture)
-                continue;
-
-            if (state.OwnerPlayerId == strongest.OwnerId)
-                continue;
-
-            changedTerritories.Add(
-                new Territory
-                {
-                    X = coords.X,
-                    Y = coords.Y,
-                    OwnerId = strongest.OwnerId,
-                }
-            );
-        }
-
-        return changedTerritories;
-    }
-
-    /// <summary>
-    /// Applies the specified territory ownership changes to the board state and saves a snapshot of the game state after applying the changes.
-    /// </summary>
-    /// <param name="changes">ChangedTerritories</param>
-    public void ApplyTerritoryOwnershipChanges(List<Territory> changes)
-    {
-        foreach (var change in changes)
-        {
-            var state = Board.GetOrCreateTerritory(change.X, change.Y);
-
-            if (state.OwnerPlayerId != change.OwnerId)
-            {
-                if (state.OwnerPlayerId.HasValue)
-                {
-                    var previousOwner = GetPlayer(state.OwnerPlayerId.Value);
-                    previousOwner?.TrackLostTile();
-                }
-                if (change.OwnerId.HasValue)
-                {
-                    var newOwner = GetPlayer(change.OwnerId.Value);
-                    newOwner?.TrackGainedTile();
-                }
-            }
-
-            state.OwnerPlayerId = change.OwnerId;
         }
     }
 }

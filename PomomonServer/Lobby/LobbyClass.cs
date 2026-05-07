@@ -26,17 +26,13 @@ public class LobbyClass
     public LobbyClass(Session session)
     {
         _session = session;
-
-        // TODO unsubscribe after leaving lobby
-
-        _session.OnPlayerJoined += HandlePlayerJoined;
-        _session.OnPlayerLeft += HandlePlayerLeft;
-        _session.OnPlayerReconnected += HandlePlayerReconnected;
-
-        _session.OnPlayerMessage += PlayerSentMessage;
     }
 
-    private async Task HandlePlayerJoined(ConnectedClient client)
+    /// <summary>
+    /// Handles the logic when a new player joins the lobby.
+    /// </summary>
+    /// <param name="client">The connected client representing the player.</param>
+    public async Task HandlePlayerJoined(ConnectedClient client)
     {
         _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
 
@@ -46,7 +42,11 @@ public class LobbyClass
         await BroadcastLobbyStateAsync();
     }
 
-    private async Task HandlePlayerLeft(Guid playerId)
+    /// <summary>
+    /// Handles the logic when a player leaves the lobby.
+    /// </summary>
+    /// <param name="playerId">The unique identifier of the player who left.</param>
+    public async Task HandlePlayerLeft(Guid playerId)
     {
         _lobbyPlayers.TryRemove(playerId, out _);
 
@@ -60,7 +60,11 @@ public class LobbyClass
         await BroadcastLobbyStateAsync();
     }
 
-    private async Task HandlePlayerReconnected(ConnectedClient client)
+    /// <summary>
+    /// Handles the logic when a player reconnects to the lobby.
+    /// </summary>
+    /// <param name="client">The connected client representing the reconnected player.</param>
+    public async Task HandlePlayerReconnected(ConnectedClient client)
     {
         if (_lobbyPlayers.TryGetValue(client.PlayerId, out var lobbyPlayer))
             lobbyPlayer.ReconnectClient(client);
@@ -180,7 +184,12 @@ public class LobbyClass
         await _session.BroadcastMessage(lobbyState);
     }
 
-    private async Task PlayerSentMessage(ConnectedClient client, object payload)
+    /// <summary>
+    /// Processes a message sent by a player while in the lobby.
+    /// </summary>
+    /// <param name="client">The client that sent the message.</param>
+    /// <param name="payload">The message payload.</param>
+    public async Task PlayerSentMessage(ConnectedClient client, object payload)
     {
         if (_session.IsGameRunning)
             return;
