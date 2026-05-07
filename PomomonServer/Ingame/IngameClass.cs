@@ -428,6 +428,6 @@ public class IngameClass
     /// </summary>
     public void DisconnectAllPlayerAndDeleteSession()
     {
-         _session.EndSessionAsync();
+        _session.EndSessionAsync();
     }
 }
