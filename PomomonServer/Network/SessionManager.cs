@@ -239,25 +239,25 @@ namespace PomomonServer.Network
         /// </summary>
         /// <param name="reconnectData">The data provided by the client attempting to reconnect.</param>
         /// <returns>
-        /// The stored <see cref="PlayerInfo"/> if validation succeeds;
-        /// otherwise, <c>null</c> if the token is invalid or the session no longer exists.
+        /// A tuple containing:
+        /// - info: The stored <see cref="PlayerInfo"/> if validation succeeds; otherwise, <c>null</c>.
+        /// - error: An <see cref="ErrorCode"/> if validation fails; otherwise, <c>null</c>.
         /// </returns>
-        public PlayerInfo? ValidateReconnect(ReconnectData reconnectData)
+        public (PlayerInfo? info, ErrorCode? error) ValidateReconnect(ReconnectData reconnectData)
         {
+            if (!_sessions.ContainsKey(reconnectData.SessionId))
+                return (null, ErrorCode.SESSION_DOESNT_EXIST);
+
+            if (!_playerInfos.TryGetValue(reconnectData.PlayerId, out var info))
+                return (null, ErrorCode.PLAYER_DOESNT_EXIST);
+
             if (
-                _reconnectTokens.TryGetValue(reconnectData.PlayerId, out var expectedToken)
-                && expectedToken == reconnectData.ReconnectToken
+                !_reconnectTokens.TryGetValue(reconnectData.PlayerId, out var expectedToken)
+                || expectedToken != reconnectData.ReconnectToken
             )
-            {
-                if (
-                    _sessions.ContainsKey(reconnectData.SessionId)
-                    && _playerInfos.TryGetValue(reconnectData.PlayerId, out var info)
-                )
-                {
-                    return info;
-                }
-            }
-            return null;
+                return (null, ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST);
+
+            return (info, null);
         }
 
         /// <summary>

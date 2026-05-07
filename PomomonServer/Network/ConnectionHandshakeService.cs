@@ -113,10 +113,9 @@ namespace PomomonServer.Network
                 else
                 {
                     _logger?.LogWarning("Handshake: Invalid first message {MessageType}.", type);
-                    await SendInvalidMessageAndCloseAsync(
+                    await SendErrorAndCloseAsync(
                         socket,
-                        json,
-                        "First message must be HELLO_SERVER or RECONNECT."
+                        (ErrorCode.CLIENT_NOT_CONNECTED, "First message must be HELLO_SERVER or RECONNECT.")
                     );
                 }
             }
@@ -193,16 +192,20 @@ namespace PomomonServer.Network
         /// <summary> Processes the logic for restoring a session after a disconnection. </summary>
         private async Task ProcessReconnectAsync(WebSocket socket, ReconnectData reconnectData)
         {
-            var existingPlayerInfo = _sessionManager.ValidateReconnect(reconnectData);
+            var (existingPlayerInfo, error) = _sessionManager.ValidateReconnect(reconnectData);
+
+            if (error != null)
+            {
+                await SendErrorAndCloseAsync(socket, (error.Value, null));
+                return;
+            }
 
             if (existingPlayerInfo == null)
             {
+                // Should not happen if error is null, but for safety:
                 await SendErrorAndCloseAsync(
                     socket,
-                    (
-                        ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST,
-                        "Invalid reconnect data or token expired."
-                    )
+                    (ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST, "Internal validation error.")
                 );
                 return;
             }

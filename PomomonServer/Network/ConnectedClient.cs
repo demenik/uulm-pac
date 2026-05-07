@@ -218,7 +218,14 @@ namespace PomomonServer.Network
                             json
                         );
 
-                        await HandleInvalidMessageAsync(json);
+                        // If the exception message indicates an enum conversion failure, send INVALID_ENUM
+                        if (
+                            ex.Message.Contains("enum", StringComparison.OrdinalIgnoreCase)
+                            || ex.Message.Contains("converter", StringComparison.OrdinalIgnoreCase)
+                        )
+                            await HandleViolationAsync(ErrorCode.INVALID_ENUM, ex.Message);
+                        else
+                            await HandleInvalidMessageAsync(json);
                     }
                     finally
                     {
