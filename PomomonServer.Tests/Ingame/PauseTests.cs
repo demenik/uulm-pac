@@ -130,13 +130,13 @@ public class PauseTests
         // Arrange
         var pauseRequest = new PauseRequestData { Pause = true };
 
-        // Act
-        await _ingame.PauseManager.HandlePauseRequestAsync(_aiClient, pauseRequest);
-
-        // Assert
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(
+            () => _ingame.PauseManager.HandlePauseRequestAsync(_aiClient, pauseRequest)
+        );
+        Assert.Equal(ErrorCode.AI_UNABLE_TO_PAUSE, ex.ErrorCode);
         Assert.False(_ingame.PauseManager.PauseRequested);
         Assert.False(_ingame.PauseManager.IsPaused);
-        Assert.Contains(_socketAI.SentMessages, m => m.Contains("AI_UNABLE_TO_PAUSE"));
     }
 
     [Fact]
@@ -145,13 +145,13 @@ public class PauseTests
         // Arrange
         var pauseRequest = new PauseRequestData { Pause = true };
 
-        // Act
-        await _ingame.PauseManager.HandlePauseRequestAsync(_spectator, pauseRequest);
-
-        // Assert
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(
+            () => _ingame.PauseManager.HandlePauseRequestAsync(_spectator, pauseRequest)
+        );
+        Assert.Equal(ErrorCode.SPECTATORS_UNABLE_TO_PAUSE, ex.ErrorCode);
         Assert.False(_ingame.PauseManager.PauseRequested);
         Assert.False(_ingame.PauseManager.IsPaused);
-        Assert.Contains(_socketSpec.SentMessages, m => m.Contains("SPECTATORS_UNABLE_TO_PAUSE"));
     }
 
     [Fact]

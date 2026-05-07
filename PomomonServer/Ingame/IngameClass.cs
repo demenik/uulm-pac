@@ -299,6 +299,11 @@ public class IngameClass
             throw new ProtocolViolationException(ErrorCode.CANT_DO_ACTION_WHILE_PAUSED, null);
         }
 
+        if (client.Role == PlayerRole.SPECTATOR)
+        {
+            throw new ProtocolViolationException(ErrorCode.SPECTATOR_CANT_SUBMIT_ACTION);
+        }
+
         if (!_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             return;
 
