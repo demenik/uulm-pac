@@ -230,8 +230,8 @@ public class LobbyClass
                 await HandleLeaveSession(lobbyPlayer, data);
                 break;
             default:
-                throw new InvalidMessageException(
-                    null,
+                throw new ProtocolViolationException(
+                    ErrorCode.FORBIDDEN_PHASE_ACTION,
                     "This message is not allowed in the Lobby phase."
                 );
         }
@@ -275,13 +275,16 @@ public class LobbyClass
     {
         if (player.Client.Role == PlayerRole.SPECTATOR)
         {
-            throw new InvalidMessageException(null, "Spectators cannot be ready.");
+            throw new ProtocolViolationException(
+                ErrorCode.FORBIDDEN_PHASE_ACTION, // TODO: There is no SPECTATOR_CANT_BE_READY error code yet
+                "Spectators cannot be ready."
+            );
         }
 
         if (data.Ready && player.SelectedCharacter == CharacterType.NONE)
         {
-            throw new InvalidMessageException(
-                null,
+            throw new ProtocolViolationException(
+                ErrorCode.FORBIDDEN_PHASE_ACTION, // TODO: This might not be the correct error code
                 "You must select a character before you can be ready."
             );
         }
