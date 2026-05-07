@@ -478,11 +478,12 @@ public class IngameClassTests
         Assert.True(session.IsGameRunning);
 
         // Act
-        await ingame.DisconnectAllPlayerAndDeleteSession();
+        ingame.DisconnectAllPlayerAndDeleteSession();
 
         // Assert
         Assert.Equal(System.Net.WebSockets.WebSocketState.Closed, socket.State);
         Assert.False(session.IsGameRunning);
+        Assert.Empty(session.Players);
     }
 
     private class TestableIngameClass : IngameClass
