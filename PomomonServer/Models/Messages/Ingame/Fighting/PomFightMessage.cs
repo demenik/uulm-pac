@@ -11,6 +11,7 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the list of intended attacks for the current combat phase.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("attacks")]
         public required List<FightRequestEntry> Attacks { get; set; }
     }
@@ -24,18 +25,21 @@ namespace PomomonServer.Models
         /// Gets or sets the player ID of the defender being attacked.
         /// Must not be the sender's own player ID.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("target")]
         public required Guid Target { get; set; }
 
         /// <summary>
         /// Gets or sets the X-coordinate of the territory where the fight shall occur.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("x")]
         public required int X { get; set; }
 
         /// <summary>
         /// Gets or sets the Y-coordinate of the territory where the fight shall occur.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("y")]
         public required int Y { get; set; }
     }

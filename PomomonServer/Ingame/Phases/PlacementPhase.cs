@@ -27,6 +27,11 @@ public class PlacementPhase : IngamePhase
     public override PhaseType Type => PhaseType.PLACEMENT_PHASE;
 
     /// <summary>
+    /// Checks if a specific player has submitted a placement.
+    /// </summary>
+    public override bool HasSubmittedAction(Guid playerId) => _pendingPlacements.ContainsKey(playerId);
+
+    /// <summary>
     /// Handles incoming placement messages. Validates cost against berry count and capacity per tile.
     /// </summary>
     /// <param name="player"></param>

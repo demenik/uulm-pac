@@ -11,6 +11,8 @@ namespace PomomonServer.Ingame;
 /// </summary>
 public class IngameClass
 {
+    private static readonly ILogger<IngameClass>? _logger = PomomonServer.Tools.Log.ForContext<IngameClass>();
+
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
     private readonly Random _random = new();
@@ -21,6 +23,7 @@ public class IngameClass
     /// <summary> Stores the current round. </summary>
     public int CurrentRound = 1;
     private CancellationTokenSource? _phaseTimerCts;
+    private CancellationTokenSource? _actionTimerCts;
 
     /// <summary>
     /// Gets the pause manager for this session.
@@ -32,6 +35,11 @@ public class IngameClass
     /// Used by <see cref="PauseManager"/> to calculate remaining time.
     /// </summary>
     public long PhaseExpectedEnd { get; private set; }
+
+    /// <summary>
+    /// Gets the Unix timestamp (ms) when the action window for the current phase is expected to end.
+    /// </summary>
+    public long ActionExpectedEnd { get; private set; }
 
     /// <summary>
     /// Gets the list of all Poms currently present in the game.
@@ -165,12 +173,66 @@ public class IngameClass
     }
 
     /// <summary>
+    /// Starts a timer specifically for the action duration of a phase.
+    /// When it expires, timeout checks are performed.
+    /// </summary>
+    public void StartActionTimer(int durationMs)
+    {
+        _actionTimerCts = new CancellationTokenSource();
+        ActionExpectedEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs;
+        var token = _actionTimerCts.Token;
+
+        _ = Task.Run(
+            async () =>
+            {
+                try
+                {
+                    await Task.Delay(durationMs, token);
+                    await OnActionTimerExpired();
+                }
+                catch (OperationCanceledException)
+                {
+                    // Timer was canceled
+                }
+            },
+            token
+        );
+    }
+
+    /// <summary>
     /// Cancels the current phase timer.
     /// </summary>
     public void CancelPhaseTimer()
     {
         _phaseTimerCts?.Cancel();
         _phaseTimerCts = null;
+        _actionTimerCts?.Cancel();
+        _actionTimerCts = null;
+    }
+
+    private async Task OnActionTimerExpired()
+    {
+        if (CurrentPhase != null)
+        {
+            // Check for timeouts
+            foreach (var player in Participants)
+            {
+                if (
+                    player.Client.Role is PlayerRole.PLAYER or PlayerRole.AI
+                    && !CurrentPhase.HasSubmittedAction(player.Client.PlayerId)
+                )
+                {
+                    _logger?.LogWarning(
+                        "Player {PlayerName} ({PlayerId}) timed out in {PhaseType}.",
+                        player.Client.Name,
+                        player.Client.PlayerId,
+                        CurrentPhase.Type
+                    );
+
+                    await player.Client.RecordViolationAsync(ErrorCode.TIMEOUT_ERROR, null);
+                }
+            }
+        }
     }
 
     private async Task OnPhaseTimerExpired()
@@ -299,6 +361,20 @@ public class IngameClass
             throw new ProtocolViolationException(ErrorCode.CANT_DO_ACTION_WHILE_PAUSED, null);
         }
 
+        // Check if the action window is still open
+        if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() > ActionExpectedEnd)
+        {
+            throw new ProtocolViolationException(
+                ErrorCode.FORBIDDEN_PHASE_ACTION,
+                "The action window for this phase has closed. No more actions are accepted during animations."
+            );
+        }
+
+        if (client.Role == PlayerRole.SPECTATOR)
+        {
+            throw new ProtocolViolationException(ErrorCode.SPECTATOR_CANT_SUBMIT_ACTION);
+        }
+
         if (!_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             return;
 
@@ -318,9 +394,9 @@ public class IngameClass
 
         if (!handled)
         {
-            throw new InvalidMessageException(
-                null,
-                $"The message type {payload.GetType().Name} is not permitted during the {CurrentPhase?.Type.ToString() ?? "Lobby"} phase."
+            throw new ProtocolViolationException(
+                ErrorCode.FORBIDDEN_PHASE_ACTION, // TODO: This might not be the correct error code
+                $"The message type {payload.UncheckedToMessage().Type.ToString()} is not permitted during the {CurrentPhase?.Type.ToString() ?? "Lobby"} phase."
             );
         }
     }

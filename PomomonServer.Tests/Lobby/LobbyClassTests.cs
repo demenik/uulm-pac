@@ -378,7 +378,7 @@ namespace PomomonServer.Tests.Lobby
             await client.ListenAsync();
 
             // Assert
-            Assert.Contains(socket.SentMessages, m => m.Contains("INVALID_MESSAGE"));
+            Assert.Contains(socket.SentMessages, m => m.Contains("ERROR") && m.Contains("FORBIDDEN_PHASE_ACTION"));
         }
 
         [Fact]

@@ -218,7 +218,14 @@ namespace PomomonServer.Network
                             json
                         );
 
-                        await HandleInvalidMessageAsync(json);
+                        // If the exception message indicates an enum conversion failure, send INVALID_ENUM
+                        if (
+                            ex.Message.Contains("enum", StringComparison.OrdinalIgnoreCase)
+                            || ex.Message.Contains("converter", StringComparison.OrdinalIgnoreCase)
+                        )
+                            await HandleViolationAsync(ErrorCode.INVALID_ENUM, ex.Message);
+                        else
+                            await HandleInvalidMessageAsync(json);
                     }
                     finally
                     {
@@ -240,10 +247,15 @@ namespace PomomonServer.Network
         }
 
         /// <summary>
-        /// Handles a protocol violation by recording it and potentially kicking the client.
+        /// Records a protocol violation for this client.
+        /// Sends the specified error first, then a KICKED message if the threshold is reached.
         /// </summary>
-        private async Task HandleViolationAsync(ErrorCode code, string reason)
+        /// <param name="code">The error code of the violation.</param>
+        /// <param name="reason">An optional reason for the error.</param>
+        public async Task RecordViolationAsync(ErrorCode code, string? reason)
         {
+            await SendErrorAsync(code, reason);
+
             bool kicked = _sessionManager.RecordViolation(PlayerId);
 
             if (kicked)
@@ -252,11 +264,12 @@ namespace PomomonServer.Network
                 await DisconnectAsync("Kicked for protocol violations.");
                 await _sessionManager.LeaveSessionAsync(PlayerId);
             }
-            else
-            {
-                await SendErrorAsync(code, reason);
-            }
         }
+
+        /// <summary>
+        /// Handles a protocol violation by recording it and potentially kicking the client.
+        /// </summary>
+        private async Task HandleViolationAsync(ErrorCode code, string reason) => await RecordViolationAsync(code, reason);
 
         /// <summary>
         /// Handles an invalid message by recording it and potentially kicking the client.
@@ -264,6 +277,8 @@ namespace PomomonServer.Network
         /// <param name="invalidMessage">The original faulty message string.</param>
         private async Task HandleInvalidMessageAsync(string invalidMessage)
         {
+            await SendAsync(new InvalidMessageData { InvalidMessage = invalidMessage });
+
             bool kicked = _sessionManager.RecordViolation(PlayerId);
 
             if (kicked)
@@ -271,10 +286,6 @@ namespace PomomonServer.Network
                 await SendErrorAsync(ErrorCode.KICKED, null);
                 await DisconnectAsync("Kicked for protocol violations.");
                 await _sessionManager.LeaveSessionAsync(PlayerId);
-            }
-            else
-            {
-                await SendAsync(new InvalidMessageData { InvalidMessage = invalidMessage });
             }
         }
     }

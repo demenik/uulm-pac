@@ -12,6 +12,7 @@ namespace PomomonServer.Models
         /// Gets or sets the character selected by the client.
         /// Use <see cref="CharacterType.NONE"/> to deselect the current character.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("character")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public required CharacterType Character { get; set; }

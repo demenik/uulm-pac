@@ -49,6 +49,9 @@ namespace PomomonServer.Ingame
             return Task.FromResult(false);
         }
 
+        /// <inheritdoc />
+        public override bool HasSubmittedAction(Guid playerId) => true;
+
         /// <summary>
         /// Sets the fed status of all Poms to false.
         /// </summary>

@@ -11,6 +11,7 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets a value indicating whether the game should be paused (true) or resumed (false).
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("pause")]
         public bool Pause { get; set; }
     }

@@ -19,8 +19,11 @@ public class EndPhase : IngamePhase
     public EndPhase(IngameClass ingame, Session session)
         : base(ingame, session) { }
 
-    /// <inheritdoc/>>
+    /// <inheritdoc />
     public override PhaseType Type => PhaseType.END_PHASE;
+
+    /// <inheritdoc />
+    public override bool HasSubmittedAction(Guid playerId) => true;
 
     /// <inheritdoc />
     public override Task<bool> HandleMessageAsync(IngamePlayer player, object payload) =>

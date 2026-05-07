@@ -104,7 +104,10 @@ public abstract class IngamePhase
             }
         );
 
-        // Set up the internal timer for the phase duration
+        // Set up the internal timer for the action duration (to check for timeouts)
+        Ingame.StartActionTimer(actionDuration);
+
+        // Set up the internal timer for the total phase duration
         Ingame.StartPhaseTimer(actionDuration + animationDuration, phaseEnd);
     }
 
@@ -112,6 +115,13 @@ public abstract class IngamePhase
     /// Handles incoming messages. Returns true if the message was handled, false otherwise.
     /// </summary>
     public abstract Task<bool> HandleMessageAsync(IngamePlayer player, object payload);
+
+    /// <summary>
+    /// Checks if a specific player has submitted an action for this phase.
+    /// </summary>
+    /// <param name="playerId">The ID of the player to check.</param>
+    /// <returns>True if an action was submitted; otherwise, false.</returns>
+    public abstract bool HasSubmittedAction(Guid playerId);
 
     /// <summary>
     /// Executed when the phase's total duration expires. Executes all deferred actions.

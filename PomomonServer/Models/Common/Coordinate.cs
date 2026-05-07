@@ -10,12 +10,14 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the X-position.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("x")]
         public required int X { get; set; }
 
         /// <summary>
         /// Gets or sets the Y-position.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("y")]
         public required int Y { get; set; }
     }

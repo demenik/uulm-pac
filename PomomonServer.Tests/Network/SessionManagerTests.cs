@@ -47,8 +47,9 @@ namespace PomomonServer.Tests.Network
                 PlayerId = clientId,
                 ReconnectToken = token,
             };
-            var info = manager.ValidateReconnect(reconnectData);
+            var (info, error) = manager.ValidateReconnect(reconnectData);
 
+            Assert.Null(error);
             Assert.NotNull(info);
             Assert.Equal("Ash", info.Name);
             Assert.Equal(PlayerRole.PLAYER, info.Role);

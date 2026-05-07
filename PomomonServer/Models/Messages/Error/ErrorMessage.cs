@@ -11,12 +11,14 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets a human-readable explanation of why the error occurred.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("reason")]
         public required string Reason { get; set; }
 
         /// <summary>
         /// Gets or sets the machine-readable error code for systematic handling by the client.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("code")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public required ErrorCode Code { get; set; }

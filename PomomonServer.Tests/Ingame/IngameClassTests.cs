@@ -522,6 +522,8 @@ public class IngameClassTests
             WasCalled = true;
             return Task.FromResult(HandledResult);
         }
+
+        public override bool HasSubmittedAction(Guid playerId) => true;
     }
 
     private static void AddPoms(IngameClass ingame, Guid ownerId, int x, int y, int count)

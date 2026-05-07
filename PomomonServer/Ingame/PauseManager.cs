@@ -81,14 +81,12 @@ public class PauseManager
         // Only human players can pause/resume
         if (client.Role == PlayerRole.AI)
         {
-            await client.SendErrorAsync(ErrorCode.AI_UNABLE_TO_PAUSE, null);
-            return;
+            throw new ProtocolViolationException(ErrorCode.AI_UNABLE_TO_PAUSE);
         }
 
         if (client.Role == PlayerRole.SPECTATOR)
         {
-            await client.SendErrorAsync(ErrorCode.SPECTATORS_UNABLE_TO_PAUSE, null);
-            return;
+            throw new ProtocolViolationException(ErrorCode.SPECTATORS_UNABLE_TO_PAUSE);
         }
 
         if (client.Role != PlayerRole.PLAYER)

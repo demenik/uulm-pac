@@ -11,6 +11,7 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the original faulty message string sent by the client.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("invalidMessage")]
         public required string InvalidMessage { get; set; }
     }

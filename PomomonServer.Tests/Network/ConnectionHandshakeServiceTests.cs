@@ -150,7 +150,7 @@ namespace PomomonServer.Tests.Network
             await handshakeService.HandleNewConnectionAsync(socket);
 
             // Assert
-            Assert.True(ContainsMessageType(socket.SentMessages, "INVALID_MESSAGE"));
+            Assert.True(ContainsMessageType(socket.SentMessages, "ERROR"));
             Assert.Equal(WebSocketState.Closed, socket.State);
         }
 

@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using PomomonServer.Ingame.Phases;
-using PomomonServer.Ingame.States;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -16,6 +15,10 @@ namespace PomomonServer.Ingame
 
         /// <inheritdoc />
         public override PhaseType Type => PhaseType.FIGHT_PHASE;
+
+        /// <inheritdoc />
+        public override bool HasSubmittedAction(Guid playerId) =>
+            _pendingAttacks.Keys.Any(p => p.Client.PlayerId == playerId);
 
         /// <summary>
         /// Initializes a new instance of the <see cref="FightingPhase"/> class.

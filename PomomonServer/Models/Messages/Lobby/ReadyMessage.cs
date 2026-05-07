@@ -11,6 +11,7 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets a value indicating whether the client is ready to start the game.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("ready")]
         public bool Ready { get; set; }
     }
