@@ -37,6 +37,11 @@ public class IngameClass
     public long PhaseExpectedEnd { get; private set; }
 
     /// <summary>
+    /// Gets the Unix timestamp (ms) when the action window for the current phase is expected to end.
+    /// </summary>
+    public long ActionExpectedEnd { get; private set; }
+
+    /// <summary>
     /// Gets the list of all Poms currently present in the game.
     /// </summary>
     public List<Pom> Poms => Board.AllPoms.ToList();
@@ -174,6 +179,7 @@ public class IngameClass
     public void StartActionTimer(int durationMs)
     {
         _actionTimerCts = new CancellationTokenSource();
+        ActionExpectedEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs;
         var token = _actionTimerCts.Token;
 
         _ = Task.Run(
@@ -353,6 +359,15 @@ public class IngameClass
         if (PauseManager.IsPaused)
         {
             throw new ProtocolViolationException(ErrorCode.CANT_DO_ACTION_WHILE_PAUSED, null);
+        }
+
+        // Check if the action window is still open
+        if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() > ActionExpectedEnd)
+        {
+            throw new ProtocolViolationException(
+                ErrorCode.FORBIDDEN_PHASE_ACTION,
+                "The action window for this phase has closed. No more actions are accepted during animations."
+            );
         }
 
         if (client.Role == PlayerRole.SPECTATOR)
