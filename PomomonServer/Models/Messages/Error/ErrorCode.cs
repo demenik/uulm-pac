@@ -244,9 +244,9 @@ namespace PomomonServer.Models
                 ErrorCode.MOVE_NOT_A_WATERROUTE =>
                     "No valid water route exists between these territories.",
                 ErrorCode.POM_MOVE_INVALID_TILE =>
-                    "Movement to or from the specified tile is not possible.",
+                    "A playing client tries to move a Pom from or to a non-existing field.",
                 ErrorCode.MOVE_REQUIRE_WATERROUTE =>
-                    "This movement requires a water route according to the board topology.",
+                    "A playing client tries to move a Pom. The path goes over a water route, but the message sent by the client specifies that no water route is needed.",
                 ErrorCode.POM_NOT_OWNED_BY_PLAYER =>
                     "You do not have ownership of the specified Pom.",
                 ErrorCode.REPEAT_ORDERS_FOR_SAME_POM =>

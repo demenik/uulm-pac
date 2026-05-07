@@ -42,6 +42,11 @@ public class MovementPhase : IngamePhase
     public override PhaseType Type => PhaseType.MOVEMENT_PHASE;
 
     /// <summary>
+    /// Checks if a specific player has submitted movements.
+    /// </summary>
+    public override bool HasSubmittedAction(Guid playerId) => _pendingMovements.ContainsKey(playerId);
+
+    /// <summary>
     /// Handles incoming movement messages. Validates the entire message before storing intended moves.
     /// A new message from a player replaces their previous move requests.
     /// </summary>

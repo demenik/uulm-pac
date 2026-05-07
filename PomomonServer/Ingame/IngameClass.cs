@@ -11,6 +11,8 @@ namespace PomomonServer.Ingame;
 /// </summary>
 public class IngameClass
 {
+    private static readonly ILogger<IngameClass>? _logger = PomomonServer.Tools.Log.ForContext<IngameClass>();
+
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
     private readonly Random _random = new();
@@ -175,6 +177,28 @@ public class IngameClass
 
     private async Task OnPhaseTimerExpired()
     {
+        if (CurrentPhase != null)
+        {
+            // Check for timeouts
+            foreach (var player in Participants)
+            {
+                if (
+                    player.Client.Role is PlayerRole.PLAYER or PlayerRole.AI
+                    && !CurrentPhase.HasSubmittedAction(player.Client.PlayerId)
+                )
+                {
+                    _logger?.LogWarning(
+                        "Player {PlayerName} ({PlayerId}) timed out in {PhaseType}.",
+                        player.Client.Name,
+                        player.Client.PlayerId,
+                        CurrentPhase.Type
+                    );
+
+                    await player.Client.RecordViolationAsync(ErrorCode.TIMEOUT_ERROR, null);
+                }
+            }
+        }
+
         await AdvanceToNextPhase();
     }
 

@@ -114,6 +114,13 @@ public abstract class IngamePhase
     public abstract Task<bool> HandleMessageAsync(IngamePlayer player, object payload);
 
     /// <summary>
+    /// Checks if a specific player has submitted an action for this phase.
+    /// </summary>
+    /// <param name="playerId">The ID of the player to check.</param>
+    /// <returns>True if an action was submitted; otherwise, false.</returns>
+    public abstract bool HasSubmittedAction(Guid playerId);
+
+    /// <summary>
     /// Executed when the phase's total duration expires. Executes all deferred actions.
     /// </summary>
     public virtual async Task OnTimerExpiredAsync()
