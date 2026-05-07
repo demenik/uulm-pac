@@ -14,6 +14,7 @@ public class IngameClass
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, IngamePlayer> _ingamePlayers = new();
     private readonly Random _random = new();
+    private readonly SemaphoreSlim _phaseLock = new(1, 1);
 
     /// <summary> Stores the current active phase. </summary>
     public IngamePhase? CurrentPhase;
@@ -95,20 +96,27 @@ public class IngameClass
     /// <param name="type">The phase to transition to.</param>
     public async Task TransitionToPhase(PhaseType type)
     {
-        CancelPhaseTimer();
-
-        if (await PauseManager.ExecutePauseIfRequestedAsync(type))
+        await _phaseLock.WaitAsync();
+        try
         {
-            return;
+            if (CurrentPhase?.Type == type)
+                return;
+
+            CancelPhaseTimer();
+
+            if (await PauseManager.ExecutePauseIfRequestedAsync(type))
+                return;
+
+            CurrentPhase = CreatePhaseInstance(type);
+
+            await _session.BroadcastMessage(GetCurrentGameState());
+
+            if (CurrentPhase != null)
+                await CurrentPhase.StartAsync(CurrentRound);
         }
-
-        CurrentPhase = CreatePhaseInstance(type);
-
-        await _session.BroadcastMessage(GetCurrentGameState());
-
-        if (CurrentPhase != null)
+        finally
         {
-            await CurrentPhase.StartAsync(CurrentRound);
+            _phaseLock.Release();
         }
     }
 

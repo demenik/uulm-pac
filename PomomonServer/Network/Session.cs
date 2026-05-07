@@ -13,6 +13,7 @@ namespace PomomonServer.Network
     {
         private LobbyClass _lobby;
         private IngameClass _ingame;
+        private readonly SemaphoreSlim _sessionLock = new(1, 1);
 
         /// <summary> Gets the unique identifier for this session. </summary>
         public Guid Id { get; }
@@ -55,8 +56,19 @@ namespace PomomonServer.Network
         /// </summary>
         public async Task StartGame()
         {
-            IsGameRunning = true;
-            await _ingame.HandleGameStarted();
+            await _sessionLock.WaitAsync();
+            try
+            {
+                if (IsGameRunning)
+                    return;
+
+                IsGameRunning = true;
+                await _ingame.HandleGameStarted();
+            }
+            finally
+            {
+                _sessionLock.Release();
+            }
         }
 
         /// <summary> Occurs when any connected player sends a message. </summary>
@@ -99,50 +111,61 @@ namespace PomomonServer.Network
         /// </returns>
         public async Task<ErrorCode?> AddPlayerAsync(ConnectedClient client)
         {
-            if (IsGameRunning && (client.Role is PlayerRole.PLAYER or PlayerRole.AI))
-                return ErrorCode.GAME_ALREADY_RUNNING;
-
-            if (
-                (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
-                && ConnectedPlayersCount >= BoardConfig.MaxPlayers
-            )
-                return ErrorCode.MAX_PLAYER_COUNT_REACHED;
-
-            if (
-                _players.Values.Any(p =>
-                    p.Name.Equals(client.Name, StringComparison.OrdinalIgnoreCase)
-                )
-            )
-                return ErrorCode.NAME_ALREADY_TAKEN;
-
-            if (_players.TryAdd(client.PlayerId, client))
+            await _sessionLock.WaitAsync();
+            try
             {
-                MessageRecievedHandler handler = async (ConnectedClient client, object payload) =>
-                {
-                    if (IsGameRunning)
-                        await _ingame.PlayerSentMessage(client, payload);
-                    else
-                        await _lobby.PlayerSentMessage(client, payload);
-                };
-                _clientMessageHandlers.TryAdd(client.PlayerId, handler);
-                client.OnMessageReceived += handler;
-
-                if (!IsGameRunning)
-                {
-                    await _lobby.HandlePlayerJoined(client);
-                    return null;
-                }
-                else if (client.Role == PlayerRole.SPECTATOR)
-                {
-                    await _ingame.HandlePlayerJoined(client);
-                    return null;
-                }
-                else
-                {
+                if (IsGameRunning && (client.Role is PlayerRole.PLAYER or PlayerRole.AI))
                     return ErrorCode.GAME_ALREADY_RUNNING;
+
+                if (
+                    (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+                    && ConnectedPlayersCount >= BoardConfig.MaxPlayers
+                )
+                    return ErrorCode.MAX_PLAYER_COUNT_REACHED;
+
+                if (
+                    _players.Values.Any(p =>
+                        p.Name.Equals(client.Name, StringComparison.OrdinalIgnoreCase)
+                    )
+                )
+                    return ErrorCode.NAME_ALREADY_TAKEN;
+
+                if (_players.TryAdd(client.PlayerId, client))
+                {
+                    MessageRecievedHandler handler = async (
+                        ConnectedClient client,
+                        object payload
+                    ) =>
+                    {
+                        if (IsGameRunning)
+                            await _ingame.PlayerSentMessage(client, payload);
+                        else
+                            await _lobby.PlayerSentMessage(client, payload);
+                    };
+                    _clientMessageHandlers.TryAdd(client.PlayerId, handler);
+                    client.OnMessageReceived += handler;
+
+                    if (!IsGameRunning)
+                    {
+                        await _lobby.HandlePlayerJoined(client);
+                        return null;
+                    }
+                    else if (client.Role == PlayerRole.SPECTATOR)
+                    {
+                        await _ingame.HandlePlayerJoined(client);
+                        return null;
+                    }
+                    else
+                    {
+                        return ErrorCode.GAME_ALREADY_RUNNING;
+                    }
                 }
+                return ErrorCode.ALREADY_CONNECTED;
             }
-            return ErrorCode.ALREADY_CONNECTED;
+            finally
+            {
+                _sessionLock.Release();
+            }
         }
 
         /// <summary>
