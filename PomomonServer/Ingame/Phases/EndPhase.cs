@@ -96,6 +96,7 @@ public class EndPhase : IngamePhase
         if (victory != null)
         {
             await HandleVictory(victory.Value.WinnerId, victory.Value.Reason);
+            Ingame.DisconnectAllPlayerAndDeleteSession();
             return;
         }
 

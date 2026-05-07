@@ -429,4 +429,13 @@ public class IngameClass
             }
         }
     }
+
+    /// <summary>
+    /// Gracefully closes the session by disconnecting all players and removing the session from the manager.
+    /// This ensures a fresh lobby can be created and player names are freed.
+    /// </summary>
+    public void DisconnectAllPlayerAndDeleteSession()
+    {
+        _session.EndSessionAsync();
+    }
 }

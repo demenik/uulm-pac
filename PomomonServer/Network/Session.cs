@@ -44,6 +44,9 @@ namespace PomomonServer.Network
         /// <summary> Gets the URL of the chat server. </summary>
         public string ChatUrl { get; set; } = string.Empty;
 
+        /// <summary> Occurs when the game match has ended and the session should be removed. </summary>
+        public event Action<Session>? OnSessionEnded;
+
         /// <summary> Returns the number of players in this session. </summary>
         public int ConnectedPlayersCount =>
             _players.Values.Count(player => player.Role is PlayerRole.PLAYER or PlayerRole.AI);
@@ -71,6 +74,15 @@ namespace PomomonServer.Network
             }
         }
 
+        /// <summary>
+        /// Signals that the game session has ended.
+        /// </summary>
+        public void EndSessionAsync()
+        {
+            DisconnectAllPlayersAsync("Session ended").Wait();
+            OnSessionEnded?.Invoke(this);
+        }
+
         /// <summary> Occurs when any connected player sends a message. </summary>
         private readonly ConcurrentDictionary<Guid, MessageRecievedHandler> _clientMessageHandlers =
             new();
@@ -96,6 +108,29 @@ namespace PomomonServer.Network
 
             _lobby = new LobbyClass(this);
             _ingame = new IngameClass(this);
+        }
+
+        /// <summary>
+        /// Gracefully disconnects all players currently associated with this session.
+        /// </summary>
+        /// <param name="reason">The reason for the disconnection.</param>
+        public async Task DisconnectAllPlayersAsync(string reason)
+        {
+            IsGameRunning = false;
+            var disconnectTasks = _players.Values.Select(async player =>
+            {
+                try
+                {
+                    await player.DisconnectAsync(reason);
+                }
+                catch
+                {
+                    /* Ignore */
+                }
+            });
+            await Task.WhenAll(disconnectTasks);
+            _players.Clear();
+            _clientMessageHandlers.Clear();
         }
 
         /// <summary> Gets a read-only collection of all clients currently connected to this session. </summary>

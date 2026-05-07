@@ -458,6 +458,34 @@ public class IngameClassTests
         Assert.DoesNotContain(ingame.Participants, p => p.Client.PlayerId == player2Id);
     }
 
+    [Fact]
+    public async Task DisconnectAllPlayerAndDeleteSession_DisconnectsPlayersAndResetsSession()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+
+        var socket = new FakeWebSocket();
+        var client = Helpers.CreateTestConnectedClient(
+            playerId: Guid.NewGuid(),
+            sessionId: session.Id,
+            name: "Ash",
+            role: PlayerRole.PLAYER,
+            socket: socket
+        );
+        await session.AddPlayerAsync(client);
+        await session.StartGame();
+        Assert.True(session.IsGameRunning);
+
+        // Act
+        ingame.DisconnectAllPlayerAndDeleteSession();
+
+        // Assert
+        Assert.Equal(System.Net.WebSockets.WebSocketState.Closed, socket.State);
+        Assert.False(session.IsGameRunning);
+        Assert.Empty(session.Players);
+    }
+
     private class TestableIngameClass : IngameClass
     {
         private readonly Session _session;
