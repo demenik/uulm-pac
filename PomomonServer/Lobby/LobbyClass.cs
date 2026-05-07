@@ -37,7 +37,7 @@ public class LobbyClass
     {
         _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
 
-        if (client.Role == PlayerRole.PLAYER)
+        if (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
             ResetTimer();
 
         await BroadcastLobbyStateAsync();
@@ -49,13 +49,10 @@ public class LobbyClass
     /// <param name="playerId">The unique identifier of the player who left.</param>
     public async Task HandlePlayerLeft(Guid playerId)
     {
-        _lobbyPlayers.TryRemove(playerId, out _);
-
-        if (Participants.Count() < 2)
+        if (_lobbyPlayers.TryRemove(playerId, out var player))
         {
-            _timerCts?.Cancel();
-            _timerCts = null;
-            _timerStart = 0;
+            if (player.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
+                ResetTimer();
         }
 
         await BroadcastLobbyStateAsync();
@@ -73,7 +70,7 @@ public class LobbyClass
         {
             _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
 
-            if (client.Role == PlayerRole.PLAYER)
+            if (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
                 ResetTimer();
         }
 
