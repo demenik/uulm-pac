@@ -11,12 +11,14 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the list of Poms that moved during this phase, reflecting their updated coordinates.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("poms")]
         public required List<Pom> Poms { get; set; }
 
         /// <summary>
         /// Gets or sets the list of berry resource information for each player, reflecting costs of movement.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("berriesAmount")]
         public required List<BerryInfo> BerriesAmount { get; set; }
     }

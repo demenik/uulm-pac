@@ -10,18 +10,21 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the unique identifier for this Pomomon. Assigned by the server.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("pomId")]
         public required Guid PomId { get; set; }
 
         /// <summary>
         /// Gets or sets the ID of the player who currently owns this Pom.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("ownerId")]
         public required Guid OwnerId { get; set; }
 
         /// <summary>
         /// Gets or sets the elemental type of the Pom (e.g., FIRE, WATER, PLANT).
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("type")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public required PomType Type { get; set; }
@@ -29,18 +32,21 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the X-coordinate of the Pom on the board.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("x")]
         public int X { get; set; }
 
         /// <summary>
         /// Gets or sets the Y-coordinate of the Pom on the board.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("y")]
         public int Y { get; set; }
 
         /// <summary>
         /// Gets or sets a value indicating whether the Pom was fed during the supply phase.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("fed")]
         public bool Fed { get; set; }
 

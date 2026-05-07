@@ -10,18 +10,21 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the X-coordinate of the tile.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("x")]
         public required int X { get; set; }
 
         /// <summary>
         /// Gets or sets the Y-coordinate of the tile.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("y")]
         public required int Y { get; set; }
 
         /// <summary>
         /// Gets or sets the terrain category of the tile.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("terrain")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public required TerrainType Terrain { get; set; }
@@ -29,6 +32,7 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the functional type of the tile (e.g., Arena, Farm).
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("type")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public required TileType Type { get; set; }

@@ -11,6 +11,7 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the type of the message, which determines how the data part should be interpreted.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("messageType")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public required MessageType Type { get; set; }
@@ -18,6 +19,7 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the specific data payload of the message.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("data")]
         public required T Data { get; set; }
     }

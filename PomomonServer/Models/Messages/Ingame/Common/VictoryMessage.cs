@@ -11,12 +11,14 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the ID of the winning player (Champion).
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("pomomonArenaChampion")]
         public required Guid PomomonArenaChampion { get; set; }
 
         /// <summary>
         /// Gets or sets the condition that triggered the game end.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("winReason")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public required WinReason WinReason { get; set; }
@@ -24,6 +26,7 @@ namespace PomomonServer.Models
         /// <summary>
         /// Gets or sets the total cumulative statistics for every player.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("playerStats")]
         public required List<PlayerStats> PlayerStats { get; set; }
 
@@ -31,6 +34,7 @@ namespace PomomonServer.Models
         /// Gets or sets a dictionary where the key is the round index (as string)
         /// and the value is a map of player IDs to their specific round stats.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("roundStats")]
         public required Dictionary<
             string,
@@ -72,40 +76,52 @@ namespace PomomonServer.Models
     public class PlayerStats
     {
 #pragma warning disable CS1591
+        [JsonRequired]
         [JsonPropertyName("playerId")]
         public required Guid PlayerId { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("boughtPoms")]
         public int BoughtPoms { get; set; } // TODO: tracking when buying pom
 
+        [JsonRequired]
         [JsonPropertyName("lostPoms")]
         public int LostPoms { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("fledPoms")]
         public int FledPoms { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("gainedTiles")]
         public int GainedTiles { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("lostTiles")]
         public int LostTiles { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("gainedBerries")]
         public int GainedBerries { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("soldBerries")]
         public int SoldBerries { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("wonFights")]
         public int WonFights { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("lostFights")]
         public int LostFights { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("mostUsedPomType")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public PomType MostUsedPomType { get; set; } // TODO: tracking when placing pom
 
+        [JsonRequired]
         [JsonPropertyName("swimAmount")]
         public int SwimAmount { get; set; }
 #pragma warning restore CS1591
@@ -117,21 +133,27 @@ namespace PomomonServer.Models
     public class RoundPlayerSnapshot
     {
 #pragma warning disable CS1591
+        [JsonRequired]
         [JsonPropertyName("territoryCount")]
         public int TerritoryCount { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("pomCount")]
         public int PomCount { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("berryCount")]
         public int BerryCount { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("wonFights")]
         public int WonFights { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("arenaCount")]
         public int ArenaCount { get; set; }
 
+        [JsonRequired]
         [JsonPropertyName("berryFarmCount")]
         public int BerryFarmCount { get; set; }
 #pragma warning restore CS1591

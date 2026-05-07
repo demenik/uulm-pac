@@ -12,6 +12,7 @@ namespace PomomonServer.Models
         /// Gets or sets the unique token used by the client to reconnect to the session
         /// in case of a connection loss.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("reconnectToken")]
         public required Guid ReconnectToken { get; set; }
 
@@ -19,6 +20,7 @@ namespace PomomonServer.Models
         /// Gets or sets the unique identifier that identifies the client within the
         /// lobby and the game throughout the entire session.
         /// </summary>
+        [JsonRequired]
         [JsonPropertyName("playerId")]
         public required Guid PlayerId { get; set; }
     }
