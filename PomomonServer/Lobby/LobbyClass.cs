@@ -16,6 +16,7 @@ public class LobbyClass
     private long _timerStart;
 
     private readonly Random _random = new();
+    private readonly SemaphoreSlim _startLock = new(1, 1);
 
     private IEnumerable<LobbyPlayer> Participants =>
         _lobbyPlayers.Values.Where(p => p.Client.Role is PlayerRole.PLAYER or PlayerRole.AI);
@@ -140,14 +141,25 @@ public class LobbyClass
 
     private async Task StartGameIfPossible()
     {
-        if (Participants.Count(p => p.IsReady) >= 2)
+        await _startLock.WaitAsync();
+        try
         {
-            await _session.BroadcastMessage(new GameStartData());
-            await _session.StartGame();
+            if (_session.IsGameRunning)
+                return;
+
+            if (Participants.Count(p => p.IsReady) >= 2)
+            {
+                await _session.BroadcastMessage(new GameStartData());
+                await _session.StartGame();
+            }
+            else
+            {
+                await BroadcastLobbyStateAsync();
+            }
         }
-        else
+        finally
         {
-            await BroadcastLobbyStateAsync();
+            _startLock.Release();
         }
     }
 
