@@ -180,7 +180,10 @@
                 "required": [
                   "pomId",
                   "ownerId",
-                  "type"
+                  "type",
+                  "x",
+                  "y",
+                  "fed"
                 ]
               }
             },
@@ -213,7 +216,12 @@
                     ],
                     "pattern": "^-?(?:0|[1-9]\\d*)$"
                   }
-                }
+                },
+                "required": [
+                  "ownerId",
+                  "x",
+                  "y"
+                ]
               }
             },
             "eliminatedPlayers": {
@@ -488,7 +496,10 @@
                 "required": [
                   "pomId",
                   "ownerId",
-                  "type"
+                  "type",
+                  "x",
+                  "y",
+                  "fed"
                 ]
               }
             },
@@ -521,7 +532,12 @@
                     ],
                     "pattern": "^-?(?:0|[1-9]\\d*)$"
                   }
-                }
+                },
+                "required": [
+                  "ownerId",
+                  "x",
+                  "y"
+                ]
               }
             }
           },
@@ -1036,6 +1052,10 @@
                 },
                 "required": [
                   "sessionId",
+                  "maxPlayers",
+                  "connectedPlayers",
+                  "gameRunning",
+                  "messageLimitPerSecond",
                   "gameConfig",
                   "boardConfig"
                 ]
@@ -1182,7 +1202,10 @@
                 "required": [
                   "pomId",
                   "ownerId",
-                  "type"
+                  "type",
+                  "x",
+                  "y",
+                  "fed"
                 ]
               }
             },
@@ -1265,7 +1288,11 @@
             "paused": {
               "type": "boolean"
             }
-          }
+          },
+          "required": [
+            "timerStart",
+            "paused"
+          ]
         }
       },
       "required": [
@@ -1291,7 +1318,10 @@
             "pause": {
               "type": "boolean"
             }
-          }
+          },
+          "required": [
+            "pause"
+          ]
         }
       },
       "required": [
@@ -1417,7 +1447,10 @@
                 "required": [
                   "pomId",
                   "ownerId",
-                  "type"
+                  "type",
+                  "x",
+                  "y",
+                  "fed"
                 ]
               }
             },
@@ -1560,7 +1593,8 @@
                   "playerId",
                   "name",
                   "role",
-                  "character"
+                  "character",
+                  "ready"
                 ]
               }
             },
@@ -1578,11 +1612,14 @@
             }
           },
           "required": [
+            "timerStart",
             "sessionId",
+            "maxPlayers",
             "roomId",
             "chatURL",
             "players",
-            "spectators"
+            "spectators",
+            "gameRunning"
           ]
         }
       },
@@ -1731,7 +1768,8 @@
                 "required": [
                   "pomId",
                   "from",
-                  "to"
+                  "to",
+                  "waterRoute"
                 ]
               }
             }
@@ -1807,7 +1845,12 @@
                         ],
                         "pattern": "^-?(?:0|[1-9]\\d*)$"
                       }
-                    }
+                    },
+                    "required": [
+                      "WATER",
+                      "FIRE",
+                      "PLANT"
+                    ]
                   }
                 },
                 "required": [
@@ -1846,7 +1889,10 @@
             "ready": {
               "type": "boolean"
             }
-          }
+          },
+          "required": [
+            "ready"
+          ]
         }
       },
       "required": [
@@ -1953,7 +1999,10 @@
                 "required": [
                   "pomId",
                   "ownerId",
-                  "type"
+                  "type",
+                  "x",
+                  "y",
+                  "fed"
                 ]
               }
             },
@@ -2132,7 +2181,18 @@
                   }
                 },
                 "required": [
-                  "playerId"
+                  "playerId",
+                  "boughtPoms",
+                  "lostPoms",
+                  "fledPoms",
+                  "gainedTiles",
+                  "lostTiles",
+                  "gainedBerries",
+                  "soldBerries",
+                  "wonFights",
+                  "lostFights",
+                  "mostUsedPomType",
+                  "swimAmount"
                 ]
               }
             },
@@ -2191,7 +2251,15 @@
                       ],
                       "pattern": "^-?(?:0|[1-9]\\d*)$"
                     }
-                  }
+                  },
+                  "required": [
+                    "territoryCount",
+                    "pomCount",
+                    "berryCount",
+                    "wonFights",
+                    "arenaCount",
+                    "berryFarmCount"
+                  ]
                 }
               }
             }
