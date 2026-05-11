@@ -564,7 +564,7 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new IngameClass(session);
-        
+
         // Set ActionExpectedEnd in the past
         var field = typeof(IngameClass).GetProperty("ActionExpectedEnd", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
         field!.SetValue(ingame, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 1000);
@@ -613,7 +613,7 @@ public class IngameClassTests
 
         var playerId = Guid.NewGuid();
         var client = Helpers.CreateTestConnectedClient(playerId, session.Id, "P1", PlayerRole.PLAYER);
-        
+
         await ingame.HandlePlayerReconnected(client);
         await ingame.HandlePlayerLeft(playerId);
 

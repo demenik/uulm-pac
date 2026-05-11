@@ -33,9 +33,8 @@ namespace PomomonServer.Tests.Network
             await _sessionManager.TryJoinSessionAsync(client, Guid.NewGuid());
 
             // malformed enum value in a known type triggers the converter error.
-            var malformedJson = "{\"messageType\":\"PHASE_START\"," +
-                                "\"data\":{\"phase\":\"NOT_A_PHASE\"}}";
-            
+            var malformedJson = "{\"messageType\":\"PHASE_START\"," + "\"data\":{\"phase\":\"NOT_A_PHASE\"}}";
+
             socket.AddReceiveMessage(malformedJson);
 
             // Act
