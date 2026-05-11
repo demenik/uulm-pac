@@ -184,7 +184,7 @@ namespace PomomonServer.Tests.Network
 
             var mockClient = new ConnectedClient(playerId, sessionId, "Kicked", PlayerRole.PLAYER, new FakeWebSocket(), sessionManager);
             await sessionManager.TryJoinSessionAsync(mockClient, token);
-            
+
             // Kick the player (simulate)
             var infoField = typeof(SessionManager).GetField("_playerInfos", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var infoMap = (System.Collections.Concurrent.ConcurrentDictionary<Guid, PlayerInfo>)infoField!.GetValue(sessionManager)!;
@@ -192,7 +192,13 @@ namespace PomomonServer.Tests.Network
 
             var handshakeService = new ConnectionHandshakeService(sessionManager);
             var socket = new FakeWebSocket();
-            socket.AddReceiveMessage(new ReconnectData { SessionId = sessionId, PlayerId = playerId, ReconnectToken = token }.UncheckedToMessage().ToJson());
+            var reconnectData = new ReconnectData
+            {
+                SessionId = sessionId,
+                PlayerId = playerId,
+                ReconnectToken = token
+            };
+            socket.AddReceiveMessage(reconnectData.UncheckedToMessage().ToJson());
 
             // Act
             await handshakeService.HandleNewConnectionAsync(socket);

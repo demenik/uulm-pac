@@ -379,12 +379,28 @@ namespace PomomonServer.Tests.Ingame
 
             await phase.HandleMessageAsync(player1, new PomFightData
             {
-                Attacks = [new FightRequestEntry { Target = player2Id, X = 1, Y = 1 }]
+                Attacks =
+                [
+                    new FightRequestEntry
+                    {
+                        Target = player2Id,
+                        X = 1,
+                        Y = 1
+                    }
+                ]
             });
 
             await phase.HandleMessageAsync(player2, new PomFightData
             {
-                Attacks = [new FightRequestEntry { Target = player3Id, X = 1, Y = 1 }]
+                Attacks =
+                [
+                    new FightRequestEntry
+                    {
+                        Target = player3Id,
+                        X = 1,
+                        Y = 1
+                    }
+                ]
             });
 
             // Act
@@ -405,7 +421,10 @@ namespace PomomonServer.Tests.Ingame
 
             // Act & Assert
             await Assert.ThrowsAsync<ProtocolViolationException>(() =>
-                phase.HandleMessageAsync(attacker, new PomFightData { Attacks = [new FightRequestEntry { X = 99, Y = 99, Target = Guid.NewGuid() }] })
+                phase.HandleMessageAsync(attacker, new PomFightData
+                {
+                    Attacks = [new FightRequestEntry { X = 99, Y = 99, Target = Guid.NewGuid() }]
+                })
             );
         }
 
@@ -419,7 +438,17 @@ namespace PomomonServer.Tests.Ingame
 
             // Act & Assert
             await Assert.ThrowsAsync<ProtocolViolationException>(() =>
-                phase.HandleMessageAsync(attacker, new PomFightData { Attacks = [new FightRequestEntry { X = 0, Y = 0, Target = attackerId }] })
+                phase.HandleMessageAsync(attacker, new PomFightData
+                {
+                    Attacks = [
+                        new FightRequestEntry
+                        {
+                            X = 0,
+                            Y = 0,
+                            Target = attackerId
+                        }
+                    ]
+                })
             );
         }
 
@@ -433,10 +462,23 @@ namespace PomomonServer.Tests.Ingame
 
             // Act & Assert
             await Assert.ThrowsAsync<ProtocolViolationException>(() =>
-                phase.HandleMessageAsync(attacker, new PomFightData { Attacks = [
-                    new FightRequestEntry { X = 0, Y = 0, Target = Guid.NewGuid() },
-                    new FightRequestEntry { X = 0, Y = 0, Target = Guid.NewGuid() }
-                ] })
+                phase.HandleMessageAsync(attacker, new PomFightData
+                {
+                    Attacks = [
+                        new FightRequestEntry
+                        {
+                            X = 0,
+                            Y = 0,
+                            Target = Guid.NewGuid()
+                        },
+                        new FightRequestEntry
+                        {
+                            X = 0,
+                            Y = 0,
+                            Target = Guid.NewGuid()
+                        }
+                    ]
+                })
             );
         }
 
@@ -449,7 +491,10 @@ namespace PomomonServer.Tests.Ingame
 
             // Act & Assert
             await Assert.ThrowsAsync<ProtocolViolationException>(() =>
-                phase.HandleMessageAsync(attacker, new PomFightData { Attacks = [new FightRequestEntry { X = 0, Y = 0, Target = Guid.NewGuid() }] })
+                phase.HandleMessageAsync(attacker, new PomFightData
+                {
+                    Attacks = [new FightRequestEntry { X = 0, Y = 0, Target = Guid.NewGuid() }]
+                })
             );
         }
 

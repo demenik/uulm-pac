@@ -541,12 +541,17 @@ public class IngameClassTests
         // Arrange
         var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
         var ingame = new IngameClass(session);
-        
+
         // Use reflection to set private set property
         var field = typeof(PauseManager).GetProperty("IsPaused", BindingFlags.Public | BindingFlags.Instance);
         field!.SetValue(ingame.PauseManager, true);
 
-        var client = Helpers.CreateTestConnectedClient(Guid.NewGuid(), session.Id, "P1", PlayerRole.PLAYER);
+        var client = Helpers.CreateTestConnectedClient(
+            playerId: Guid.NewGuid(),
+            sessionId: session.Id,
+            name: "P1",
+            role: PlayerRole.PLAYER
+        );
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => ingame.PlayerSentMessage(client, new ReadyData()));
@@ -564,7 +569,12 @@ public class IngameClassTests
         var field = typeof(IngameClass).GetProperty("ActionExpectedEnd", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
         field!.SetValue(ingame, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 1000);
 
-        var client = Helpers.CreateTestConnectedClient(Guid.NewGuid(), session.Id, "P1", PlayerRole.PLAYER);
+        var client = Helpers.CreateTestConnectedClient(
+            playerId: Guid.NewGuid(),
+            sessionId: session.Id,
+            name: "P1",
+            role: PlayerRole.PLAYER
+        );
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => ingame.PlayerSentMessage(client, new ReadyData()));

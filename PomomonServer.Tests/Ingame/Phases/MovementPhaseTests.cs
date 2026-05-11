@@ -495,7 +495,9 @@ public class MovementPhaseTests
         {
             PomId = pomId,
             OwnerId = otherPlayer.Client.PlayerId,
-            X = 0, Y = 0, Type = PomType.FIRE
+            X = 0,
+            Y = 0,
+            Type = PomType.FIRE
         });
 
         var moveData = new PomMovementData
@@ -527,7 +529,9 @@ public class MovementPhaseTests
         {
             PomId = pomId,
             OwnerId = player.Client.PlayerId,
-            X = 0, Y = 0, Type = PomType.FIRE
+            X = 0,
+            Y = 0,
+            Type = PomType.FIRE
         });
 
         var moveData = new PomMovementData
@@ -559,7 +563,9 @@ public class MovementPhaseTests
         {
             PomId = pomId,
             OwnerId = player.Client.PlayerId,
-            X = 0, Y = 0, Type = PomType.FIRE
+            X = 0,
+            Y = 0,
+            Type = PomType.FIRE
         });
 
         var moveData = new PomMovementData
@@ -589,22 +595,46 @@ public class MovementPhaseTests
 
         _ingame.Board.AddPom(new Pom
         {
-            PomId = pomId, OwnerId = player.Client.PlayerId, X = 0, Y = 0, Type = PomType.FIRE
+            PomId = pomId,
+            OwnerId = player.Client.PlayerId,
+            X = 0,
+            Y = 0,
+            Type = PomType.FIRE
         });
 
         // Case 1: Trying to use WaterRoute on a normal edge
-        var moveData1 = new PomMovementData { Moves = new List<MoveEntry> {
-            new() { PomId = pomId, From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = 1, Y = 0 }, WaterRoute = true }
-        }};
+        var moveData1 = new PomMovementData
+        {
+            Moves = new List<MoveEntry>
+            {
+                new()
+                {
+                    PomId = pomId,
+                    From = new Coordinate { X = 0, Y = 0 },
+                    To = new Coordinate { X = 1, Y = 0 },
+                    WaterRoute = true
+                }
+            }
+        };
         var ex1 = await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, moveData1));
         Assert.Equal(ErrorCode.MOVE_NOT_A_WATERROUTE, ex1.ErrorCode);
 
         // Case 2: Trying to use normal move on a water route
         var firstPom = _ingame.Board.AllPoms.First();
         _ingame.Board.MovePom(firstPom, 0, 0, 1, 0); // Move to water start
-        var moveData2 = new PomMovementData { Moves = new List<MoveEntry> {
-            new() { PomId = pomId, From = new Coordinate { X = 1, Y = 0 }, To = new Coordinate { X = 3, Y = 0 }, WaterRoute = false }
-        }};
+        var moveData2 = new PomMovementData
+        {
+            Moves = new List<MoveEntry>
+            {
+                new()
+                {
+                    PomId = pomId,
+                    From = new Coordinate { X = 1, Y = 0 },
+                    To = new Coordinate { X = 3, Y = 0 },
+                    WaterRoute = false
+                }
+            }
+        };
         var ex2 = await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, moveData2));
         Assert.Equal(ErrorCode.MOVE_REQUIRE_WATERROUTE, ex2.ErrorCode);
     }
@@ -617,19 +647,49 @@ public class MovementPhaseTests
         var pomId = Guid.NewGuid();
         var targetX = 1; var targetY = 0;
 
-        _ingame.Board.AddPom(new Pom { PomId = pomId, OwnerId = player.Client.PlayerId, X = 0, Y = 0, Type = PomType.FIRE });
+        _ingame.Board.AddPom(
+            new Pom
+            {
+                PomId = pomId,
+                OwnerId = player.Client.PlayerId,
+                X = 0,
+                Y = 0,
+                Type = PomType.FIRE,
+            }
+        );
 
         // Fill target tile to capacity
         var tile = _session.BoardConfig.TileMap[(targetX, targetY)];
-        int capacity = _session.MatchConfig.Match.MaxPoms.GetValueOrDefault(tile.Type, _session.MatchConfig.Match.MaxPoms[TileType.NORMAL]);
+        int capacity = _session.MatchConfig.Match.MaxPoms.GetValueOrDefault(
+            tile.Type,
+            _session.MatchConfig.Match.MaxPoms[TileType.NORMAL]
+        );
         for (int i = 0; i < capacity; i++)
         {
-            _ingame.Board.AddPom(new Pom { PomId = Guid.NewGuid(), OwnerId = player.Client.PlayerId, X = targetX, Y = targetY, Type = PomType.FIRE });
+            _ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = player.Client.PlayerId,
+                    X = targetX,
+                    Y = targetY,
+                    Type = PomType.FIRE,
+                }
+            );
         }
 
-        var moveData = new PomMovementData { Moves = new List<MoveEntry> {
-            new() { PomId = pomId, From = new Coordinate { X = 0, Y = 0 }, To = new Coordinate { X = targetX, Y = targetY } }
-        }};
+        var moveData = new PomMovementData
+        {
+            Moves = new List<MoveEntry>
+            {
+                new()
+                {
+                    PomId = pomId,
+                    From = new Coordinate { X = 0, Y = 0 },
+                    To = new Coordinate { X = targetX, Y = targetY }
+                }
+            }
+        };
 
         // Act & Assert
         var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, moveData));
