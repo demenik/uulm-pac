@@ -396,6 +396,63 @@ namespace PomomonServer.Tests.Ingame
             Assert.Equal(1, _ingame.Board.GetPomCount(player3Id));
         }
 
+        [Fact]
+        public async Task HandleMessageAsync_RejectsAttack_OnInvalidTile()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attacker = CreateTestPlayer(Guid.NewGuid());
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(attacker, new PomFightData { Attacks = [new FightRequestEntry { X = 99, Y = 99, Target = Guid.NewGuid() }] })
+            );
+        }
+
+        [Fact]
+        public async Task HandleMessageAsync_RejectsAttack_OnSelf()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attackerId = Guid.NewGuid();
+            var attacker = CreateTestPlayer(attackerId);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(attacker, new PomFightData { Attacks = [new FightRequestEntry { X = 0, Y = 0, Target = attackerId }] })
+            );
+        }
+
+        [Fact]
+        public async Task HandleMessageAsync_RejectsDuplicateAttacks_InOneMessage()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attackerId = Guid.NewGuid();
+            var attacker = CreateTestPlayer(attackerId);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(attacker, new PomFightData { Attacks = [
+                    new FightRequestEntry { X = 0, Y = 0, Target = Guid.NewGuid() },
+                    new FightRequestEntry { X = 0, Y = 0, Target = Guid.NewGuid() }
+                ] })
+            );
+        }
+
+        [Fact]
+        public async Task HandleMessageAsync_RejectsAttack_WithNoTroops()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attacker = CreateTestPlayer(Guid.NewGuid());
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(attacker, new PomFightData { Attacks = [new FightRequestEntry { X = 0, Y = 0, Target = Guid.NewGuid() }] })
+            );
+        }
+
         private IngamePlayer CreateTestPlayer(Guid id)
         {
             // We use a placeholder WebSocket to satisfy the constructor, but we don't use it.
