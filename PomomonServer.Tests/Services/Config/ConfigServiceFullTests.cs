@@ -31,7 +31,6 @@ namespace PomomonServer.Tests.Services.Config
             // Arrange
             CreateLobbyFolder("lobby1", BoardConfig.Default.ToJson(), MatchConfig.Default.ToJson());
             CreateLobbyFolder("lobby2", BoardConfig.Default.ToJson(), MatchConfig.Default.ToJson());
-            
             var service = new ConfigService();
 
             // Act
@@ -65,7 +64,7 @@ namespace PomomonServer.Tests.Services.Config
             CreateLobbyFolder("lobby1", BoardConfig.Default.ToJson(), MatchConfig.Default.ToJson());
             Directory.CreateDirectory(Path.Combine(_tempPath, "lobby_empty"));
             Directory.CreateDirectory(Path.Combine(_tempPath, "not_a_lobby"));
-            
+
             var service = new ConfigService();
 
             // Act
@@ -80,7 +79,7 @@ namespace PomomonServer.Tests.Services.Config
         {
             // Arrange
             Directory.CreateDirectory(Path.Combine(_tempPath, "lobby1")); // Missing files
-            
+
             var service = new ConfigService();
 
             // Act & Assert
