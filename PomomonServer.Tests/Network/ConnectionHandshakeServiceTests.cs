@@ -155,20 +155,70 @@ namespace PomomonServer.Tests.Network
         }
 
         [Fact]
-        public async Task Handshake_MalformedJson_ReturnsInvalidEnumError()
+        public async Task Handshake_PathA_UnexpectedMessageAfterHello_ReturnsInvalidMessage()
         {
             // Arrange
             var sessionManager = Helpers.CreateTestSessionManager();
             var handshakeService = new ConnectionHandshakeService(sessionManager);
             var socket = new FakeWebSocket();
 
-            socket.AddReceiveMessage("{ This is totally broken JSON ");
+            socket.AddReceiveMessage(new HelloServerData().UncheckedToMessage().ToJson());
+            socket.AddReceiveMessage(new ReadyData().UncheckedToMessage().ToJson()); // Unexpected READY instead of CONNECT
 
             // Act
             await handshakeService.HandleNewConnectionAsync(socket);
 
             // Assert
             Assert.True(ContainsMessageType(socket.SentMessages, "INVALID_MESSAGE"));
+            Assert.Equal(WebSocketState.Closed, socket.State);
+        }
+
+        [Fact]
+        public async Task Handshake_PathB_KickedPlayer_ReturnsError()
+        {
+            // Arrange
+            var sessionManager = Helpers.CreateTestSessionManager();
+            var sessionId = sessionManager.GetAvailableSessions()[0].SessionId;
+            var playerId = Guid.NewGuid();
+            var token = Guid.NewGuid();
+
+            var mockClient = new ConnectedClient(playerId, sessionId, "Kicked", PlayerRole.PLAYER, new FakeWebSocket(), sessionManager);
+            await sessionManager.TryJoinSessionAsync(mockClient, token);
+            
+            // Kick the player (simulate)
+            var infoField = typeof(SessionManager).GetField("_playerInfos", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            var infoMap = (System.Collections.Concurrent.ConcurrentDictionary<Guid, PlayerInfo>)infoField!.GetValue(sessionManager)!;
+            infoMap[playerId] = infoMap[playerId] with { IsKicked = true };
+
+            var handshakeService = new ConnectionHandshakeService(sessionManager);
+            var socket = new FakeWebSocket();
+            socket.AddReceiveMessage(new ReconnectData { SessionId = sessionId, PlayerId = playerId, ReconnectToken = token }.UncheckedToMessage().ToJson());
+
+            // Act
+            await handshakeService.HandleNewConnectionAsync(socket);
+
+            // Assert
+            Assert.True(ContainsMessageType(socket.SentMessages, "ERROR"));
+            var errorMsg = socket.SentMessages.First(m => m.Contains("ERROR"));
+            Assert.Contains("KICKED", errorMsg);
+        }
+
+        [Fact]
+        public async Task Handshake_PathB_InvalidToken_ReturnsError()
+        {
+            // Arrange
+            var sessionManager = Helpers.CreateTestSessionManager();
+            var sessionId = sessionManager.GetAvailableSessions()[0].SessionId;
+            var handshakeService = new ConnectionHandshakeService(sessionManager);
+            var socket = new FakeWebSocket();
+
+            socket.AddReceiveMessage(new ReconnectData { SessionId = sessionId, PlayerId = Guid.NewGuid(), ReconnectToken = Guid.NewGuid() }.UncheckedToMessage().ToJson());
+
+            // Act
+            await handshakeService.HandleNewConnectionAsync(socket);
+
+            // Assert
+            Assert.True(ContainsMessageType(socket.SentMessages, "ERROR"));
         }
     }
 }
