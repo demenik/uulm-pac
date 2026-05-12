@@ -77,8 +77,6 @@ namespace PomomonServer.Tests.Models
         public void UncheckedParseMessage_ThrowsForNullPayload()
         {
             // ConnectData is required, so sending null should fail deserialization if configured or if it's a struct
-            // Actually Deserialize<T> for a missing or null element might return null for reference types.
-            var json = "{\"messageType\":\"CONNECT\",\"data\":null}";
             Assert.Throws<JsonException>(() => json.UncheckedParseMessage());
         }
 
