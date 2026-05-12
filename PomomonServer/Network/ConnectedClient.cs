@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
@@ -52,6 +53,15 @@ namespace PomomonServer.Network
         /// <summary> The session manager used to record protocol violations. </summary>
         private readonly SessionManager _sessionManager;
 
+        /// <summary> Ensures that only one message is being sent at a time to maintain order and socket integrity. </summary>
+        private readonly SemaphoreSlim _sendLock = new(1, 1);
+
+        /// <summary> Flag indicating whether the initial connection handshake has been successfully completed. </summary>
+        private bool _handshakeCompleted = false;
+
+        /// <summary> Temporary buffer for messages received before the handshake is finished. </summary>
+        private readonly ConcurrentQueue<object> _messageBuffer = new();
+
         /// <summary>
         /// Initializes a new instance of the <see cref="ConnectedClient"/> class.
         /// </summary>
@@ -61,13 +71,15 @@ namespace PomomonServer.Network
         /// <param name="role">The role of the client.</param>
         /// <param name="socket">The established WebSocket connection.</param>
         /// <param name="sessionManager">The manager used to record violations.</param>
+        /// <param name="handshakeCompleted">Whether the handshake is already completed (default true for tests).</param>
         public ConnectedClient(
             Guid playerId,
             Guid sessionId,
             string name,
             PlayerRole role,
             WebSocket socket,
-            SessionManager sessionManager
+            SessionManager sessionManager,
+            bool handshakeCompleted = true
         )
         {
             PlayerId = playerId;
@@ -76,37 +88,69 @@ namespace PomomonServer.Network
             Role = role;
             _socket = socket;
             _sessionManager = sessionManager;
+            _handshakeCompleted = handshakeCompleted;
+        }
+
+        /// <summary>
+        /// Marks the handshake as complete and flushes any buffered messages.
+        /// </summary>
+        public async Task CompleteHandshakeAsync()
+        {
+            _handshakeCompleted = true;
+
+            while (_messageBuffer.TryDequeue(out var payload))
+            {
+                await SendAsync(payload);
+            }
         }
 
         /// <summary>
         /// Sends a strongly-typed payload to the client by wrapping it in a protocol message.
+        /// If the handshake is not yet complete, the message is buffered.
         /// </summary>
         /// <typeparam name="T">The type of the data payload.</typeparam>
         /// <param name="payload">The data object to be sent.</param>
         /// <returns>A task that represents the asynchronous send operation.</returns>
         public async Task SendAsync<T>(T payload)
         {
-            if (_socket.State == WebSocketState.Open)
+            if (payload == null)
+                return;
+
+            if (!_handshakeCompleted)
             {
-                var message = payload.ToMessage();
-                var json = message.ToJson();
+                _messageBuffer.Enqueue(payload);
+                return;
+            }
 
-                _logger?.LogDebug(
-                    "Sending {MessageType} to {PlayerName} ({PlayerId}): {Payload}",
-                    message.Type,
-                    Name,
-                    PlayerId,
-                    json
-                );
+            await _sendLock.WaitAsync();
+            try
+            {
+                if (_socket.State == WebSocketState.Open)
+                {
+                    var message = payload.ToMessage();
+                    var json = message.ToJson();
 
-                var buffer = Encoding.UTF8.GetBytes(json);
+                    _logger?.LogDebug(
+                        "Sending {MessageType} to {PlayerName} ({PlayerId}): {Payload}",
+                        message.Type,
+                        Name,
+                        PlayerId,
+                        json
+                    );
 
-                await _socket.SendAsync(
-                    new ArraySegment<byte>(buffer),
-                    WebSocketMessageType.Text,
-                    true,
-                    CancellationToken.None
-                );
+                    var buffer = Encoding.UTF8.GetBytes(json);
+
+                    await _socket.SendAsync(
+                        new ArraySegment<byte>(buffer),
+                        WebSocketMessageType.Text,
+                        true,
+                        CancellationToken.None
+                    );
+                }
+            }
+            finally
+            {
+                _sendLock.Release();
             }
         }
 

@@ -38,6 +38,8 @@ public class EndPhase : IngamePhase
     /// <inheritdoc />
     public override async Task StartAsync(int round)
     {
+        await base.StartAsync(round);
+
         var hungryPoms = Ingame
             .Board.AllPoms.Where(pom => !pom.Fed && !pom.IsNewThisRound)
             .ToList();
@@ -102,8 +104,6 @@ public class EndPhase : IngamePhase
             Ingame.DisconnectAllPlayerAndDeleteSession();
             return;
         }
-
-        await base.StartAsync(round);
     }
 
     private (Guid WinnerId, WinReason Reason)? CheckVictory(int round)

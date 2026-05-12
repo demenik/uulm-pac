@@ -457,6 +457,41 @@ public class EndPhaseTests
         Assert.Equal(historyBefore + 1, _phase.RoundHistory.Count);
     }
 
+    [Fact]
+    public async Task StartAsync_SendsPhaseStartBeforeEndMessage()
+    {
+        // Arrange
+        var p1Id = _player1.Client.PlayerId;
+        var p2Id = _player2.Client.PlayerId;
+
+        var ingamePlayersField = typeof(IngameClass).GetField(
+            "_ingamePlayers",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var ingamePlayers =
+            (ConcurrentDictionary<Guid, IngamePlayer>)ingamePlayersField!.GetValue(_ingame)!;
+        ingamePlayers.TryAdd(p1Id, _player1);
+        ingamePlayers.TryAdd(p2Id, _player2);
+
+        // Act
+        await _phase.StartAsync(1);
+
+        // Assert
+        var socketField = typeof(ConnectedClient).GetField(
+            "_socket",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var socket = (FakeWebSocket)socketField!.GetValue(_player1.Client)!;
+
+        var messages = socket.SentMessages.ToList();
+        var phaseStartIndex = messages.FindIndex(m => m.Contains("PHASE_START"));
+        var endMessageIndex = messages.FindIndex(m => m.Contains("END_MESSAGE"));
+
+        Assert.NotEqual(-1, phaseStartIndex);
+        Assert.NotEqual(-1, endMessageIndex);
+        Assert.True(phaseStartIndex < endMessageIndex, "PHASE_START should be sent before END_MESSAGE");
+    }
+
     private static void AddPoms(IngameClass ingame, Guid ownerId, int x, int y, int count)
     {
         for (int i = 0; i < count; i++)

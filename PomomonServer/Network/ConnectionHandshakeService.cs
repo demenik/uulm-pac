@@ -163,7 +163,8 @@ namespace PomomonServer.Network
                 connectData.Name,
                 connectData.Role,
                 socket,
-                _sessionManager
+                _sessionManager,
+                handshakeCompleted: false
             );
 
             var error = await _sessionManager.TryJoinSessionAsync(client, reconnectToken);
@@ -175,6 +176,7 @@ namespace PomomonServer.Network
                     ReconnectToken = reconnectToken,
                 };
                 await SendRawAsync(socket, connectedData);
+                await client.CompleteHandshakeAsync();
 
                 _logger?.LogInformation(
                     $"Handshake: Player {client.Name} successfully connected as {client.Role}.",
@@ -225,7 +227,8 @@ namespace PomomonServer.Network
                 existingPlayerInfo.Name,
                 existingPlayerInfo.Role,
                 socket,
-                _sessionManager
+                _sessionManager,
+                handshakeCompleted: false
             );
 
             if (await _sessionManager.TryReconnectAsync(client, reconnectData.ReconnectToken))
@@ -236,6 +239,7 @@ namespace PomomonServer.Network
                     ReconnectToken = reconnectData.ReconnectToken,
                 };
                 await SendRawAsync(socket, connectedData);
+                await client.CompleteHandshakeAsync();
 
                 await client.ListenAsync();
             }
