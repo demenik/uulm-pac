@@ -15,7 +15,7 @@ public class TerritoryState
     /// <summary>
     /// Gets or sets the ID of the player who currently owns this territory.
     /// </summary>
-    public Guid? OwnerPlayerId { get; set; } // TODO: Maybe add it to BoardState Territories as second value in a tuple?
+    public Guid? OwnerPlayerId { get; set; }
 
     /// <summary>
     /// Returns the team state for a player, creating it if it doesn't exist.
