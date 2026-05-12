@@ -33,5 +33,4 @@ public class TerritoryState
     /// <param name="playerId">The ID of the player whose team should be removed.</param>
     public void RemoveTeam(Guid playerId) => Teams.TryRemove(playerId, out _);
 
-    // TODO: Add support for field-specific items (e.g. Berries)
 }

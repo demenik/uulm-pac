@@ -460,7 +460,7 @@ public class IngameClass
     {
         var assignments = new Dictionary<Guid, (int X, int Y)>();
         var acceptableStartTerritories = _session
-            .BoardConfig.Tiles // TODO: Incorporate boardconfig more to states??
+            .BoardConfig.Tiles
             .Where(t => t.Type is TileType.STARTFIELD)
             .ToList();
 
