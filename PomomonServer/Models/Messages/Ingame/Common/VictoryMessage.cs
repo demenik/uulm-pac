@@ -82,7 +82,7 @@ namespace PomomonServer.Models
 
         [JsonRequired]
         [JsonPropertyName("boughtPoms")]
-        public int BoughtPoms { get; set; } // TODO: tracking when buying pom
+        public int BoughtPoms { get; set; }
 
         [JsonRequired]
         [JsonPropertyName("lostPoms")]
@@ -119,7 +119,7 @@ namespace PomomonServer.Models
         [JsonRequired]
         [JsonPropertyName("mostUsedPomType")]
         [JsonConverter(typeof(JsonStringEnumConverter))]
-        public PomType MostUsedPomType { get; set; } // TODO: tracking when placing pom
+        public PomType MostUsedPomType { get; set; }
 
         [JsonRequired]
         [JsonPropertyName("swimAmount")]

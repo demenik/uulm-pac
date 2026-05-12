@@ -262,8 +262,6 @@ namespace PomomonServer.Network
                     await _ingame.HandlePlayerLeft(playerId);
                 else
                     await _lobby.HandlePlayerLeft(playerId);
-
-                await Task.FromResult(true);
             }
         }
 

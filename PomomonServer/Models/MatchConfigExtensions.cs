@@ -58,5 +58,36 @@ namespace PomomonServer.Models
                 _ => 1.0f,
             };
         }
+        /// <summary>
+        /// Gets the total action duration for a specific phase type from the configuration.
+        /// </summary>
+        public static int GetPhaseDuration(this MatchConfig config, PhaseType type)
+        {
+            return type switch
+            {
+                PhaseType.SUPPLY_PHASE => config.Durations.Supply,
+                PhaseType.PLACEMENT_PHASE => config.Durations.Place,
+                PhaseType.MOVEMENT_PHASE => config.Durations.Move,
+                PhaseType.FIGHT_PHASE => config.Durations.Fighting,
+                PhaseType.END_PHASE => config.Durations.End,
+                _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
+            };
+        }
+
+        /// <summary>
+        /// Gets the animation duration for a specific phase type from the configuration.
+        /// </summary>
+        public static int GetAnimationDuration(this MatchConfig config, PhaseType type)
+        {
+            return type switch
+            {
+                PhaseType.SUPPLY_PHASE => config.Durations.SupplyAnimation,
+                PhaseType.PLACEMENT_PHASE => config.Durations.PlaceAnimation,
+                PhaseType.MOVEMENT_PHASE => config.Durations.MoveAnimation,
+                PhaseType.FIGHT_PHASE => config.Durations.FightingAnimation,
+                PhaseType.END_PHASE => config.Durations.EndAnimation,
+                _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
+            };
+        }
     }
 }

@@ -61,7 +61,7 @@ namespace PomomonServer.Tests
     }
 
     /// <summary>
-    /// A generic wrapper for IngamePhase and its subclasses to allow testing protected members like DeferredActions.
+    /// A generic wrapper for IngamePhase and its subclasses to allow testing protected members.
     /// </summary>
     /// <typeparam name="T">The type of the phase to test.</typeparam>
     public class PhaseTester<T>
@@ -82,24 +82,6 @@ namespace PomomonServer.Tests
         /// Gets the wrapped phase instance.
         /// </summary>
         public T Phase => _phase;
-
-        /// <summary>
-        /// Uses reflection to get the count of deferred actions for a specific player from the base IngamePhase.
-        /// </summary>
-        /// <param name="playerId">The ID of the player.</param>
-        /// <returns>The number of stored deferred actions.</returns>
-        public int GetDeferredActionCount(Guid playerId)
-        {
-            var field = typeof(IngamePhase).GetField(
-                "DeferredActions",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
-            );
-            if (field == null)
-                return 0;
-
-            var dict = (ConcurrentDictionary<Guid, List<Func<Task>>>)field.GetValue(_phase)!;
-            return dict.TryGetValue(playerId, out var actions) ? actions.Count : 0;
-        }
     }
 
     /// <summary>

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -20,11 +19,6 @@ public abstract class IngamePhase
     protected readonly Session Session;
 
     /// <summary>
-    /// A dictionary of actions per player that should be executed at the end of the phase.
-    /// </summary>
-    protected readonly ConcurrentDictionary<Guid, List<Func<Task>>> DeferredActions = new();
-
-    /// <summary>
     /// Gets the <see cref="PhaseType"/> representing this phase.
     /// </summary>
     public abstract PhaseType Type { get; }
@@ -41,54 +35,12 @@ public abstract class IngamePhase
     }
 
     /// <summary>
-    /// Stores an action that should be executed at the end of the phase for a specific player.
-    /// </summary>
-    /// <param name="player">The player performing the action.</param>
-    /// <param name="action">The action to be deferred.</param>
-    protected void AddDeferredAction(IngamePlayer player, Func<Task> action)
-    {
-        var list = DeferredActions.GetOrAdd(player.Client.PlayerId, _ => new List<Func<Task>>());
-        lock (list)
-        {
-            list.Add(action);
-        }
-    }
-
-    /// <summary>
-    /// Clears all deferred actions for a specific player.
-    /// </summary>
-    /// <param name="player">The player whose actions should be cleared.</param>
-    protected void ClearDeferredActions(IngamePlayer player)
-    {
-        DeferredActions.TryRemove(player.Client.PlayerId, out _);
-    }
-
-    /// <summary>
     /// Initializes the phase, calculates timers, and broadcasts PhaseStartData to all clients.
     /// </summary>
     public virtual async Task StartAsync(int round)
     {
-        var durations = Session.MatchConfig.Durations;
-
-        int actionDuration = Type switch
-        {
-            PhaseType.SUPPLY_PHASE => durations.Supply,
-            PhaseType.PLACEMENT_PHASE => durations.Place,
-            PhaseType.MOVEMENT_PHASE => durations.Move,
-            PhaseType.FIGHT_PHASE => durations.Fighting,
-            PhaseType.END_PHASE => durations.End,
-            _ => 0,
-        };
-
-        int animationDuration = Type switch
-        {
-            PhaseType.SUPPLY_PHASE => durations.SupplyAnimation,
-            PhaseType.PLACEMENT_PHASE => durations.PlaceAnimation,
-            PhaseType.MOVEMENT_PHASE => durations.MoveAnimation,
-            PhaseType.FIGHT_PHASE => durations.FightingAnimation,
-            PhaseType.END_PHASE => durations.EndAnimation,
-            _ => 0,
-        };
+        int actionDuration = Session.MatchConfig.GetPhaseDuration(Type);
+        int animationDuration = Session.MatchConfig.GetAnimationDuration(Type);
 
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         long actionEnd = now + actionDuration;
@@ -124,16 +76,7 @@ public abstract class IngamePhase
     public abstract bool HasSubmittedAction(Guid playerId);
 
     /// <summary>
-    /// Executed when the phase's total duration expires. Executes all deferred actions.
+    /// Executed when the phase's total duration expires.
     /// </summary>
-    public virtual async Task OnTimerExpiredAsync()
-    {
-        foreach (var actionList in DeferredActions.Values)
-        {
-            foreach (var action in actionList)
-            {
-                await action();
-            }
-        }
-    }
+    public virtual Task OnTimerExpiredAsync() => Task.CompletedTask;
 }

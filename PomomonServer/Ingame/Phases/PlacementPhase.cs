@@ -122,8 +122,13 @@ public class PlacementPhase : IngamePhase
                     var team = territory.GetOrCreateTeam(player.Client.PlayerId);
 
                     AddPomsOfType(team, player.Client.PlayerId, entry.X, entry.Y, PomType.FIRE, entry.Amount.Fire);
+                    player.TrackBoughtPoms(PomType.FIRE, entry.Amount.Fire);
+
                     AddPomsOfType(team, player.Client.PlayerId, entry.X, entry.Y, PomType.WATER, entry.Amount.Water);
+                    player.TrackBoughtPoms(PomType.WATER, entry.Amount.Water);
+
                     AddPomsOfType(team, player.Client.PlayerId, entry.X, entry.Y, PomType.PLANT, entry.Amount.Plant);
+                    player.TrackBoughtPoms(PomType.PLANT, entry.Amount.Plant);
                 }
             }
         }

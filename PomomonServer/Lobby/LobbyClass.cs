@@ -302,7 +302,7 @@ public class LobbyClass
         if (player.Client.Role == PlayerRole.SPECTATOR)
         {
             throw new ProtocolViolationException(
-                ErrorCode.FORBIDDEN_PHASE_ACTION, // TODO: There is no SPECTATOR_CANT_BE_READY error code yet
+                ErrorCode.FORBIDDEN_PHASE_ACTION, // NOTE: There is no SPECTATOR_CANT_BE_READY error code yet
                 "Spectators cannot be ready."
             );
         }
@@ -310,7 +310,7 @@ public class LobbyClass
         if (data.Ready && player.SelectedCharacter == CharacterType.NONE)
         {
             throw new ProtocolViolationException(
-                ErrorCode.FORBIDDEN_PHASE_ACTION, // TODO: This might not be the correct error code
+                ErrorCode.FORBIDDEN_PHASE_ACTION, // NOTE: This might not be the correct error code
                 "You must select a character before you can be ready."
             );
         }
