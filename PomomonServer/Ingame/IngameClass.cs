@@ -81,6 +81,11 @@ public class IngameClass
     /// <summary> Handle game start. </summary>
     public async Task HandleGameStarted()
     {
+        using var scope = _logger?.BeginScope(
+            new Dictionary<string, object> { ["SessionId"] = _session.Id }
+        );
+        _logger?.LogInformation("Game started for Session {SessionId}.", _session.Id);
+
         foreach (var player in _session.Players)
         {
             if (player.Role is PlayerRole.PLAYER or PlayerRole.AI)
@@ -104,11 +109,23 @@ public class IngameClass
     /// <param name="type">The phase to transition to.</param>
     public async Task TransitionToPhase(PhaseType type)
     {
+        using var scope = _logger?.BeginScope(
+            new Dictionary<string, object> { ["SessionId"] = _session.Id }
+        );
+
         await _phaseLock.WaitAsync();
         try
         {
             if (CurrentPhase?.Type == type)
                 return;
+
+            _logger?.LogInformation(
+                "Session {SessionId} transitioning from {OldPhase} to {NewPhase} (Round {Round}).",
+                _session.Id,
+                CurrentPhase?.Type.ToString() ?? "None",
+                type,
+                CurrentRound
+            );
 
             CancelPhaseTimer();
 
@@ -278,6 +295,12 @@ public class IngameClass
     {
         if (_ingamePlayers.TryGetValue(playerId, out var player))
         {
+            _logger?.LogInformation(
+                "Player {PlayerName} ({PlayerId}) left the game.",
+                player.Client.Name,
+                playerId
+            );
+
             player.IsEliminated = true;
         }
     }
@@ -288,6 +311,12 @@ public class IngameClass
     /// <param name="client">The connected client representing the player.</param>
     public async Task HandlePlayerJoined(ConnectedClient client)
     {
+        _logger?.LogInformation(
+            "Spectator {PlayerName} ({PlayerId}) joined the game.",
+            client.Name,
+            client.PlayerId
+        );
+
         if (_session.IsGameRunning)
             await SendFullSyncToClient(client);
     }
@@ -298,6 +327,12 @@ public class IngameClass
     /// <param name="client">The connected client representing the reconnected player.</param>
     public async Task HandlePlayerReconnected(ConnectedClient client)
     {
+        _logger?.LogInformation(
+            "Player {PlayerName} ({PlayerId}) reconnected to the game.",
+            client.Name,
+            client.PlayerId
+        );
+
         if (_ingamePlayers.TryGetValue(client.PlayerId, out var ingamePlayer))
             ingamePlayer.ReconnectClient(client);
         else if (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
@@ -512,6 +547,8 @@ public class IngameClass
     /// </summary>
     public void DisconnectAllPlayerAndDeleteSession()
     {
+        _logger?.LogInformation("Deleting Session {SessionId}.", _session.Id);
+
         _session.EndSessionAsync();
     }
 }

@@ -10,6 +10,9 @@ namespace PomomonServer.Lobby;
 /// </summary>
 public class LobbyClass
 {
+    private static readonly ILogger<LobbyClass>? _logger =
+        PomomonServer.Tools.Log.ForContext<LobbyClass>();
+
     private readonly Session _session;
     private readonly ConcurrentDictionary<Guid, LobbyPlayer> _lobbyPlayers = new();
     private CancellationTokenSource? _timerCts;
@@ -35,6 +38,13 @@ public class LobbyClass
     /// <param name="client">The connected client representing the player.</param>
     public async Task HandlePlayerJoined(ConnectedClient client)
     {
+        _logger?.LogInformation(
+            "Player {PlayerName} ({PlayerId}) joined the lobby of Session {SessionId}.",
+            client.Name,
+            client.PlayerId,
+            _session.Id
+        );
+
         _lobbyPlayers.TryAdd(client.PlayerId, new LobbyPlayer(client));
 
         if (client.Role is PlayerRole.PLAYER or PlayerRole.AI)
@@ -51,6 +61,13 @@ public class LobbyClass
     {
         if (_lobbyPlayers.TryRemove(playerId, out var player))
         {
+            _logger?.LogInformation(
+                "Player {PlayerName} ({PlayerId}) left the lobby of Session {SessionId}.",
+                player.Client.Name,
+                playerId,
+                _session.Id
+            );
+
             if (player.Client.Role is PlayerRole.PLAYER or PlayerRole.AI)
                 ResetTimer();
         }
@@ -64,6 +81,13 @@ public class LobbyClass
     /// <param name="client">The connected client representing the reconnected player.</param>
     public async Task HandlePlayerReconnected(ConnectedClient client)
     {
+        _logger?.LogInformation(
+            "Player {PlayerName} ({PlayerId}) reconnected to the lobby of Session {SessionId}.",
+            client.Name,
+            client.PlayerId,
+            _session.Id
+        );
+
         if (_lobbyPlayers.TryGetValue(client.PlayerId, out var lobbyPlayer))
             lobbyPlayer.ReconnectClient(client);
         else
@@ -149,6 +173,8 @@ public class LobbyClass
 
             if (Participants.Count(p => p.IsReady) >= 2)
             {
+                _logger?.LogInformation("Starting game for Session {SessionId}.", _session.Id);
+
                 _timerCts?.Cancel();
                 _timerCts = null;
                 _timerStart = 0;
