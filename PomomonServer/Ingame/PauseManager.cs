@@ -8,6 +8,9 @@ namespace PomomonServer.Ingame;
 /// </summary>
 public class PauseManager
 {
+    private static readonly ILogger<PauseManager>? _logger =
+        PomomonServer.Tools.Log.ForContext<PauseManager>();
+
     private readonly IngameClass _ingame;
     private readonly Session _session;
 
@@ -60,6 +63,12 @@ public class PauseManager
     {
         if (PauseRequested)
         {
+            _logger?.LogInformation(
+                "Session {SessionId} is entering pause before phase {Phase}.",
+                _session.Id,
+                nextPhase
+            );
+
             IsPaused = true;
             _pendingPhase = nextPhase;
             PauseStartedAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -96,11 +105,19 @@ public class PauseManager
         {
             if (!IsPaused && !PauseRequested)
             {
+                _logger?.LogInformation("Pause requested for Session {SessionId}.", _session.Id);
+
                 PauseRequested = true;
             }
         }
         else if (IsPaused)
         {
+            _logger?.LogInformation(
+                "Session {SessionId} is resuming. Continuing with phase {Phase}.",
+                _session.Id,
+                _pendingPhase
+            );
+
             IsPaused = false;
             PauseRequested = false;
 

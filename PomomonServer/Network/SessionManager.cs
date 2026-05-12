@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using PomomonServer.Models;
 using PomomonServer.Services;
+using PomomonServer.Tools;
 
 namespace PomomonServer.Network
 {
@@ -24,6 +25,8 @@ namespace PomomonServer.Network
     /// </summary>
     public class SessionManager
     {
+        private static readonly ILogger<SessionManager>? _logger = Log.ForContext<SessionManager>();
+
         /// <summary> Map of Player IDs to their current Session IDs to ensure a player is only in one session at a time. </summary>
         private readonly ConcurrentDictionary<Guid, Guid> _playerToSessionMap = new();
 
@@ -67,6 +70,15 @@ namespace PomomonServer.Network
             {
                 var newCount = info.ViolationCount + 1;
                 var shouldKick = newCount >= MaxProtocolViolations;
+
+                _logger?.LogWarning(
+                    "Player {PlayerName} ({PlayerId}) recorded violation {ViolationCount}/{MaxViolations}. Kick: {ShouldKick}",
+                    info.Name,
+                    playerId,
+                    newCount,
+                    MaxProtocolViolations,
+                    shouldKick
+                );
 
                 _playerInfos[playerId] = info with
                 {
@@ -142,6 +154,7 @@ namespace PomomonServer.Network
         {
             var sessionId = Guid.NewGuid();
             var configPair = _configService.GetRandomConfigPair();
+            _logger?.LogInformation("Creating new session {SessionId}.", sessionId);
 
             var session = new Session(sessionId, configPair.Match, configPair.Board, 5);
             session.OnSessionEnded += OnSessionEnded;
@@ -208,17 +221,42 @@ namespace PomomonServer.Network
         {
             // Player is already in session
             if (_playerToSessionMap.ContainsKey(client.PlayerId))
+            {
+                _logger?.LogWarning(
+                    "Player {PlayerName} ({PlayerId}) attempted to join Session {SessionId} but is already in a session.",
+                    client.Name,
+                    client.PlayerId,
+                    client.SessionId
+                );
+
                 return ErrorCode.ALREADY_CONNECTED;
+            }
 
             // Kicked players cannot join new sessions
             if (IsKicked(client.PlayerId))
+            {
+                _logger?.LogWarning(
+                    "Kicked player {PlayerName} ({PlayerId}) attempted to join Session {SessionId}.",
+                    client.Name,
+                    client.PlayerId,
+                    client.SessionId
+                );
+
                 return ErrorCode.KICKED;
+            }
 
             if (_sessions.TryGetValue(client.SessionId, out var session))
             {
                 var error = await session.AddPlayerAsync(client);
                 if (error == null)
                 {
+                    _logger?.LogInformation(
+                        "Player {PlayerName} ({PlayerId}) successfully joined Session {SessionId}.",
+                        client.Name,
+                        client.PlayerId,
+                        client.SessionId
+                    );
+
                     _playerToSessionMap[client.PlayerId] = client.SessionId;
                     _reconnectTokens[client.PlayerId] = reconnectToken;
 
@@ -293,6 +331,12 @@ namespace PomomonServer.Network
         {
             if (_playerToSessionMap.TryRemove(playerId, out var sessionId))
             {
+                _logger?.LogInformation(
+                    "Player {PlayerId} leaving Session {SessionId}.",
+                    playerId,
+                    sessionId
+                );
+
                 if (_sessions.TryGetValue(sessionId, out var session))
                 {
                     await session.RemovePlayerAsync(playerId);

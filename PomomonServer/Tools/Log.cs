@@ -54,6 +54,27 @@ public static class Log
     public static void Debug(string message) => _generalLogger?.LogDebug("{Message}", message);
 
     /// <summary>
+    /// Truncates a JSON payload for logging purposes.
+    /// </summary>
+    /// <param name="json">The JSON string to truncate.</param>
+    /// <param name="maxLength">The maximum length before truncation.</param>
+    /// <returns>The truncated string.</returns>
+    public static string TrimPayload(string? json, int maxLength = 250)
+    {
+        if (string.IsNullOrEmpty(json))
+            return string.Empty;
+        return json.Length <= maxLength ? json : json[..maxLength] + "... [TRUNCATED]";
+    }
+
+    /// <summary>
+    /// Begins a logical operation scope.
+    /// </summary>
+    /// <param name="state">The identifier for the scope.</param>
+    /// <returns>An <see cref="IDisposable"/> that ends the scope when disposed.</returns>
+    public static IDisposable? BeginScope<TState>(TState state)
+        where TState : notnull => _generalLogger?.BeginScope(state);
+
+    /// <summary>
     /// Creates a logger for a specific category or class.
     /// </summary>
     /// <typeparam name="T">The class type to create a logger for.</typeparam>

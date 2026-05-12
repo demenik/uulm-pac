@@ -135,7 +135,7 @@ namespace PomomonServer.Network
                         message.Type,
                         Name,
                         PlayerId,
-                        json
+                        Log.TrimPayload(json)
                     );
 
                     var buffer = Encoding.UTF8.GetBytes(json);
@@ -206,6 +206,15 @@ namespace PomomonServer.Network
         /// <returns>A task that represents the listening loop.</returns>
         public async Task ListenAsync()
         {
+            using var scope = _logger?.BeginScope(
+                new Dictionary<string, object>
+                {
+                    ["SessionId"] = SessionId,
+                    ["PlayerId"] = PlayerId,
+                    ["PlayerName"] = Name,
+                }
+            );
+
             var buffer = new byte[1024 * 4];
             try
             {
@@ -232,7 +241,7 @@ namespace PomomonServer.Network
                             type,
                             Name,
                             PlayerId,
-                            json
+                            Log.TrimPayload(json)
                         );
 
                         if (OnMessageReceived != null)
@@ -259,7 +268,7 @@ namespace PomomonServer.Network
                             "Failed to parse message from {PlayerName} ({PlayerId}): {Payload}",
                             Name,
                             PlayerId,
-                            json
+                            Log.TrimPayload(json)
                         );
 
                         // If the exception message indicates an enum conversion failure, send INVALID_ENUM
@@ -271,11 +280,30 @@ namespace PomomonServer.Network
                         else
                             await HandleInvalidMessageAsync(json);
                     }
+                    catch (Exception ex)
+                    {
+                        _logger?.LogError(
+                            ex,
+                            "Unexpected error processing message from {PlayerName} ({PlayerId}): {Payload}",
+                            Name,
+                            PlayerId,
+                            Log.TrimPayload(json)
+                        );
+                    }
                     finally
                     {
                         ProtocolContext.CurrentRawMessage.Value = null;
                     }
                 }
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(
+                    ex,
+                    "Fatal error in ListenAsync for {PlayerName} ({PlayerId}).",
+                    Name,
+                    PlayerId
+                );
             }
             finally
             {
