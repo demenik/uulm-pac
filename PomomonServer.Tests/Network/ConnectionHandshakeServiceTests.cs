@@ -226,5 +226,38 @@ namespace PomomonServer.Tests.Network
             // Assert
             Assert.True(ContainsMessageType(socket.SentMessages, "ERROR"));
         }
+
+        [Fact]
+        public async Task Handshake_MalformedJson_ReturnsInvalidMessage()
+        {
+            // Arrange
+            var sessionManager = Helpers.CreateTestSessionManager();
+            var handshakeService = new ConnectionHandshakeService(sessionManager);
+            var socket = new FakeWebSocket();
+
+            socket.AddReceiveMessage("{\"invalid\": \"json\""); // Malformed
+
+            // Act
+            await handshakeService.HandleNewConnectionAsync(socket);
+
+            // Assert
+            Assert.True(ContainsMessageType(socket.SentMessages, "INVALID_MESSAGE"));
+            Assert.Equal(WebSocketState.Closed, socket.State);
+        }
+
+        [Fact]
+        public async Task Handshake_WebSocketClosedBeforeHandshake_ReturnsGracefully()
+        {
+            // Arrange
+            var sessionManager = Helpers.CreateTestSessionManager();
+            var handshakeService = new ConnectionHandshakeService(sessionManager);
+            var socket = new FakeWebSocket(); // No messages added = returns Close on first receive
+
+            // Act
+            await handshakeService.HandleNewConnectionAsync(socket);
+
+            // Assert
+            Assert.Empty(socket.SentMessages);
+        }
     }
 }

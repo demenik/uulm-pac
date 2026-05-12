@@ -193,41 +193,22 @@ namespace PomomonServer.Tests
         // 4. DURATIONS VALIDATION TESTS
         // ==========================================
 
-        [Fact]
-        public void ParseAndValidate_PhaseDurationZeroOrLess_ThrowsInvalidDataException()
+        [Theory]
+        [InlineData(@"""lobby"": 30000", @"""lobby"": 0", "Lobby duration must be > 0")]
+        [InlineData(@"""supply"": 60000", @"""supply"": 0", "Duration for 'supply' must be > 0")]
+        [InlineData(@"""placeAnimation"": 30000", @"""placeAnimation"": -100", "Animation for 'place' must be > 0")]
+        [InlineData(@"""fightingAnimation"": 20000", @"""fightingAnimation"": 70000", "Animation for 'fighting' must be smaller than phase duration")]
+        public void ParseAndValidate_InvalidDurations_ThrowsInvalidDataException(
+            string original,
+            string replacement,
+            string expectedMessage
+        )
         {
-            string invalidJson = GetValidConfigJson()
-                .Replace(@"""supply"": 60000", @"""supply"": 0");
+            string invalidJson = GetValidConfigJson().Replace(original, replacement);
             var ex = Assert.Throws<InvalidDataException>(() =>
                 MatchConfigValidator.ParseAndValidate(invalidJson)
             );
-            Assert.Contains("Duration for 'supply' must be > 0", ex.Message);
-        }
-
-        [Fact]
-        public void ParseAndValidate_AnimationDurationZeroOrLess_ThrowsInvalidDataException()
-        {
-            string invalidJson = GetValidConfigJson()
-                .Replace(@"""placeAnimation"": 30000", @"""placeAnimation"": -100");
-            var ex = Assert.Throws<InvalidDataException>(() =>
-                MatchConfigValidator.ParseAndValidate(invalidJson)
-            );
-            Assert.Contains("Animation for 'place' must be > 0", ex.Message);
-        }
-
-        [Fact]
-        public void ParseAndValidate_AnimationLongerThanPhase_ThrowsInvalidDataException()
-        {
-            // Arrange - Phase is 60000, Animation is set to 70000 (which is invalid)
-            string invalidJson = GetValidConfigJson()
-                .Replace(@"""fightingAnimation"": 20000", @"""fightingAnimation"": 70000");
-            var ex = Assert.Throws<InvalidDataException>(() =>
-                MatchConfigValidator.ParseAndValidate(invalidJson)
-            );
-            Assert.Contains(
-                "Animation for 'fighting' must be smaller than phase duration",
-                ex.Message
-            );
+            Assert.Contains(expectedMessage, ex.Message);
         }
 
         // ==========================================

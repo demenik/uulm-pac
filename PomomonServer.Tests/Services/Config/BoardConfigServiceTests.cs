@@ -159,6 +159,31 @@ namespace PomomonServer.Tests
         }
 
         [Fact]
+        public void ParseAndValidate_TooManyStartFields_ThrowsInvalidDataException()
+        {
+            string json =
+                @"
+            {
+              ""tiles"": [
+                { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" },
+                { ""x"": 0, ""y"": 1, ""terrain"": ""FOREST"", ""type"": ""STARTFIELD"" },
+                { ""x"": 1, ""y"": 0, ""terrain"": ""GLACIER"", ""type"": ""STARTFIELD"" },
+                { ""x"": 1, ""y"": -1, ""terrain"": ""SWAMP"", ""type"": ""STARTFIELD"" },
+                { ""x"": -1, ""y"": 1, ""terrain"": ""CANYON"", ""type"": ""STARTFIELD"" },
+                { ""x"": -1, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" },
+                { ""x"": 0, ""y"": -1, ""terrain"": ""FOREST"", ""type"": ""STARTFIELD"" },
+                { ""x"": 0, ""y"": 2, ""terrain"": ""GLACIER"", ""type"": ""ARENA"" }
+              ],
+              ""waterRoutes"": []
+            }";
+
+            var exception = Assert.Throws<InvalidDataException>(() =>
+                BoardConfigValidator.ParseAndValidate(json)
+            );
+            Assert.Contains("between 2 and 6 STARTFIELDs", exception.Message);
+        }
+
+        [Fact]
         public void ParseAndValidate_NoArena_ThrowsInvalidDataException()
         {
             string json =
