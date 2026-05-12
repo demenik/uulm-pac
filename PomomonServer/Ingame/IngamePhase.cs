@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using PomomonServer.Models;
 using PomomonServer.Network;
 
@@ -20,11 +19,6 @@ public abstract class IngamePhase
     protected readonly Session Session;
 
     /// <summary>
-    /// A dictionary of actions per player that should be executed at the end of the phase.
-    /// </summary>
-    protected readonly ConcurrentDictionary<Guid, List<Func<Task>>> DeferredActions = new();
-
-    /// <summary>
     /// Gets the <see cref="PhaseType"/> representing this phase.
     /// </summary>
     public abstract PhaseType Type { get; }
@@ -38,29 +32,6 @@ public abstract class IngamePhase
     {
         Ingame = ingame;
         Session = session;
-    }
-
-    /// <summary>
-    /// Stores an action that should be executed at the end of the phase for a specific player.
-    /// </summary>
-    /// <param name="player">The player performing the action.</param>
-    /// <param name="action">The action to be deferred.</param>
-    protected void AddDeferredAction(IngamePlayer player, Func<Task> action)
-    {
-        var list = DeferredActions.GetOrAdd(player.Client.PlayerId, _ => new List<Func<Task>>());
-        lock (list)
-        {
-            list.Add(action);
-        }
-    }
-
-    /// <summary>
-    /// Clears all deferred actions for a specific player.
-    /// </summary>
-    /// <param name="player">The player whose actions should be cleared.</param>
-    protected void ClearDeferredActions(IngamePlayer player)
-    {
-        DeferredActions.TryRemove(player.Client.PlayerId, out _);
     }
 
     /// <summary>
@@ -124,16 +95,10 @@ public abstract class IngamePhase
     public abstract bool HasSubmittedAction(Guid playerId);
 
     /// <summary>
-    /// Executed when the phase's total duration expires. Executes all deferred actions.
+    /// Executed when the phase's total duration expires.
     /// </summary>
-    public virtual async Task OnTimerExpiredAsync()
+    public virtual Task OnTimerExpiredAsync()
     {
-        foreach (var actionList in DeferredActions.Values)
-        {
-            foreach (var action in actionList)
-            {
-                await action();
-            }
-        }
+        return Task.CompletedTask;
     }
 }
