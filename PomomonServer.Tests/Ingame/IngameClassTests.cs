@@ -486,6 +486,158 @@ public class IngameClassTests
         Assert.Empty(session.Players);
     }
 
+    [Fact]
+    public async Task TransitionToPhase_ReturnsEarly_WhenAlreadyInPhase()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+        await ingame.TransitionToPhase(PhaseType.SUPPLY_PHASE);
+        var firstPhase = ingame.CurrentPhase;
+
+        // Act
+        await ingame.TransitionToPhase(PhaseType.SUPPLY_PHASE);
+
+        // Assert
+        Assert.Same(firstPhase, ingame.CurrentPhase);
+    }
+
+    [Fact]
+    public void StartPhaseTimer_CalculatesExpectedEnd_WhenNotProvided()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+
+        // Act
+        ingame.StartPhaseTimer(1000);
+
+        // Assert
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        Assert.True(ingame.PhaseExpectedEnd >= now + 900 && ingame.PhaseExpectedEnd <= now + 1100);
+    }
+
+    [Fact]
+    public async Task HandlePlayerReconnected_AddsNewPlayer_WhenNotFound()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+        var playerId = Guid.NewGuid();
+        var client = Helpers.CreateTestConnectedClient(playerId, session.Id, "NewPlayer", PlayerRole.PLAYER);
+
+        // Act
+        await ingame.HandlePlayerReconnected(client);
+
+        // Assert
+        var player = ingame.GetPlayer(playerId);
+        Assert.NotNull(player);
+        Assert.Equal("NewPlayer", player.Client.Name);
+    }
+
+    [Fact]
+    public async Task PlayerSentMessage_Throws_WhenPaused()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+
+        // Use reflection to set private set property
+        var field = typeof(PauseManager).GetProperty("IsPaused", BindingFlags.Public | BindingFlags.Instance);
+        field!.SetValue(ingame.PauseManager, true);
+
+        var client = Helpers.CreateTestConnectedClient(
+            playerId: Guid.NewGuid(),
+            sessionId: session.Id,
+            name: "P1",
+            role: PlayerRole.PLAYER
+        );
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => ingame.PlayerSentMessage(client, new ReadyData()));
+        Assert.Equal(ErrorCode.CANT_DO_ACTION_WHILE_PAUSED, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task PlayerSentMessage_Throws_WhenActionWindowClosed()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+
+        // Set ActionExpectedEnd in the past
+        var field = typeof(IngameClass).GetProperty("ActionExpectedEnd", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        field!.SetValue(ingame, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - 1000);
+
+        var client = Helpers.CreateTestConnectedClient(
+            playerId: Guid.NewGuid(),
+            sessionId: session.Id,
+            name: "P1",
+            role: PlayerRole.PLAYER
+        );
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => ingame.PlayerSentMessage(client, new ReadyData()));
+        Assert.Equal(ErrorCode.FORBIDDEN_PHASE_ACTION, ex.ErrorCode);
+        Assert.Contains("action window", ex.Message);
+    }
+
+    [Fact]
+    public async Task PlayerSentMessage_Throws_ForSpectator()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+
+        // Ensure action window is open
+        var actionEndField = typeof(IngameClass).GetProperty("ActionExpectedEnd", BindingFlags.Public | BindingFlags.Instance);
+        actionEndField!.SetValue(ingame, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 10000);
+
+        var client = Helpers.CreateTestConnectedClient(Guid.NewGuid(), session.Id, "Spec", PlayerRole.SPECTATOR);
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => ingame.PlayerSentMessage(client, new ReadyData()));
+        Assert.Equal(ErrorCode.SPECTATOR_CANT_SUBMIT_ACTION, ex.ErrorCode);
+    }
+
+    [Fact]
+    public async Task PlayerSentMessage_Throws_ForEliminatedPlayer()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+
+        // Ensure action window is open
+        var actionEndField = typeof(IngameClass).GetProperty("ActionExpectedEnd", BindingFlags.Public | BindingFlags.Instance);
+        actionEndField!.SetValue(ingame, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 10000);
+
+        var playerId = Guid.NewGuid();
+        var client = Helpers.CreateTestConnectedClient(playerId, session.Id, "P1", PlayerRole.PLAYER);
+
+        await ingame.HandlePlayerReconnected(client);
+        await ingame.HandlePlayerLeft(playerId);
+
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => ingame.PlayerSentMessage(client, new ReadyData()));
+        Assert.Equal(ErrorCode.FORBIDDEN_PHASE_ACTION, ex.ErrorCode);
+        Assert.Contains("Eliminated", ex.Message);
+    }
+
+    [Fact]
+    public async Task AdvanceToNextPhase_HandlesNullCurrentPhase()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+        var advanceMethod = typeof(IngameClass).GetMethod("AdvanceToNextPhase", BindingFlags.NonPublic | BindingFlags.Instance);
+
+        // Act
+        await (Task)advanceMethod!.Invoke(ingame, null)!;
+
+        // Assert
+        Assert.Null(ingame.CurrentPhase);
+    }
+
     private class TestableIngameClass : IngameClass
     {
         private readonly Session _session;

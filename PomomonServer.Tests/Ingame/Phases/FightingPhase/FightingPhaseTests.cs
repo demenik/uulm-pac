@@ -379,12 +379,28 @@ namespace PomomonServer.Tests.Ingame
 
             await phase.HandleMessageAsync(player1, new PomFightData
             {
-                Attacks = [new FightRequestEntry { Target = player2Id, X = 1, Y = 1 }]
+                Attacks =
+                [
+                    new FightRequestEntry
+                    {
+                        Target = player2Id,
+                        X = 1,
+                        Y = 1
+                    }
+                ]
             });
 
             await phase.HandleMessageAsync(player2, new PomFightData
             {
-                Attacks = [new FightRequestEntry { Target = player3Id, X = 1, Y = 1 }]
+                Attacks =
+                [
+                    new FightRequestEntry
+                    {
+                        Target = player3Id,
+                        X = 1,
+                        Y = 1
+                    }
+                ]
             });
 
             // Act
@@ -394,6 +410,92 @@ namespace PomomonServer.Tests.Ingame
             Assert.Equal(0, _ingame.Board.GetPomCount(player2Id));
 
             Assert.Equal(1, _ingame.Board.GetPomCount(player3Id));
+        }
+
+        [Fact]
+        public async Task HandleMessageAsync_RejectsAttack_OnInvalidTile()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attacker = CreateTestPlayer(Guid.NewGuid());
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(attacker, new PomFightData
+                {
+                    Attacks = [new FightRequestEntry { X = 99, Y = 99, Target = Guid.NewGuid() }]
+                })
+            );
+        }
+
+        [Fact]
+        public async Task HandleMessageAsync_RejectsAttack_OnSelf()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attackerId = Guid.NewGuid();
+            var attacker = CreateTestPlayer(attackerId);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(attacker, new PomFightData
+                {
+                    Attacks = [
+                        new FightRequestEntry
+                        {
+                            X = 0,
+                            Y = 0,
+                            Target = attackerId
+                        }
+                    ]
+                })
+            );
+        }
+
+        [Fact]
+        public async Task HandleMessageAsync_RejectsDuplicateAttacks_InOneMessage()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attackerId = Guid.NewGuid();
+            var attacker = CreateTestPlayer(attackerId);
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(attacker, new PomFightData
+                {
+                    Attacks = [
+                        new FightRequestEntry
+                        {
+                            X = 0,
+                            Y = 0,
+                            Target = Guid.NewGuid()
+                        },
+                        new FightRequestEntry
+                        {
+                            X = 0,
+                            Y = 0,
+                            Target = Guid.NewGuid()
+                        }
+                    ]
+                })
+            );
+        }
+
+        [Fact]
+        public async Task HandleMessageAsync_RejectsAttack_WithNoTroops()
+        {
+            // Arrange
+            var phase = new FightingPhase(_ingame, _mockSession.Object);
+            var attacker = CreateTestPlayer(Guid.NewGuid());
+
+            // Act & Assert
+            await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+                phase.HandleMessageAsync(attacker, new PomFightData
+                {
+                    Attacks = [new FightRequestEntry { X = 0, Y = 0, Target = Guid.NewGuid() }]
+                })
+            );
         }
 
         private IngamePlayer CreateTestPlayer(Guid id)
