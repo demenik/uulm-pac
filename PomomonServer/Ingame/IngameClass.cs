@@ -350,16 +350,7 @@ public class IngameClass
 
         if (CurrentPhase != null)
         {
-            var durations = _session.MatchConfig.Durations;
-            int animationDuration = CurrentPhase.Type switch
-            {
-                PhaseType.SUPPLY_PHASE => durations.SupplyAnimation,
-                PhaseType.PLACEMENT_PHASE => durations.PlaceAnimation,
-                PhaseType.MOVEMENT_PHASE => durations.MoveAnimation,
-                PhaseType.FIGHT_PHASE => durations.FightingAnimation,
-                PhaseType.END_PHASE => durations.EndAnimation,
-                _ => 0,
-            };
+            int animationDuration = _session.MatchConfig.GetAnimationDuration(CurrentPhase.Type);
 
             await client.SendAsync(
                 new PhaseStartData
@@ -434,14 +425,6 @@ public class IngameClass
                 $"The message type {payload.UncheckedToMessage().Type.ToString()} is not permitted during the {CurrentPhase?.Type.ToString() ?? "Lobby"} phase."
             );
         }
-    }
-
-    /// <summary>
-    /// Can be called by a phase to indicate that it is finished early (e.g., all players ready).
-    /// </summary>
-    public async Task SignalPhaseDone()
-    {
-        await AdvanceToNextPhase();
     }
 
     /// <summary>

@@ -39,27 +39,8 @@ public abstract class IngamePhase
     /// </summary>
     public virtual async Task StartAsync(int round)
     {
-        var durations = Session.MatchConfig.Durations;
-
-        int actionDuration = Type switch
-        {
-            PhaseType.SUPPLY_PHASE => durations.Supply,
-            PhaseType.PLACEMENT_PHASE => durations.Place,
-            PhaseType.MOVEMENT_PHASE => durations.Move,
-            PhaseType.FIGHT_PHASE => durations.Fighting,
-            PhaseType.END_PHASE => durations.End,
-            _ => 0,
-        };
-
-        int animationDuration = Type switch
-        {
-            PhaseType.SUPPLY_PHASE => durations.SupplyAnimation,
-            PhaseType.PLACEMENT_PHASE => durations.PlaceAnimation,
-            PhaseType.MOVEMENT_PHASE => durations.MoveAnimation,
-            PhaseType.FIGHT_PHASE => durations.FightingAnimation,
-            PhaseType.END_PHASE => durations.EndAnimation,
-            _ => 0,
-        };
+        int actionDuration = Session.MatchConfig.GetPhaseDuration(Type);
+        int animationDuration = Session.MatchConfig.GetAnimationDuration(Type);
 
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         long actionEnd = now + actionDuration;
