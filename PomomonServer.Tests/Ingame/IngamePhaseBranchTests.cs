@@ -45,7 +45,6 @@ public class IngamePhaseBranchTests
     [InlineData(PhaseType.MOVEMENT_PHASE)]
     [InlineData(PhaseType.FIGHT_PHASE)]
     [InlineData(PhaseType.END_PHASE)]
-    [InlineData((PhaseType)999)] // Default case
     public async Task StartAsync_AllPhases_CalculatesTimers(PhaseType type)
     {
         // Arrange
@@ -68,13 +67,22 @@ public class IngamePhaseBranchTests
         );
     }
 
+    [Fact]
+    public async Task StartAsync_InvalidPhase_ThrowsException()
+    {
+        // Arrange
+        var phase = new ConcreteIngamePhase(_ingame, _mockSession.Object, (PhaseType)999);
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => phase.StartAsync(1));
+    }
+
     [Theory]
     [InlineData(PhaseType.SUPPLY_PHASE)]
     [InlineData(PhaseType.PLACEMENT_PHASE)]
     [InlineData(PhaseType.MOVEMENT_PHASE)]
     [InlineData(PhaseType.FIGHT_PHASE)]
     [InlineData(PhaseType.END_PHASE)]
-    [InlineData((PhaseType)999)] // Default case
     public async Task SendFullSyncToClient_AllPhases_SendsCorrectData(PhaseType type)
     {
         // Arrange
@@ -97,6 +105,24 @@ public class IngamePhaseBranchTests
             socket.SentMessages,
             m => m.Contains("\"messageType\":\"PHASE_START\"") && m.Contains(type.ToString())
         );
+    }
+
+    [Fact]
+    public async Task SendFullSyncToClient_InvalidPhase_ThrowsException()
+    {
+        // Arrange
+        var socket = new FakeWebSocket();
+        var client = Helpers.CreateTestConnectedClient(
+            playerId: Guid.NewGuid(),
+            sessionId: _sessionId,
+            socket: socket
+        );
+
+        _ingame.CurrentPhase = new ConcreteIngamePhase(_ingame, _mockSession.Object, (PhaseType)999);
+        _mockSession.Object.IsGameRunning = true;
+
+        // Act & Assert
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _ingame.HandlePlayerJoined(client));
     }
 
     [Fact]

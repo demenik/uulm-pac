@@ -70,7 +70,7 @@ namespace PomomonServer.Models
                 PhaseType.MOVEMENT_PHASE => config.Durations.Move,
                 PhaseType.FIGHT_PHASE => config.Durations.Fighting,
                 PhaseType.END_PHASE => config.Durations.End,
-                _ => 0,
+                _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
             };
         }
 
@@ -86,7 +86,7 @@ namespace PomomonServer.Models
                 PhaseType.MOVEMENT_PHASE => config.Durations.MoveAnimation,
                 PhaseType.FIGHT_PHASE => config.Durations.FightingAnimation,
                 PhaseType.END_PHASE => config.Durations.EndAnimation,
-                _ => 0,
+                _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
             };
         }
     }
