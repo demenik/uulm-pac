@@ -1,0 +1,16 @@
+var searchData=
+[
+  ['saveroundsnapshot_0',['SaveRoundSnapshot',['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html#a402b87547d652a08d78c30b2595b98b7',1,'PomomonServer::Ingame::Phases::EndPhase']]],
+  ['sendasync_3c_20t_20_3e_1',['SendAsync&lt; T &gt;',['../classPomomonServer_1_1Network_1_1ConnectedClient.html#a90474030672a5bc64c234cc1c1bd608f',1,'PomomonServer::Network::ConnectedClient']]],
+  ['senderrorasync_2',['SendErrorAsync',['../classPomomonServer_1_1Network_1_1ConnectedClient.html#a2d5a16b34b0da6d0d6e9e16fbcf1a09c',1,'PomomonServer::Network::ConnectedClient']]],
+  ['session_3',['Session',['../classPomomonServer_1_1Network_1_1Session.html#ad3ddfe860fa63c3cf2725030e5bc696e',1,'PomomonServer::Network::Session']]],
+  ['sessionexists_4',['SessionExists',['../classPomomonServer_1_1Network_1_1SessionManager.html#a810a0a320f3f76482a67fb84c7c9fb10',1,'PomomonServer::Network::SessionManager']]],
+  ['sessionmanager_5',['SessionManager',['../classPomomonServer_1_1Network_1_1SessionManager.html#a0b7d3b5c4ed668b70758b86b3531da93',1,'PomomonServer::Network::SessionManager']]],
+  ['signalphasedone_6',['SignalPhaseDone',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#a460335965a5dd3d60e92e389335acf74',1,'PomomonServer::Ingame::IngameClass']]],
+  ['spendberries_7',['SpendBerries',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#a70ae167b6735da981d8a4c2eaec821cb',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['startactiontimer_8',['StartActionTimer',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#a4d984c819f02634c1901e3ab255a5c7e',1,'PomomonServer::Ingame::IngameClass']]],
+  ['startasync_9',['StartAsync',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html#a78a000e0b0d8d8d68cfe8e079fde03ed',1,'PomomonServer.Ingame.IngamePhase.StartAsync()'],['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html#adc84df5b479fc578e9656eb22ceebd47',1,'PomomonServer.Ingame.Phases.EndPhase.StartAsync()'],['../classPomomonServer_1_1Ingame_1_1SupplyPhase.html#a60fdb722687dcb713d2a16ac3c7dd2bc',1,'PomomonServer.Ingame.SupplyPhase.StartAsync()']]],
+  ['startgame_10',['StartGame',['../classPomomonServer_1_1Network_1_1Session.html#aff05482e3870f449b333455048215358',1,'PomomonServer::Network::Session']]],
+  ['startphasetimer_11',['StartPhaseTimer',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#aec315239d19beae78b07d7790c005153',1,'PomomonServer::Ingame::IngameClass']]],
+  ['supplyphase_12',['SupplyPhase',['../classPomomonServer_1_1Ingame_1_1SupplyPhase.html#a16e3705a055284028e5367eed7bc3741',1,'PomomonServer::Ingame::SupplyPhase']]]
+];

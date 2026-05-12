@@ -1,0 +1,27 @@
+var searchData=
+[
+  ['actionend_0',['ActionEnd',['../classPomomonServer_1_1Models_1_1PhaseStartData.html#a616f26dbf50d24b2936abb67015ece78',1,'PomomonServer::Models::PhaseStartData']]],
+  ['actionexpectedend_1',['ActionExpectedEnd',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#abd363e78b4161d6e8e0928035d19006a',1,'PomomonServer::Ingame::IngameClass']]],
+  ['actionwindowtests_2',['ActionWindowTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1ActionWindowTests.html',1,'PomomonServer::Tests::Ingame']]],
+  ['addberries_3',['AddBerries',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#a7c2aeac2e403eed37f187ae55135af1e',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['adddeferredaction_4',['AddDeferredAction',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html#ad458f2a1ae52849af1046995bd78a152',1,'PomomonServer::Ingame::IngamePhase']]],
+  ['addplayerasync_5',['AddPlayerAsync',['../classPomomonServer_1_1Network_1_1Session.html#a0eea5d1c43feab8e5dd34552f7741dc8',1,'PomomonServer::Network::Session']]],
+  ['addpom_6',['AddPom',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#a5beae996618bfd61f3fad9e1978f8abe',1,'PomomonServer.Ingame.States.BoardState.AddPom()'],['../classPomomonServer_1_1Ingame_1_1States_1_1PlayerTeamState.html#adab2ada38fe37fbc8cdaf2840f2b5613',1,'PomomonServer.Ingame.States.PlayerTeamState.AddPom()']]],
+  ['addpoms_7',['AddPoms',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#a5f3a4c87822e203089ab04c20ac1883f',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['advantage_8',['ADVANTAGE',['../namespacePomomonServer_1_1Models.html#ae45f295b3a91129fe517f4065286456ea372beb0cc74bbf5dc5b444d7ebf822ca',1,'PomomonServer::Models']]],
+  ['advantage_9',['Advantage',['../classPomomonServer_1_1Models_1_1EfficiencyModifiers.html#a8808760d4d3f0b04524fa256c79b120d',1,'PomomonServer::Models::EfficiencyModifiers']]],
+  ['ai_10',['AI',['../namespacePomomonServer_1_1Models.html#a9f8a4c92c277dd4b8b7b6f56421835e0a0a40e3c91a3a55c9a37428c6d194d0e5',1,'PomomonServer::Models']]],
+  ['ai_5funable_5fto_5fpause_11',['AI_UNABLE_TO_PAUSE',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fa9cff64a443f3fb0656774fd5e1838a0a',1,'PomomonServer::Models']]],
+  ['all_5farenas_5fcontrolled_12',['ALL_ARENAS_CONTROLLED',['../namespacePomomonServer_1_1Models.html#a0875558127f73b56c3a923d7407e6987a92938964245c06e71d1485ee45861bfe',1,'PomomonServer::Models']]],
+  ['allparticipants_13',['AllParticipants',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#af52bddae1a5e7664bfacfef9ccbfd247',1,'PomomonServer::Ingame::IngameClass']]],
+  ['allpoms_14',['AllPoms',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#af26572cafe104debe9ba942ea877523e',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['already_5fattacking_5fplayer_5fon_5fterritory_15',['ALREADY_ATTACKING_PLAYER_ON_TERRITORY',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fac846d6357670140cbb19d9aaf84a239e',1,'PomomonServer::Models']]],
+  ['already_5fconnected_16',['ALREADY_CONNECTED',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fa76a89dd85825b6f0a6c7092a4dddc44b',1,'PomomonServer::Models']]],
+  ['amount_17',['Amount',['../classPomomonServer_1_1Models_1_1PlacementEntry.html#a1d37bf6ba6fa8f1c077d5462e9c97cef',1,'PomomonServer::Models::PlacementEntry']]],
+  ['applyterritoryownershipchanges_18',['ApplyTerritoryOwnershipChanges',['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html#af179df0c006109037c04c71de1a68042',1,'PomomonServer::Ingame::Phases::EndPhase']]],
+  ['arena_19',['ARENA',['../namespacePomomonServer_1_1Models.html#a19f6c848733ddd2d540f2f85f4d5ad50a4ce4a69f14f138f9f71e72429c0f4ee4',1,'PomomonServer::Models']]],
+  ['arenaextrahunger_20',['arenaExtraHunger',['../classPomomonServer_1_1Models_1_1MatchSettings.html#a75da573d73a46cca067efab6574216a9',1,'PomomonServer::Models::MatchSettings']]],
+  ['attackentry_21',['AttackEntry',['../classPomomonServer_1_1Models_1_1AttackEntry.html',1,'PomomonServer::Models']]],
+  ['attacker_22',['Attacker',['../classPomomonServer_1_1Models_1_1AttackEntry.html#a80a15fca89f382025297f8b755166068',1,'PomomonServer::Models::AttackEntry']]],
+  ['attacks_23',['Attacks',['../classPomomonServer_1_1Models_1_1FightUpdateData.html#a6c1d5869ed860b9fbbfe4ebaef3d9c6e',1,'PomomonServer.Models.FightUpdateData.Attacks'],['../classPomomonServer_1_1Models_1_1PomFightData.html#a6523e99670ef80acb0aab8208b02136b',1,'PomomonServer.Models.PomFightData.Attacks']]]
+];

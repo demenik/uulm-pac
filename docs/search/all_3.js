@@ -1,0 +1,20 @@
+var searchData=
+[
+  ['data_0',['Data',['../classPomomonServer_1_1Models_1_1BaseMessage-1-g.html#a4daeca00da9f17cb3013d60cb0039629',1,'PomomonServer::Models::BaseMessage-1-g']]],
+  ['default_1',['Default',['../classPomomonServer_1_1Models_1_1BoardConfig.html#a20c29322d732587795c439faa34879ce',1,'PomomonServer.Models.BoardConfig.Default'],['../classPomomonServer_1_1Models_1_1MatchConfig.html#a3b9e61ee6a2596463a57c48cce48a4b9',1,'PomomonServer.Models.MatchConfig.Default']]],
+  ['defenderbonus_2',['DefenderBonus',['../classPomomonServer_1_1Models_1_1CalculationConstants.html#a3059bfc7e94cee975ae32608db360dfc',1,'PomomonServer::Models::CalculationConstants']]],
+  ['deferredactions_3',['DeferredActions',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html#a17846634f771403b1f4614e46df5417b',1,'PomomonServer::Ingame::IngamePhase']]],
+  ['deletechatroomasync_4',['DeleteChatroomAsync',['../classPomomonServer_1_1Services_1_1ChatService.html#a17d81ddebe0591d4944b6e4a0782e02b',1,'PomomonServer::Services::ChatService']]],
+  ['deletechatroomrequest_5',['DeleteChatroomRequest',['../classPomomonServer_1_1Models_1_1DeleteChatroomRequest.html',1,'PomomonServer::Models']]],
+  ['deletechatroomresponse_6',['DeleteChatroomResponse',['../classPomomonServer_1_1Models_1_1DeleteChatroomResponse.html',1,'PomomonServer::Models']]],
+  ['deleted_7',['Deleted',['../classPomomonServer_1_1Models_1_1CreateChatroomResponse.html#a88e7045b5ba83bc77e7587dfcfa4bfac',1,'PomomonServer::Models::CreateChatroomResponse']]],
+  ['description_8',['Description',['../classPomomonServer_1_1Models_1_1CreateChatroomRequest.html#a7ffd05cca624236f17c83eb672456d85',1,'PomomonServer.Models.CreateChatroomRequest.Description'],['../classPomomonServer_1_1Models_1_1CreateChatroomResponse.html#a99c48d5f58077548055f1420e30004af',1,'PomomonServer.Models.CreateChatroomResponse.Description']]],
+  ['disadvantage_9',['DISADVANTAGE',['../namespacePomomonServer_1_1Models.html#ae45f295b3a91129fe517f4065286456ea17e377a32c50b578ca1fee1e0b00e667',1,'PomomonServer::Models']]],
+  ['disadvantage_10',['Disadvantage',['../classPomomonServer_1_1Models_1_1EfficiencyModifiers.html#a92c453e9073b8f13d35e825774995222',1,'PomomonServer::Models::EfficiencyModifiers']]],
+  ['disconnectallplayeranddeletesession_11',['DisconnectAllPlayerAndDeleteSession',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#a1991d1406ac2a1b5c69ee192a5d1d136',1,'PomomonServer::Ingame::IngameClass']]],
+  ['disconnectallplayersasync_12',['DisconnectAllPlayersAsync',['../classPomomonServer_1_1Network_1_1Session.html#aa27ae90a026b3ad6a9f5062acbfc5ae7',1,'PomomonServer::Network::Session']]],
+  ['disconnectasync_13',['DisconnectAsync',['../classPomomonServer_1_1Network_1_1ConnectedClient.html#ab970f49eb2ccb0c35c21bb899b8fe802',1,'PomomonServer::Network::ConnectedClient']]],
+  ['dominancefactor_14',['DominanceFactor',['../classPomomonServer_1_1Models_1_1CalculationConstants.html#a4330b1608eb493de438a40f891fcddc0',1,'PomomonServer::Models::CalculationConstants']]],
+  ['durations_15',['Durations',['../classPomomonServer_1_1Models_1_1MatchConfig.html#ab345f92ccf355809fcff67c359a108d5',1,'PomomonServer::Models::MatchConfig']]],
+  ['durationssettings_16',['DurationsSettings',['../classPomomonServer_1_1Models_1_1DurationsSettings.html',1,'PomomonServer::Models']]]
+];

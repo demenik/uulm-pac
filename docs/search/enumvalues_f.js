@@ -1,0 +1,23 @@
+var searchData=
+[
+  ['pause_5frequest_0',['PAUSE_REQUEST',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffda4860204ff9bc9a6d0e71ece8fe378a55',1,'PomomonServer::Models']]],
+  ['paused_1',['PAUSED',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffda99b2439e63f73ad515f7ab2447a80673',1,'PomomonServer::Models']]],
+  ['phase_5fstart_2',['PHASE_START',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffdadb6a407c2d2b2225d57344cc4ab07b21',1,'PomomonServer::Models']]],
+  ['place_5fupdate_3',['PLACE_UPDATE',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffdae9d9bf9781de94dfd0ebe408c1383f2e',1,'PomomonServer::Models']]],
+  ['placement_5fnot_5fallowed_5fterritory_4',['PLACEMENT_NOT_ALLOWED_TERRITORY',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fa6cfc9277b079bdb3890c70b9cd481ff3',1,'PomomonServer::Models']]],
+  ['placement_5fphase_5',['PLACEMENT_PHASE',['../namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60dea405712600772d7f57bc4d4e3b9155c73',1,'PomomonServer::Models']]],
+  ['plant_6',['PLANT',['../namespacePomomonServer_1_1Models.html#a27453a368f1a00dfdd66511030591a99ad0c831135ff38f1d51531f7cc6a9fd09',1,'PomomonServer::Models']]],
+  ['player_7',['PLAYER',['../namespacePomomonServer_1_1Models.html#a9f8a4c92c277dd4b8b7b6f56421835e0a07c80e2a355d91402a00d82b1fa13855',1,'PomomonServer::Models']]],
+  ['player_5falready_5fready_8',['PLAYER_ALREADY_READY',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fa7dfd3bd26f4ca050c3ca83aeffa500bf',1,'PomomonServer::Models']]],
+  ['player_5fdoesnt_5fexist_9',['PLAYER_DOESNT_EXIST',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624faf0a702fcd0cc4710fa3b65d90d8846d8',1,'PomomonServer::Models']]],
+  ['player_5finfo_10',['PLAYER_INFO',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffda908d13235d2a6b2e960a387f5f8742de',1,'PomomonServer::Models']]],
+  ['pom_5ffight_11',['POM_FIGHT',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffda769b1db7c8a6e6ac71ce52ee673fc108',1,'PomomonServer::Models']]],
+  ['pom_5ffight_5finvalid_5ftile_12',['POM_FIGHT_INVALID_TILE',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fade6027ee891b7ef90c71fa9329c54c72',1,'PomomonServer::Models']]],
+  ['pom_5ffight_5fno_5ftroops_13',['POM_FIGHT_NO_TROOPS',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fae60a2ee7c0b2ba9851058cbfc2f95291',1,'PomomonServer::Models']]],
+  ['pom_5fmove_5finvalid_5ftile_14',['POM_MOVE_INVALID_TILE',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fa1c3e4f2dec01c0afe56bbbdf3dfb0a98',1,'PomomonServer::Models']]],
+  ['pom_5fmovement_15',['POM_MOVEMENT',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffdafc61aafc40a31740a347bf5a9db97aa2',1,'PomomonServer::Models']]],
+  ['pom_5fnot_5fon_5fterritory_5fmove_16',['POM_NOT_ON_TERRITORY_MOVE',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fa9d1217456f4e37b72f66790bcd7822c0',1,'PomomonServer::Models']]],
+  ['pom_5fnot_5fowned_5fby_5fplayer_17',['POM_NOT_OWNED_BY_PLAYER',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fa9e2360e61d0f1f6462e3bbfd9888c0c9',1,'PomomonServer::Models']]],
+  ['pom_5fplacement_18',['POM_PLACEMENT',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffda94e033b92d9f8fa2c761a1986ac1ae2d',1,'PomomonServer::Models']]],
+  ['pom_5fplacement_5finvalid_5ftile_19',['POM_PLACEMENT_INVALID_TILE',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fa660ff7a73d70c6a4defb793fec733840',1,'PomomonServer::Models']]]
+];

@@ -1,0 +1,4 @@
+var searchData=
+[
+  ['x_0',['X',['../classPomomonServer_1_1Models_1_1Coordinate.html#aee5a9533f32c6a7b2f39154a65264fb2',1,'PomomonServer.Models.Coordinate.X'],['../classPomomonServer_1_1Models_1_1Pom.html#ae38886a00612f1b975d482c03ab0396c',1,'PomomonServer.Models.Pom.X'],['../classPomomonServer_1_1Models_1_1Tile.html#aef6258854894b8631e49e710f6cf2506',1,'PomomonServer.Models.Tile.X'],['../classPomomonServer_1_1Models_1_1AttackEntry.html#a0c561f3edbc029aef36b317f949bd1d6',1,'PomomonServer.Models.AttackEntry.X'],['../classPomomonServer_1_1Models_1_1FightRequestEntry.html#aba0b136147dcfd824627c10e8ea8b8df',1,'PomomonServer.Models.FightRequestEntry.X'],['../classPomomonServer_1_1Models_1_1PlacementEntry.html#ab5a34c24fa9b09a8de6c1088c788182d',1,'PomomonServer.Models.PlacementEntry.X'],['../classPomomonServer_1_1Models_1_1Territory.html#ace02165a11a1278decae7db57f2aa1a7',1,'PomomonServer.Models.Territory.X']]]
+];

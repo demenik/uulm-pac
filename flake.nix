@@ -21,6 +21,8 @@
 
         packages = with pkgs; [
           dotnet
+
+          doxygen
         ];
       };
     });

@@ -1,0 +1,20 @@
+var searchData=
+[
+  ['getallconfigpairs_0',['GetAllConfigPairs',['../classPomomonServer_1_1Services_1_1ConfigService.html#a7e78454834a01f89ae749b2ec1ddb5ca',1,'PomomonServer::Services::ConfigService']]],
+  ['getarenacount_1',['GetArenaCount',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#a6cf5f96bba327b0c20a6ae46a1bc4523',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['getavailablesessions_2',['GetAvailableSessions',['../classPomomonServer_1_1Network_1_1SessionManager.html#aab465b72e2832e37b055b58f4787e488',1,'PomomonServer::Network::SessionManager']]],
+  ['getavailablesessionsasync_3',['GetAvailableSessionsAsync',['../classPomomonServer_1_1Network_1_1SessionManager.html#a611851eb99c3cc843648237041d68374',1,'PomomonServer::Network::SessionManager']]],
+  ['getchangedterritories_4',['GetChangedTerritories',['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html#a64795665037e3dc43e57e65adb5323b9',1,'PomomonServer::Ingame::Phases::EndPhase']]],
+  ['getcountbytype_5',['GetCountByType',['../classPomomonServer_1_1Ingame_1_1States_1_1PlayerTeamState.html#af91081b872c786f15bd034bf774c004e',1,'PomomonServer::Ingame::States::PlayerTeamState']]],
+  ['getdeferredactioncount_6',['GetDeferredActionCount',['../classPomomonServer_1_1Tests_1_1PhaseTester-1-g.html#af0116bf3972859b377ea54557965ec62',1,'PomomonServer::Tests::PhaseTester-1-g']]],
+  ['getfarmcount_7',['GetFarmCount',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#abe6528de0348dd2114b240d01d0cc3aa',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['getorcreateteam_8',['GetOrCreateTeam',['../classPomomonServer_1_1Ingame_1_1States_1_1TerritoryState.html#ab793232fe7f4a15ae8644d58abc59f4a',1,'PomomonServer::Ingame::States::TerritoryState']]],
+  ['getorcreateterritory_9',['GetOrCreateTerritory',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#ae5d01440151bc18db19d92edb2ad551c',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['getplayer_10',['GetPlayer',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#a8d9e5f0854aa1e50b2a864d170cdd50f',1,'PomomonServer::Ingame::IngameClass']]],
+  ['getpomcount_11',['GetPomCount',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#acd645e061331dc6065c6ed6ba07d0b3b',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['getrandomconfigpair_12',['GetRandomConfigPair',['../classPomomonServer_1_1Services_1_1ConfigService.html#a63e7028dbfee1a72414567dcf19a1f25',1,'PomomonServer::Services::ConfigService']]],
+  ['getteambytype_13',['GetTeamByType',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#ab396726c66c56ce179a3ff616b2076a2',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['getteamsize_14',['GetTeamSize',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#ad2af7741bcf0ea1cb0ff78faf1bf2035',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['getterritorycount_15',['GetTerritoryCount',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#ad08dd932745f8fa674b3804ffc8291b1',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['gettotalpomsat_16',['GetTotalPomsAt',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#ad9e77639f6fac287e2da4a682eebc058',1,'PomomonServer::Ingame::States::BoardState']]]
+];

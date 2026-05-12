@@ -1,0 +1,26 @@
+var classPomomonServer_1_1Ingame_1_1IngameClass =
+[
+    [ "IngameClass", "classPomomonServer_1_1Ingame_1_1IngameClass.html#afb46f55253aeab674ab736132aecb7e2", null ],
+    [ "CancelPhaseTimer", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a949f6e677e8d25a6631e1a28c9fda5f8", null ],
+    [ "CreatePhaseInstance", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a83a7c3ffda6974d6640bc3dc5aabbc85", null ],
+    [ "DisconnectAllPlayerAndDeleteSession", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a1991d1406ac2a1b5c69ee192a5d1d136", null ],
+    [ "GetPlayer", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a8d9e5f0854aa1e50b2a864d170cdd50f", null ],
+    [ "HandleGameStarted", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a26a5cf5deb34d4fd8de52a4cead40f2a", null ],
+    [ "HandlePlayerJoined", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a09e80e68a2a6e1488c73058e5682ab43", null ],
+    [ "HandlePlayerLeft", "classPomomonServer_1_1Ingame_1_1IngameClass.html#af5b1760274fec7ac6fb8b8dfe0065be0", null ],
+    [ "HandlePlayerReconnected", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a6513227e60490ee4746e2aae28d1d804", null ],
+    [ "PlayerSentMessage", "classPomomonServer_1_1Ingame_1_1IngameClass.html#aac944d0f0aef08920c10161441b37165", null ],
+    [ "SignalPhaseDone", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a460335965a5dd3d60e92e389335acf74", null ],
+    [ "StartActionTimer", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a4d984c819f02634c1901e3ab255a5c7e", null ],
+    [ "StartPhaseTimer", "classPomomonServer_1_1Ingame_1_1IngameClass.html#aec315239d19beae78b07d7790c005153", null ],
+    [ "TransitionToPhase", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a23522122c5d84653c887db424389baba", null ],
+    [ "CurrentPhase", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a92022d9a0a84c14620c97d0085418b9e", null ],
+    [ "CurrentRound", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a6360251afd793e89e66de88843f39540", null ],
+    [ "ActionExpectedEnd", "classPomomonServer_1_1Ingame_1_1IngameClass.html#abd363e78b4161d6e8e0928035d19006a", null ],
+    [ "AllParticipants", "classPomomonServer_1_1Ingame_1_1IngameClass.html#af52bddae1a5e7664bfacfef9ccbfd247", null ],
+    [ "Board", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a84982e5ade5c24e766dfc97b82d0afbc", null ],
+    [ "Participants", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a1d6cbce8cac5413c14c9204c8e1204db", null ],
+    [ "PauseManager", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a95f88699cd79f91d3ab5d957a3316f63", null ],
+    [ "PhaseExpectedEnd", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a3bcc61ff77b98e0b8f28ea5db71bec76", null ],
+    [ "Poms", "classPomomonServer_1_1Ingame_1_1IngameClass.html#acb89b09513f6a15b6250d71254239abd", null ]
+];
