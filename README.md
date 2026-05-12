@@ -6,20 +6,15 @@ Dies ist die Server-Komponente für **Pomomon Arena Champions** von Team 04.
 
 ## Repository klonen
 
-Diese Repository nutzt ein **Git Submodule**, um die JSON-Schemata vom Standard-Repo zu nutzen.
-Daher **muss** die Repo rekursiv geklont werden:
-
 ```bash
-git clone --recursive https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/server
+git clone https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/server
 ```
 
-Falls bereits normal geklont wurde, ist es möglich das Submodule nachträglich zu initialisieren:
+oder von der Messe-Repo:
 
 ```bash
-git submodule update --init --recursive
+git clone https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/messe/server/team04-server
 ```
-
-> **Hinweis**: Wenn sich die Schemata im Standard-Repo ändern, aktualisiere mit `git submodule update --remote`
 
 ## Docker Deployment
 
@@ -27,11 +22,13 @@ Der Server läuft headless und wird als Docker-Image bereitgestellt.
 
 ### Konfigurationsdateien
 
-Der Server benötigt eine Board- und eine Partie-Konfiguration. Die JSON-Dateien müssen
+Der Server benötigt Board- und eine Partie-Konfiguration. Die JSON-Dateien müssen
 über ein Docker-Volume in `/config` gemountet werden:
 
-- `/config/board.json` ([Beispiel](standard-repo/configurations/board-example.json))
-- `/config/match.json` ([Beispiel](standard-repo/configurations/match-example.json))
+- `/config/lobby1/board.json` ([JSON-Schema](config/board.schema.json))
+- `/config/lobby1/match.json` ([JSON-Schema](config/match.schema.json))
+
+Weitere Konfigpaare können in `/config/lobby2`, `/config/lobby3` usw. erstellt werden.
 
 ### Starten mit Docker Compose (Empfohlen)
 
@@ -54,6 +51,8 @@ Danach kann man ihn mit `docker compose up` starten.
 
 > **Tipp**: Nutze `docker compose up -d` um den Server im Hintergrund auszuführen.
 
+Siehe die [Development Compose Datei](docker-compose.yml) für eine Konfigurtion mit einem Chat-Server.
+
 ### Starten mit `docker run`
 
 Diese Befehle nutzen die von der Gitlab CI/CD gebauten Images.
@@ -67,7 +66,7 @@ docker run -d \
 
 # Development Image (Dev-Branch)
 docker run -d \
-  -p 1992:1992
+  -p 1992:1992 \
   -v ./config:/config \
   gitlab.uni-ulm.de:5050/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/server:dev
 ```
@@ -97,3 +96,7 @@ dotnet format
 ```bash
 dotnet test
 ```
+
+## Lizenz
+
+Dieses Projekt fällt unter die [MIT Lizenz](/LICENSE).
