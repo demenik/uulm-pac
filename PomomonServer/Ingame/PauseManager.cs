@@ -138,7 +138,7 @@ public class PauseManager
             }
         }
 
-        // Send error if e.g. "pause": false and the game is not paused?
+        // NOTE: Send error if e.g. "pause": false and the game is not paused?
         // See https://discord.com/channels/1450090558377693212/1500791139022667797/1500791139022667797
     }
 }

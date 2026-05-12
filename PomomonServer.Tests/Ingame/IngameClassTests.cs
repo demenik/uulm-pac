@@ -654,8 +654,6 @@ public class IngameClassTests
         }
     }
 
-    // either update the tests to check session state changes or replace this with a proper mock
-    // framework setup for the concrete types.
     private class MockPhase : IngamePhase
     {
         public override PhaseType Type { get; }
