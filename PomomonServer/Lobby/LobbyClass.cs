@@ -300,12 +300,7 @@ public class LobbyClass
     private async Task HandleReady(LobbyPlayer player, ReadyData data)
     {
         if (player.Client.Role == PlayerRole.SPECTATOR)
-        {
-            throw new ProtocolViolationException(
-                ErrorCode.FORBIDDEN_PHASE_ACTION, // NOTE: There is no SPECTATOR_CANT_BE_READY error code yet
-                "Spectators cannot be ready."
-            );
-        }
+            throw new ProtocolViolationException(ErrorCode.SPECTATOR_IS_NEVER_READY);
 
         if (data.Ready && player.SelectedCharacter == CharacterType.NONE)
         {
