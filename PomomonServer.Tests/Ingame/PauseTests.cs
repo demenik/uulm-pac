@@ -235,7 +235,7 @@ public class PauseTests
     }
 
     [Fact]
-    public async Task CancelPendingPause_BeforeTransition()
+    public async Task HandlePauseRequest_ThrowsError_WhenUnpausingPendingPause()
     {
         // Arrange
         await _ingame.PauseManager.HandlePauseRequestAsync(
