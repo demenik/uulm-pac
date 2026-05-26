@@ -3,6 +3,7 @@ using PomomonShared.Models;
 
 namespace PomomonShared.Tests;
 
+[Collection("NetworkRole")]
 public class MessageParsingTests
 {
     // ==========================
@@ -105,20 +106,25 @@ public class MessageParsingTests
         Assert.Contains("Missing 'data' field", exception.Message);
     }
 
-    [Fact]
-    public void ParseMessage_ServerOnlyMessageFromClient_ThrowsJsonException()
+    [Theory]
+    [InlineData(NetworkRole.Server, @"{ ""messageType"": ""GAMESTATE"", ""data"": { ""players"": [], ""poms"": [], ""territory"": [] } }", "A Server")]
+    [InlineData(NetworkRole.Client, @"{ ""messageType"": ""CONNECT"", ""data"": { ""sessionId"": ""00000000-0000-0000-0000-000000000000"", ""name"": ""test"", ""role"": ""PLAYER"" } }", "A Client")]
+    public void ParseMessage_InvalidMessageForRole_ThrowsJsonException(NetworkRole role, string incomingJson, string expectedExceptionPrefix)
     {
         // Arrange
-        string incomingJson =
-            @"
-        {
-            ""messageType"": ""GAMESTATE"",
-            ""data"": { ""players"": [], ""poms"": [], ""territory"": [] }
-        }";
+        var previousRole = MessageExtensions.Role;
+        MessageExtensions.Role = role;
 
-        // Act & Assert
-        var exception = Assert.Throws<JsonException>(() => incomingJson.ParseMessage());
-        Assert.Contains("Clients are not allowed to send messageType", exception.Message);
+        try
+        {
+            // Act & Assert
+            var exception = Assert.Throws<JsonException>(() => incomingJson.ParseMessage());
+            Assert.Contains($"{expectedExceptionPrefix} is not allowed to receive messageType", exception.Message);
+        }
+        finally
+        {
+            MessageExtensions.Role = previousRole;
+        }
     }
 }
 

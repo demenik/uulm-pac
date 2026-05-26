@@ -4,10 +4,29 @@ using System.Text.Json.Serialization;
 namespace PomomonShared.Models;
 
 /// <summary>
+/// Defines the role of the current application in the network architecture.
+/// Used to determine which messages can be sent or received.
+/// </summary>
+public enum NetworkRole
+{
+    /// <summary> The application is the authoritative server. </summary>
+    Server,
+
+    /// <summary> The application is a client (User-Client or AI-Client). </summary>
+    Client,
+}
+
+/// <summary>
 /// Provides extension methods for network models to simplify message creation.
 /// </summary>
 public static class MessageExtensions
 {
+    /// <summary>
+    /// Configures the global network role for message validation.
+    /// Determines which messages are allowed to be sent and received.
+    /// </summary>
+    public static NetworkRole Role { get; set; } = NetworkRole.Server;
+
     /// <summary>
     /// Automatically wraps a data payload into a <see cref="BaseMessage{T}"/> with the correct <see cref="MessageType"/>.
     /// Acts as a safety filter: Ensures that the server ONLY sends allowed server-to-client messages.
@@ -40,10 +59,11 @@ public static class MessageExtensions
             _ => false,
         };
 
-        if (!isServerMessage)
+        bool isAllowed = Role == NetworkRole.Server ? isServerMessage : !isServerMessage;
+        if (!isAllowed)
         {
             throw new InvalidOperationException(
-                $"The server is not allowed to send messageType: {message.Type}. If this is intentional, use UncheckedToMessage()."
+                $"A {Role} is not allowed to send messageType: {message.Type}. If this is intentional, use UncheckedToMessage()."
             );
         }
 
@@ -145,10 +165,11 @@ public static class MessageExtensions
             _ => false,
         };
 
-        if (!isClientMessage)
+        bool isAllowed = Role == NetworkRole.Server ? isClientMessage : !isClientMessage;
+        if (!isAllowed)
         {
             throw new JsonException(
-                $"Clients are not allowed to send messageType: {type}. If this is intentional, use UncheckedParseMessage()."
+                $"A {Role} is not allowed to receive messageType: {type}. If this is intentional, use UncheckedParseMessage()."
             );
         }
 
@@ -189,7 +210,9 @@ public static class MessageExtensions
         object? payload = messageType switch
         {
             // ===== Client-to-Server Messages =====
-            MessageType.CONNECT => dataElement.Deserialize<ConnectData>(DeserializerOptions),
+            MessageType.CONNECT => dataElement.Deserialize<ConnectData>(
+                DeserializerOptions
+            ),
             MessageType.HELLO_SERVER => dataElement.Deserialize<HelloServerData>(
                 DeserializerOptions
             ),
@@ -202,7 +225,9 @@ public static class MessageExtensions
             MessageType.LEAVE_SESSION => dataElement.Deserialize<LeaveSessionData>(
                 DeserializerOptions
             ),
-            MessageType.READY => dataElement.Deserialize<ReadyData>(DeserializerOptions),
+            MessageType.READY => dataElement.Deserialize<ReadyData>(
+                DeserializerOptions
+            ),
             MessageType.PAUSE_REQUEST => dataElement.Deserialize<PauseRequestData>(
                 DeserializerOptions
             ),
@@ -212,7 +237,9 @@ public static class MessageExtensions
             MessageType.POM_MOVEMENT => dataElement.Deserialize<PomMovementData>(
                 DeserializerOptions
             ),
-            MessageType.POM_FIGHT => dataElement.Deserialize<PomFightData>(DeserializerOptions),
+            MessageType.POM_FIGHT => dataElement.Deserialize<PomFightData>(
+                DeserializerOptions
+            ),
 
             // ===== Server-to-Client Messages =====
             MessageType.CONNECTED => dataElement.Deserialize<ConnectedData>(
@@ -227,7 +254,9 @@ public static class MessageExtensions
             MessageType.PLAYER_INFO => dataElement.Deserialize<PlayerInfoData>(
                 DeserializerOptions
             ),
-            MessageType.PAUSED => dataElement.Deserialize<PausedData>(DeserializerOptions),
+            MessageType.PAUSED => dataElement.Deserialize<PausedData>(
+                DeserializerOptions
+            ),
             MessageType.SUPPLY_UPDATE => dataElement.Deserialize<SupplyUpdateData>(
                 DeserializerOptions
             ),
@@ -249,8 +278,12 @@ public static class MessageExtensions
             MessageType.PHASE_START => dataElement.Deserialize<PhaseStartData>(
                 DeserializerOptions
             ),
-            MessageType.VICTORY => dataElement.Deserialize<VictoryData>(DeserializerOptions),
-            MessageType.ERROR => dataElement.Deserialize<ErrorData>(DeserializerOptions),
+            MessageType.VICTORY => dataElement.Deserialize<VictoryData>(
+                DeserializerOptions
+            ),
+            MessageType.ERROR => dataElement.Deserialize<ErrorData>(
+                DeserializerOptions
+            ),
             MessageType.INVALID_MESSAGE => dataElement.Deserialize<InvalidMessageData>(
                 DeserializerOptions
             ),
@@ -268,4 +301,3 @@ public static class MessageExtensions
         return (messageType, payload);
     }
 }
-

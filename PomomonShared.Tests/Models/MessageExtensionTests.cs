@@ -5,6 +5,7 @@ using PomomonShared.Models;
 
 namespace PomomonShared.Tests.Models;
 
+[Collection("NetworkRole")]
 public class MessageExtensionTests
 {
     [Fact]
