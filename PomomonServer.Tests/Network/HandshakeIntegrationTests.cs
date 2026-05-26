@@ -2,7 +2,7 @@ using System.Net.WebSockets;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using PomomonServer.Models;
+using PomomonShared.Models;
 
 namespace PomomonServer.Tests.Network
 {

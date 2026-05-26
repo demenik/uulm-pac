@@ -1,6 +1,6 @@
 using System.Reflection;
 using PomomonServer.Ingame;
-using PomomonServer.Models;
+using PomomonShared.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Tests.Ingame;

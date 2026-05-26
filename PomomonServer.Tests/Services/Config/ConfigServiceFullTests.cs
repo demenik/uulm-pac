@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using Xunit;
 using PomomonServer.Services;
-using PomomonServer.Models;
+using PomomonShared.Models;
 
 namespace PomomonServer.Tests.Services.Config
 {

@@ -1,4 +1,4 @@
-using PomomonServer.Models;
+using PomomonShared.Models;
 
 namespace PomomonServer.Network;
 

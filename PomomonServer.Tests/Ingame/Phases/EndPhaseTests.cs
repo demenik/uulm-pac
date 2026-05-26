@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using PomomonServer.Ingame;
 using PomomonServer.Ingame.Phases;
-using PomomonServer.Models;
+using PomomonShared.Models;
 using PomomonServer.Network;
 using PomomonServer.Ingame.States;
 

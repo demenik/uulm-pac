@@ -4,7 +4,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    </PropertyGroup>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PomomonShared" Version="*" />
+  </ItemGroup>
 
     <Target Name="AutoGenerateSchemas" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
       <Message Importance="high" Text="--- Auto-generating JSON Schemas ---" />

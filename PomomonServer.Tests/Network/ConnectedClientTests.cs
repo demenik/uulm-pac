@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Xunit;
 using PomomonServer.Network;
-using PomomonServer.Models;
+using PomomonShared.Models;
 using Microsoft.Extensions.Logging;
 using Moq;
 
@@ -73,7 +73,7 @@ namespace PomomonServer.Tests.Network
             // Act & Assert
             // This runs the generator. It will write files to ../config/ relative to the test bin.
             // We just ensure it doesn't crash.
-            PomomonServer.Tools.SchemaGenerator.GenerateAll();
+            PomomonShared.Tools.SchemaGenerator.GenerateAll();
         }
 
         [Fact]

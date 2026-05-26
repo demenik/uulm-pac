@@ -1,5 +1,5 @@
 using PomomonServer.Ingame.States;
-using PomomonServer.Models;
+using PomomonShared.Models;
 
 namespace PomomonServer.Tests.Ingame.States
 {
