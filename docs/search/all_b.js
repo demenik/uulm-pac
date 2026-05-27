@@ -1,19 +1,14 @@
 var searchData=
 [
-  ['lara_0',['LARA',['../namespacePomomonServer_1_1Models.html#aee89a92328b2d5678ec8990d9e5c343da780ffbf9d23fde5ebf1f90e0c5faf07d',1,'PomomonServer::Models']]],
-  ['lastactivity_1',['LastActivity',['../classPomomonServer_1_1Models_1_1CreateChatroomResponse.html#a9bb3bdaebf34b6a80b7fad9afc7602c5',1,'PomomonServer::Models::CreateChatroomResponse']]],
-  ['leave_5fsession_2',['LEAVE_SESSION',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffdaabad688eef81e9e3c2db61cfa9713223',1,'PomomonServer::Models']]],
-  ['leavesessionasync_3',['LeaveSessionAsync',['../classPomomonServer_1_1Network_1_1SessionManager.html#a0a9a6ad3816f69279dbc24eeab932f36',1,'PomomonServer::Network::SessionManager']]],
-  ['leavesessiondata_4',['LeaveSessionData',['../classPomomonServer_1_1Models_1_1LeaveSessionData.html',1,'PomomonServer::Models']]],
-  ['listenasync_5',['ListenAsync',['../classPomomonServer_1_1Network_1_1ConnectedClient.html#a57d7791eed204d69a72cd8d181ae3ee2',1,'PomomonServer::Network::ConnectedClient']]],
-  ['loadconfigpairfromjson_6',['LoadConfigPairFromJson',['../classPomomonServer_1_1Services_1_1ConfigService.html#a7b23395a84ed67d04b5c7bb34bbe4d67',1,'PomomonServer::Services::ConfigService']]],
-  ['loadconfigs_7',['LoadConfigs',['../classPomomonServer_1_1Services_1_1ConfigService.html#a1d3eed4134c5c68c8604ec71ec8a3710',1,'PomomonServer::Services::ConfigService']]],
-  ['lobby_8',['Lobby',['../classPomomonServer_1_1Models_1_1DurationsSettings.html#a1536e366846f7143e8b7fbd640e75116',1,'PomomonServer::Models::DurationsSettings']]],
-  ['lobbyclass_9',['LobbyClass',['../classPomomonServer_1_1Lobby_1_1LobbyClass.html',1,'PomomonServer.Lobby.LobbyClass'],['../classPomomonServer_1_1Lobby_1_1LobbyClass.html#a39474dfd23643211a2a43e3b4da964c3',1,'PomomonServer.Lobby.LobbyClass.LobbyClass()']]],
-  ['lobbyclasstests_10',['LobbyClassTests',['../classPomomonServer_1_1Tests_1_1Lobby_1_1LobbyClassTests.html',1,'PomomonServer.Tests.Lobby.LobbyClassTests'],['../classPomomonServer_1_1Tests_1_1Network_1_1LobbyClassTests.html',1,'PomomonServer.Tests.Network.LobbyClassTests']]],
-  ['lobbyplayer_11',['LobbyPlayer',['../classPomomonServer_1_1Lobby_1_1LobbyPlayer.html',1,'PomomonServer.Lobby.LobbyPlayer'],['../classPomomonServer_1_1Lobby_1_1LobbyPlayer.html#a0e1d6cebb8243c975ada1109d5642103',1,'PomomonServer.Lobby.LobbyPlayer.LobbyPlayer()']]],
-  ['lobbyplayertests_12',['LobbyPlayerTests',['../classPomomonServer_1_1Tests_1_1Lobby_1_1LobbyPlayerTests.html',1,'PomomonServer::Tests::Lobby']]],
-  ['logtests_13',['LogTests',['../classPomomonServer_1_1Tests_1_1Tools_1_1LogTests.html',1,'PomomonServer::Tests::Tools']]],
-  ['loserfactor_14',['LoserFactor',['../classPomomonServer_1_1Models_1_1CalculationConstants.html#a7365f67bfcdb948aceb6af7f500d301d',1,'PomomonServer::Models::CalculationConstants']]],
-  ['lukas_15',['LUKAS',['../namespacePomomonServer_1_1Models.html#aee89a92328b2d5678ec8990d9e5c343da7778719759f0826ae07c4bf517c1b5cc',1,'PomomonServer::Models']]]
+  ['matchconfig_0',['MatchConfig',['../classPomomonServer_1_1Network_1_1Session.html#ae9f5ddafe8f577aa136672d0ad2b878a',1,'PomomonServer::Network::Session']]],
+  ['matchconfigvalidatortests_1',['MatchConfigValidatorTests',['../classPomomonServer_1_1Tests_1_1MatchConfigValidatorTests.html',1,'PomomonServer::Tests']]],
+  ['maxprotocolviolations_2',['MaxProtocolViolations',['../classPomomonServer_1_1Network_1_1SessionManager.html#a140efc5b659c1f4f8fac15a0de113da6',1,'PomomonServer::Network::SessionManager']]],
+  ['messagebufferingtests_3',['MessageBufferingTests',['../classPomomonServer_1_1Tests_1_1Network_1_1MessageBufferingTests.html',1,'PomomonServer::Tests::Network']]],
+  ['messagelimitpersecond_4',['MessageLimitPerSecond',['../classPomomonServer_1_1Network_1_1Session.html#a8c02f78bbdfb44e63436d8c60a3d908b',1,'PomomonServer::Network::Session']]],
+  ['messagerecievedhandler_5',['MessageRecievedHandler',['../namespacePomomonServer_1_1Network.html#a46198db2234e8f8d3c3a4615933eef82',1,'PomomonServer::Network']]],
+  ['mockhttpmessagehandler_6',['MockHttpMessageHandler',['../classPomomonServer_1_1Tests_1_1Network_1_1MockHttpMessageHandler.html',1,'PomomonServer.Tests.Network.MockHttpMessageHandler'],['../classPomomonServer_1_1Tests_1_1Services_1_1MockHttpMessageHandler.html',1,'PomomonServer.Tests.Services.MockHttpMessageHandler']]],
+  ['movementcapacitytests_7',['MovementCapacityTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1MovementCapacityTests.html',1,'PomomonServer::Tests::Ingame']]],
+  ['movementphase_8',['MovementPhase',['../classPomomonServer_1_1Ingame_1_1MovementPhase.html',1,'PomomonServer.Ingame.MovementPhase'],['../classPomomonServer_1_1Ingame_1_1MovementPhase.html#ab26c3da34c372cc4ae9f4824e7288585',1,'PomomonServer.Ingame.MovementPhase.MovementPhase()']]],
+  ['movementphasetests_9',['MovementPhaseTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1MovementPhaseTests.html',1,'PomomonServer::Tests::Ingame']]],
+  ['movepom_10',['MovePom',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#ac8a420e4735f2f57788a2169356ea83a',1,'PomomonServer::Ingame::States::BoardState']]]
 ];

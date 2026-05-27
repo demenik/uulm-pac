@@ -103,10 +103,10 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aa59afe82701f3b8f88ae544484713a75" id="r_aa59afe82701f3b8f88ae544484713a75"><td class="memItemLeft"><a id="aa59afe82701f3b8f88ae544484713a75" name="aa59afe82701f3b8f88ae544484713a75"></a>
 void&#160;</td><td class="memItemRight"><b>Reset</b> ()</td></tr>
 <tr class="memdesc:aa59afe82701f3b8f88ae544484713a75"><td class="mdescLeft">&#160;</td><td class="mdescRight">Resets the pause state. Should be called when a new game starts. <br /></td></tr>
-<tr class="memitem:ab4a4e3ba72140f3fbc3fa00017a7aef8" id="r_ab4a4e3ba72140f3fbc3fa00017a7aef8"><td class="memItemLeft">async Task&lt; bool &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ab4a4e3ba72140f3fbc3fa00017a7aef8">ExecutePauseIfRequestedAsync</a> (<a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de">PhaseType</a> nextPhase)</td></tr>
+<tr class="memitem:ab4a4e3ba72140f3fbc3fa00017a7aef8" id="r_ab4a4e3ba72140f3fbc3fa00017a7aef8"><td class="memItemLeft">async Task&lt; bool &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ab4a4e3ba72140f3fbc3fa00017a7aef8">ExecutePauseIfRequestedAsync</a> (PhaseType nextPhase)</td></tr>
 <tr class="memdesc:ab4a4e3ba72140f3fbc3fa00017a7aef8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if a pause was requested and enters the paused state if so. This should be called during phase transitions.  <br /></td></tr>
 <tr class="memitem:a29afe9884d5d42d0d707dcef3196da30" id="r_a29afe9884d5d42d0d707dcef3196da30"><td class="memItemLeft"><a id="a29afe9884d5d42d0d707dcef3196da30" name="a29afe9884d5d42d0d707dcef3196da30"></a>
-async Task&#160;</td><td class="memItemRight"><b>HandlePauseRequestAsync</b> (<a class="el" href="classPomomonServer_1_1Network_1_1ConnectedClient.html">ConnectedClient</a> client, <a class="el" href="classPomomonServer_1_1Models_1_1PauseRequestData.html">PauseRequestData</a> pauseRequest)</td></tr>
+async Task&#160;</td><td class="memItemRight"><b>HandlePauseRequestAsync</b> (<a class="el" href="classPomomonServer_1_1Network_1_1ConnectedClient.html">ConnectedClient</a> client, PauseRequestData pauseRequest)</td></tr>
 <tr class="memdesc:a29afe9884d5d42d0d707dcef3196da30"><td class="mdescLeft">&#160;</td><td class="mdescRight">Processes a pause or resume request from a client. <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
@@ -164,7 +164,7 @@ long&#160;</td><td class="memItemRight"><b>PauseStartedAtMs</b><code> [get]</cod
         <tr>
           <td class="memname">async Task&lt; bool &gt; PomomonServer.Ingame.PauseManager.ExecutePauseIfRequestedAsync </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de">PhaseType</a></td>          <td class="paramname"><span class="paramname"><em>nextPhase</em></span></td><td>)</td>
+          <td class="paramtype">PhaseType</td>          <td class="paramname"><span class="paramname"><em>nextPhase</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>

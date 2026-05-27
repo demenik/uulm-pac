@@ -93,15 +93,13 @@ $(function(){initNavTree('classPomomonServer_1_1Tests_1_1PhaseTester-1-g.html','
 </div><!--header-->
 <div class="contents">
 
-<p>A generic wrapper for <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html" title="Base class for all ingame phases, providing shared logic for timers and communication.">IngamePhase</a> and its subclasses to allow testing protected members like DeferredActions.  
+<p>A generic wrapper for <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html" title="Base class for all ingame phases, providing shared logic for timers and communication.">IngamePhase</a> and its subclasses to allow testing protected members.  
  <a href="#details">More...</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a4a2564b323f5897c5e1d0063d22b86a2" id="r_a4a2564b323f5897c5e1d0063d22b86a2"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a4a2564b323f5897c5e1d0063d22b86a2">PhaseTester</a> (T phase)</td></tr>
-<tr class="memdesc:a4a2564b323f5897c5e1d0063d22b86a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes a new instance of the <a class="el" href="classPomomonServer_1_1Tests_1_1PhaseTester-1-g.html" title="A generic wrapper for IngamePhase and its subclasses to allow testing protected members like Deferred...">PhaseTester&lt;T&gt;</a> class.  <br /></td></tr>
-<tr class="memitem:af0116bf3972859b377ea54557965ec62" id="r_af0116bf3972859b377ea54557965ec62"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#af0116bf3972859b377ea54557965ec62">GetDeferredActionCount</a> (Guid playerId)</td></tr>
-<tr class="memdesc:af0116bf3972859b377ea54557965ec62"><td class="mdescLeft">&#160;</td><td class="mdescRight">Uses reflection to get the count of deferred actions for a specific player from the base <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html" title="Base class for all ingame phases, providing shared logic for timers and communication.">IngamePhase</a>.  <br /></td></tr>
+<tr class="memdesc:a4a2564b323f5897c5e1d0063d22b86a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes a new instance of the <a class="el" href="classPomomonServer_1_1Tests_1_1PhaseTester-1-g.html" title="A generic wrapper for IngamePhase and its subclasses to allow testing protected members.">PhaseTester&lt;T&gt;</a> class.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
@@ -110,7 +108,7 @@ T&#160;</td><td class="memItemRight"><b>Phase</b><code> [get]</code></td></tr>
 <tr class="memdesc:a87cb08ffcebaa65ab34ee51f57ea6e23"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the wrapped phase instance. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>A generic wrapper for <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html" title="Base class for all ingame phases, providing shared logic for timers and communication.">IngamePhase</a> and its subclasses to allow testing protected members like DeferredActions. </p>
+<div class="textblock"><p>A generic wrapper for <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html" title="Base class for all ingame phases, providing shared logic for timers and communication.">IngamePhase</a> and its subclasses to allow testing protected members. </p>
 <dl class="tparams"><dt>Template Parameters</dt><dd>
   <table class="tparams">
     <tr><td class="paramname">T</td><td>The type of the phase to test.</td></tr>
@@ -126,32 +124,6 @@ T&#160;</td><td class="memItemRight"><b>Phase</b><code> [get]</code></td></tr>
 </dl>
 </div>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="af0116bf3972859b377ea54557965ec62" name="af0116bf3972859b377ea54557965ec62"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#af0116bf3972859b377ea54557965ec62">&#9670;&#160;</a></span>GetDeferredActionCount()</h2>
-
-<div class="memitem">
-<div class="memproto">
-      <table class="memname">
-        <tr>
-          <td class="memname">int PomomonServer.Tests.PhaseTester&lt; T &gt;.GetDeferredActionCount </td>
-          <td>(</td>
-          <td class="paramtype">Guid</td>          <td class="paramname"><span class="paramname"><em>playerId</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-</div><div class="memdoc">
-
-<p>Uses reflection to get the count of deferred actions for a specific player from the base <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html" title="Base class for all ingame phases, providing shared logic for timers and communication.">IngamePhase</a>. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">playerId</td><td>The ID of the player.</td></tr>
-  </table>
-  </dd>
-</dl>
-<dl class="section return"><dt>Returns</dt><dd>The number of stored deferred actions.</dd></dl>
-
-</div>
-</div>
 <a id="a4a2564b323f5897c5e1d0063d22b86a2" name="a4a2564b323f5897c5e1d0063d22b86a2"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a4a2564b323f5897c5e1d0063d22b86a2">&#9670;&#160;</a></span>PhaseTester()</h2>
 
@@ -167,7 +139,7 @@ T&#160;</td><td class="memItemRight"><b>Phase</b><code> [get]</code></td></tr>
       </table>
 </div><div class="memdoc">
 
-<p>Initializes a new instance of the <a class="el" href="classPomomonServer_1_1Tests_1_1PhaseTester-1-g.html" title="A generic wrapper for IngamePhase and its subclasses to allow testing protected members like Deferred...">PhaseTester&lt;T&gt;</a> class. </p>
+<p>Initializes a new instance of the <a class="el" href="classPomomonServer_1_1Tests_1_1PhaseTester-1-g.html" title="A generic wrapper for IngamePhase and its subclasses to allow testing protected members.">PhaseTester&lt;T&gt;</a> class. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
     <tr><td class="paramname">phase</td><td>The phase instance to wrap.</td></tr>

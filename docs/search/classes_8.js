@@ -1,13 +1,8 @@
 var searchData=
 [
-  ['incomesettings_0',['IncomeSettings',['../classPomomonServer_1_1Models_1_1IncomeSettings.html',1,'PomomonServer::Models']]],
-  ['ingameclass_1',['IngameClass',['../classPomomonServer_1_1Ingame_1_1IngameClass.html',1,'PomomonServer::Ingame']]],
-  ['ingameclasstests_2',['IngameClassTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1IngameClassTests.html',1,'PomomonServer::Tests::Ingame']]],
-  ['ingamephase_3',['IngamePhase',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html',1,'PomomonServer::Ingame']]],
-  ['ingamephasebranchtests_4',['IngamePhaseBranchTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1IngamePhaseBranchTests.html',1,'PomomonServer::Tests::Ingame']]],
-  ['ingameplayer_5',['IngamePlayer',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html',1,'PomomonServer::Ingame']]],
-  ['ingameplayertests_6',['IngamePlayerTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1IngamePlayerTests.html',1,'PomomonServer::Tests::Ingame']]],
-  ['ingamestatisticstests_7',['IngameStatisticsTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1IngameStatisticsTests.html',1,'PomomonServer::Tests::Ingame']]],
-  ['invalidmessagedata_8',['InvalidMessageData',['../classPomomonServer_1_1Models_1_1InvalidMessageData.html',1,'PomomonServer::Models']]],
-  ['invalidmessageexception_9',['InvalidMessageException',['../classPomomonServer_1_1Network_1_1InvalidMessageException.html',1,'PomomonServer::Network']]]
+  ['lobbyclass_0',['LobbyClass',['../classPomomonServer_1_1Lobby_1_1LobbyClass.html',1,'PomomonServer::Lobby']]],
+  ['lobbyclasstests_1',['LobbyClassTests',['../classPomomonServer_1_1Tests_1_1Lobby_1_1LobbyClassTests.html',1,'PomomonServer.Tests.Lobby.LobbyClassTests'],['../classPomomonServer_1_1Tests_1_1Network_1_1LobbyClassTests.html',1,'PomomonServer.Tests.Network.LobbyClassTests']]],
+  ['lobbyplayer_2',['LobbyPlayer',['../classPomomonServer_1_1Lobby_1_1LobbyPlayer.html',1,'PomomonServer::Lobby']]],
+  ['lobbyplayertests_3',['LobbyPlayerTests',['../classPomomonServer_1_1Tests_1_1Lobby_1_1LobbyPlayerTests.html',1,'PomomonServer::Tests::Lobby']]],
+  ['logtests_4',['LogTests',['../classPomomonServer_1_1Tests_1_1Tools_1_1LogTests.html',1,'PomomonServer::Tests::Tools']]]
 ];

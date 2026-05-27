@@ -106,7 +106,7 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a26a5cf5deb34d4fd8de52a4cead40f2a" id="r_a26a5cf5deb34d4fd8de52a4cead40f2a"><td class="memItemLeft"><a id="a26a5cf5deb34d4fd8de52a4cead40f2a" name="a26a5cf5deb34d4fd8de52a4cead40f2a"></a>
 async Task&#160;</td><td class="memItemRight"><b>HandleGameStarted</b> ()</td></tr>
 <tr class="memdesc:a26a5cf5deb34d4fd8de52a4cead40f2a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Handle game start. <br /></td></tr>
-<tr class="memitem:a23522122c5d84653c887db424389baba" id="r_a23522122c5d84653c887db424389baba"><td class="memItemLeft">async Task&#160;</td><td class="memItemRight"><a class="el" href="#a23522122c5d84653c887db424389baba">TransitionToPhase</a> (<a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de">PhaseType</a> type)</td></tr>
+<tr class="memitem:a23522122c5d84653c887db424389baba" id="r_a23522122c5d84653c887db424389baba"><td class="memItemLeft">async Task&#160;</td><td class="memItemRight"><a class="el" href="#a23522122c5d84653c887db424389baba">TransitionToPhase</a> (PhaseType type)</td></tr>
 <tr class="memdesc:a23522122c5d84653c887db424389baba"><td class="mdescLeft">&#160;</td><td class="mdescRight">Transitions the game to the specified phase and starts its lifecycle.  <br /></td></tr>
 <tr class="memitem:aec315239d19beae78b07d7790c005153" id="r_aec315239d19beae78b07d7790c005153"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#aec315239d19beae78b07d7790c005153">StartPhaseTimer</a> (int durationMs, long? expectedEnd=null)</td></tr>
 <tr class="memdesc:aec315239d19beae78b07d7790c005153"><td class="mdescLeft">&#160;</td><td class="mdescRight">Starts a timer for the current phase. When it expires, the game transitions to the next phase.  <br /></td></tr>
@@ -124,9 +124,6 @@ void&#160;</td><td class="memItemRight"><b>CancelPhaseTimer</b> ()</td></tr>
 <tr class="memdesc:a6513227e60490ee4746e2aae28d1d804"><td class="mdescLeft">&#160;</td><td class="mdescRight">Handles the logic when a player reconnects to the session during the ingame phase.  <br /></td></tr>
 <tr class="memitem:aac944d0f0aef08920c10161441b37165" id="r_aac944d0f0aef08920c10161441b37165"><td class="memItemLeft">async Task&#160;</td><td class="memItemRight"><a class="el" href="#aac944d0f0aef08920c10161441b37165">PlayerSentMessage</a> (<a class="el" href="classPomomonServer_1_1Network_1_1ConnectedClient.html">ConnectedClient</a> client, object payload)</td></tr>
 <tr class="memdesc:aac944d0f0aef08920c10161441b37165"><td class="mdescLeft">&#160;</td><td class="mdescRight">Processes a message sent by a player during the ingame phase.  <br /></td></tr>
-<tr class="memitem:a460335965a5dd3d60e92e389335acf74" id="r_a460335965a5dd3d60e92e389335acf74"><td class="memItemLeft"><a id="a460335965a5dd3d60e92e389335acf74" name="a460335965a5dd3d60e92e389335acf74"></a>
-async Task&#160;</td><td class="memItemRight"><b>SignalPhaseDone</b> ()</td></tr>
-<tr class="memdesc:a460335965a5dd3d60e92e389335acf74"><td class="mdescLeft">&#160;</td><td class="mdescRight">Can be called by a phase to indicate that it is finished early (e.g., all players ready). <br /></td></tr>
 <tr class="memitem:a1991d1406ac2a1b5c69ee192a5d1d136" id="r_a1991d1406ac2a1b5c69ee192a5d1d136"><td class="memItemLeft"><a id="a1991d1406ac2a1b5c69ee192a5d1d136" name="a1991d1406ac2a1b5c69ee192a5d1d136"></a>
 void&#160;</td><td class="memItemRight"><b>DisconnectAllPlayerAndDeleteSession</b> ()</td></tr>
 <tr class="memdesc:a1991d1406ac2a1b5c69ee192a5d1d136"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gracefully closes the session by disconnecting all players and removing the session from the manager. This ensures a fresh lobby can be created and player names are freed. <br /></td></tr>
@@ -143,7 +140,7 @@ int&#160;</td><td class="memItemRight"><b>CurrentRound</b> = 1</td></tr>
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:a83a7c3ffda6974d6640bc3dc5aabbc85" id="r_a83a7c3ffda6974d6640bc3dc5aabbc85"><td class="memItemLeft"><a id="a83a7c3ffda6974d6640bc3dc5aabbc85" name="a83a7c3ffda6974d6640bc3dc5aabbc85"></a>
-virtual ? <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html">IngamePhase</a>&#160;</td><td class="memItemRight"><b>CreatePhaseInstance</b> (<a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de">PhaseType</a> type)</td></tr>
+virtual ? <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html">IngamePhase</a>&#160;</td><td class="memItemRight"><b>CreatePhaseInstance</b> (PhaseType type)</td></tr>
 <tr class="memdesc:a83a7c3ffda6974d6640bc3dc5aabbc85"><td class="mdescLeft">&#160;</td><td class="mdescRight">Factory method to create phase instances. <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
@@ -158,7 +155,7 @@ long&#160;</td><td class="memItemRight"><b>PhaseExpectedEnd</b><code> [get]</cod
 long&#160;</td><td class="memItemRight"><b>ActionExpectedEnd</b><code> [get]</code></td></tr>
 <tr class="memdesc:abd363e78b4161d6e8e0928035d19006a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the Unix timestamp (ms) when the action window for the current phase is expected to end. <br /></td></tr>
 <tr class="memitem:acb89b09513f6a15b6250d71254239abd" id="r_acb89b09513f6a15b6250d71254239abd"><td class="memItemLeft"><a id="acb89b09513f6a15b6250d71254239abd" name="acb89b09513f6a15b6250d71254239abd"></a>
-List&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> &gt;&#160;</td><td class="memItemRight"><b>Poms</b><code> [get]</code></td></tr>
+List&lt; Pom &gt;&#160;</td><td class="memItemRight"><b>Poms</b><code> [get]</code></td></tr>
 <tr class="memdesc:acb89b09513f6a15b6250d71254239abd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the list of all Poms currently present in the game. <br /></td></tr>
 <tr class="memitem:a84982e5ade5c24e766dfc97b82d0afbc" id="r_a84982e5ade5c24e766dfc97b82d0afbc"><td class="memItemLeft"><a id="a84982e5ade5c24e766dfc97b82d0afbc" name="a84982e5ade5c24e766dfc97b82d0afbc"></a>
 <a class="el" href="classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html">BoardState</a>&#160;</td><td class="memItemRight"><b>Board</b> = new()<code> [get]</code></td></tr>
@@ -343,7 +340,7 @@ IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePlayer
         <tr>
           <td class="memname">async Task PomomonServer.Ingame.IngameClass.TransitionToPhase </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de">PhaseType</a></td>          <td class="paramname"><span class="paramname"><em>type</em></span></td><td>)</td>
+          <td class="paramtype">PhaseType</td>          <td class="paramname"><span class="paramname"><em>type</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>

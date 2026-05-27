@@ -1,4 +1,0 @@
-var searchData=
-[
-  ['y_0',['Y',['../classPomomonServer_1_1Models_1_1Coordinate.html#a2b2093f5c3bbe53c3aa0ecb9d1c1dea7',1,'PomomonServer.Models.Coordinate.Y'],['../classPomomonServer_1_1Models_1_1Pom.html#a667867dae8890196f5953b711fd87a6e',1,'PomomonServer.Models.Pom.Y'],['../classPomomonServer_1_1Models_1_1Tile.html#a64c6eeddaaa29c620b172cbb7ac100f7',1,'PomomonServer.Models.Tile.Y'],['../classPomomonServer_1_1Models_1_1AttackEntry.html#ac91f1ac2fa69b4df3ee324dbbdd428b4',1,'PomomonServer.Models.AttackEntry.Y'],['../classPomomonServer_1_1Models_1_1FightRequestEntry.html#a87fe05798a3659ba76edccf19d46955f',1,'PomomonServer.Models.FightRequestEntry.Y'],['../classPomomonServer_1_1Models_1_1PlacementEntry.html#acaaa01d93582943c71034fe4c3f576e1',1,'PomomonServer.Models.PlacementEntry.Y'],['../classPomomonServer_1_1Models_1_1Territory.html#a5bf5bd8d715ed2e384df8c941d483022',1,'PomomonServer.Models.Territory.Y']]]
-];

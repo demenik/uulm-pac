@@ -10,7 +10,6 @@ var classPomomonServer_1_1Ingame_1_1IngameClass =
     [ "HandlePlayerLeft", "classPomomonServer_1_1Ingame_1_1IngameClass.html#af5b1760274fec7ac6fb8b8dfe0065be0", null ],
     [ "HandlePlayerReconnected", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a6513227e60490ee4746e2aae28d1d804", null ],
     [ "PlayerSentMessage", "classPomomonServer_1_1Ingame_1_1IngameClass.html#aac944d0f0aef08920c10161441b37165", null ],
-    [ "SignalPhaseDone", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a460335965a5dd3d60e92e389335acf74", null ],
     [ "StartActionTimer", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a4d984c819f02634c1901e3ab255a5c7e", null ],
     [ "StartPhaseTimer", "classPomomonServer_1_1Ingame_1_1IngameClass.html#aec315239d19beae78b07d7790c005153", null ],
     [ "TransitionToPhase", "classPomomonServer_1_1Ingame_1_1IngameClass.html#a23522122c5d84653c887db424389baba", null ],

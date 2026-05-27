@@ -114,15 +114,15 @@ override bool&#160;</td><td class="memItemRight"><b>HasSubmittedAction</b> (Guid
 <tr class="memitem:a50eb910da6e7c2a54837a6fcc87e26b0" id="r_a50eb910da6e7c2a54837a6fcc87e26b0"><td class="memItemLeft"><a id="a50eb910da6e7c2a54837a6fcc87e26b0" name="a50eb910da6e7c2a54837a6fcc87e26b0"></a>
 override Task&lt; bool &gt;&#160;</td><td class="memItemRight"><b>HandleMessageAsync</b> (<a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePlayer.html">IngamePlayer</a> player, object payload)</td></tr>
 <tr class="memitem:adc84df5b479fc578e9656eb22ceebd47" id="r_adc84df5b479fc578e9656eb22ceebd47"><td class="memItemLeft">override async Task&#160;</td><td class="memItemRight"><a class="el" href="#adc84df5b479fc578e9656eb22ceebd47">StartAsync</a> (int round)</td></tr>
-<tr class="memdesc:adc84df5b479fc578e9656eb22ceebd47"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes the phase, calculates timers, and broadcasts <a class="el" href="classPomomonServer_1_1Models_1_1PhaseStartData.html" title="Represents the data payload for a PHASE_START message. Broadcast by the server to inform clients of t...">PhaseStartData</a> to all clients.  <br /></td></tr>
-<tr class="memitem:a4e24178dd415a03831b3a43ecaec7187" id="r_a4e24178dd415a03831b3a43ecaec7187"><td class="memItemLeft">async Task&#160;</td><td class="memItemRight"><a class="el" href="#a4e24178dd415a03831b3a43ecaec7187">HandleVictory</a> (Guid winnerId, <a class="el" href="namespacePomomonServer_1_1Models.html#a0875558127f73b56c3a923d7407e6987">WinReason</a> reason)</td></tr>
+<tr class="memdesc:adc84df5b479fc578e9656eb22ceebd47"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes the phase, calculates timers, and broadcasts PhaseStartData to all clients.  <br /></td></tr>
+<tr class="memitem:a4e24178dd415a03831b3a43ecaec7187" id="r_a4e24178dd415a03831b3a43ecaec7187"><td class="memItemLeft">async Task&#160;</td><td class="memItemRight"><a class="el" href="#a4e24178dd415a03831b3a43ecaec7187">HandleVictory</a> (Guid winnerId, WinReason reason)</td></tr>
 <tr class="memdesc:a4e24178dd415a03831b3a43ecaec7187"><td class="mdescLeft">&#160;</td><td class="mdescRight">Handles the victory of a player, broadcasting the result and stopping the game.  <br /></td></tr>
 <tr class="memitem:a402b87547d652a08d78c30b2595b98b7" id="r_a402b87547d652a08d78c30b2595b98b7"><td class="memItemLeft"><a id="a402b87547d652a08d78c30b2595b98b7" name="a402b87547d652a08d78c30b2595b98b7"></a>
 void&#160;</td><td class="memItemRight"><b>SaveRoundSnapshot</b> ()</td></tr>
 <tr class="memdesc:a402b87547d652a08d78c30b2595b98b7"><td class="mdescLeft">&#160;</td><td class="mdescRight">Saves a snapshot of the current game state for all players at the end of a round, storing it in the RoundHistory dictionary. <br /></td></tr>
-<tr class="memitem:a64795665037e3dc43e57e65adb5323b9" id="r_a64795665037e3dc43e57e65adb5323b9"><td class="memItemLeft">List&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Territory.html">Territory</a> &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a64795665037e3dc43e57e65adb5323b9">GetChangedTerritories</a> ()</td></tr>
+<tr class="memitem:a64795665037e3dc43e57e65adb5323b9" id="r_a64795665037e3dc43e57e65adb5323b9"><td class="memItemLeft">List&lt; Territory &gt;&#160;</td><td class="memItemRight"><a class="el" href="#a64795665037e3dc43e57e65adb5323b9">GetChangedTerritories</a> ()</td></tr>
 <tr class="memdesc:a64795665037e3dc43e57e65adb5323b9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns a list of territories that have changed ownership throughout a round.  <br /></td></tr>
-<tr class="memitem:af179df0c006109037c04c71de1a68042" id="r_af179df0c006109037c04c71de1a68042"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#af179df0c006109037c04c71de1a68042">ApplyTerritoryOwnershipChanges</a> (List&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Territory.html">Territory</a> &gt; changes)</td></tr>
+<tr class="memitem:af179df0c006109037c04c71de1a68042" id="r_af179df0c006109037c04c71de1a68042"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#af179df0c006109037c04c71de1a68042">ApplyTerritoryOwnershipChanges</a> (List&lt; Territory &gt; changes)</td></tr>
 <tr class="memdesc:af179df0c006109037c04c71de1a68042"><td class="mdescLeft">&#160;</td><td class="mdescRight">Applies the specified territory ownership changes to the board state and saves a snapshot of the game state after applying the changes.  <br /></td></tr>
 <tr class="inherit_header pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Public Member Functions inherited from <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html">PomomonServer.Ingame.IngamePhase</a></td></tr>
 <tr class="memitem:aececab295b220ea108a669540512b3ea inherit pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_aececab295b220ea108a669540512b3ea"><td class="memItemLeft">
@@ -130,33 +130,29 @@ Task&lt; bool &gt;&#160;</td><td class="memItemRight"><b>HandleMessageAsync</b> 
 <tr class="memdesc:aececab295b220ea108a669540512b3ea inherit pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Handles incoming messages. Returns true if the message was handled, false otherwise. <br /></td></tr>
 <tr class="memitem:af270dab25f764bb5b300cdf55b88dc7b inherit pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_af270dab25f764bb5b300cdf55b88dc7b"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html#af270dab25f764bb5b300cdf55b88dc7b">HasSubmittedAction</a> (Guid playerId)</td></tr>
 <tr class="memdesc:af270dab25f764bb5b300cdf55b88dc7b inherit pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if a specific player has submitted an action for this phase.  <br /></td></tr>
-<tr class="memitem:a04c863592162b791b83cd63ead140fc3 inherit pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_a04c863592162b791b83cd63ead140fc3"><td class="memItemLeft">virtual async Task&#160;</td><td class="memItemRight"><a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html#a04c863592162b791b83cd63ead140fc3">OnTimerExpiredAsync</a> ()</td></tr>
-<tr class="memdesc:a04c863592162b791b83cd63ead140fc3 inherit pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Executed when the phase's total duration expires. Executes all deferred actions.  <br /></td></tr>
+<tr class="memitem:a926c51661a6850761c95c5fda56331b1 inherit pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_a926c51661a6850761c95c5fda56331b1"><td class="memItemLeft">virtual Task&#160;</td><td class="memItemRight"><a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html#a926c51661a6850761c95c5fda56331b1">OnTimerExpiredAsync</a> ()</td></tr>
+<tr class="memdesc:a926c51661a6850761c95c5fda56331b1 inherit pub_methods_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Executed when the phase's total duration expires.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-attribs" class="groupheader"><a id="pub-attribs" name="pub-attribs"></a>
 Public Attributes</h2></td></tr>
 <tr class="memitem:a30ea0464201ecde0f4cc9aa247e770a8" id="r_a30ea0464201ecde0f4cc9aa247e770a8"><td class="memItemLeft"><a id="a30ea0464201ecde0f4cc9aa247e770a8" name="a30ea0464201ecde0f4cc9aa247e770a8"></a>
-readonly Dictionary&lt; int, Dictionary&lt; Guid, <a class="el" href="classPomomonServer_1_1Models_1_1RoundPlayerSnapshot.html">RoundPlayerSnapshot</a> &gt; &gt;&#160;</td><td class="memItemRight"><b>RoundHistory</b> = new()</td></tr>
+readonly Dictionary&lt; int, Dictionary&lt; Guid, RoundPlayerSnapshot &gt; &gt;&#160;</td><td class="memItemRight"><b>RoundHistory</b> = new()</td></tr>
 <tr class="memdesc:a30ea0464201ecde0f4cc9aa247e770a8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maintains a history of player statistics at the end of each round for the victory-screen. Key is the round number, value is a mapping from player ID to their statistics snapshot. <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:a9e22307a5e4082b775d9f407bc807356" id="r_a9e22307a5e4082b775d9f407bc807356"><td class="memItemLeft"><a id="a9e22307a5e4082b775d9f407bc807356" name="a9e22307a5e4082b775d9f407bc807356"></a>
-override <a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de">PhaseType</a>&#160;</td><td class="memItemRight"><b>Type</b><code> [get]</code></td></tr>
+override PhaseType&#160;</td><td class="memItemRight"><b>Type</b><code> [get]</code></td></tr>
 <tr class="inherit_header properties_classPomomonServer_1_1Ingame_1_1IngamePhase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('properties_classPomomonServer_1_1Ingame_1_1IngamePhase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Properties inherited from <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html">PomomonServer.Ingame.IngamePhase</a></td></tr>
 <tr class="memitem:a5cb78125728bd29128d4211fd8c71d5f inherit properties_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_a5cb78125728bd29128d4211fd8c71d5f"><td class="memItemLeft">
-<a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de">PhaseType</a>&#160;</td><td class="memItemRight"><b>Type</b><code> [get]</code></td></tr>
-<tr class="memdesc:a5cb78125728bd29128d4211fd8c71d5f inherit properties_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the <a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de" title="Defines the distinct phases within a single game round.">PhaseType</a> representing this phase. <br /></td></tr>
+PhaseType&#160;</td><td class="memItemRight"><b>Type</b><code> [get]</code></td></tr>
+<tr class="memdesc:a5cb78125728bd29128d4211fd8c71d5f inherit properties_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the PhaseType representing this phase. <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-inherited" class="groupheader"><a id="inherited" name="inherited"></a>
 Additional Inherited Members</h2></td></tr>
 <tr class="inherit_header pro_methods_classPomomonServer_1_1Ingame_1_1IngamePhase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_methods_classPomomonServer_1_1Ingame_1_1IngamePhase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Member Functions inherited from <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html">PomomonServer.Ingame.IngamePhase</a></td></tr>
 <tr class="memitem:a36df1629f7069eec6a4fa69b64c9f5ed inherit pro_methods_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_a36df1629f7069eec6a4fa69b64c9f5ed"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html#a36df1629f7069eec6a4fa69b64c9f5ed">IngamePhase</a> (<a class="el" href="classPomomonServer_1_1Ingame_1_1IngameClass.html">IngameClass</a> ingame, <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html#a4cab1386fb09c9b8eabb5090fbd1969e">Session</a> session)</td></tr>
 <tr class="memdesc:a36df1629f7069eec6a4fa69b64c9f5ed inherit pro_methods_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes a new instance of the <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html" title="Base class for all ingame phases, providing shared logic for timers and communication.">IngamePhase</a> class.  <br /></td></tr>
-<tr class="memitem:ad458f2a1ae52849af1046995bd78a152 inherit pro_methods_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_ad458f2a1ae52849af1046995bd78a152"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html#ad458f2a1ae52849af1046995bd78a152">AddDeferredAction</a> (<a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePlayer.html">IngamePlayer</a> player, Func&lt; Task &gt; action)</td></tr>
-<tr class="memdesc:ad458f2a1ae52849af1046995bd78a152 inherit pro_methods_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stores an action that should be executed at the end of the phase for a specific player.  <br /></td></tr>
-<tr class="memitem:a5d763802397d7a9f9340afbd963c65f3 inherit pro_methods_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_a5d763802397d7a9f9340afbd963c65f3"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html#a5d763802397d7a9f9340afbd963c65f3">ClearDeferredActions</a> (<a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePlayer.html">IngamePlayer</a> player)</td></tr>
-<tr class="memdesc:a5d763802397d7a9f9340afbd963c65f3 inherit pro_methods_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clears all deferred actions for a specific player.  <br /></td></tr>
 <tr class="inherit_header pro_attribs_classPomomonServer_1_1Ingame_1_1IngamePhase"><td colspan="2" onclick="javascript:dynsection.toggleInherit('pro_attribs_classPomomonServer_1_1Ingame_1_1IngamePhase')"><span class="dynarrow"><span class="arrowhead closed"></span></span>Protected Attributes inherited from <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html">PomomonServer.Ingame.IngamePhase</a></td></tr>
 <tr class="memitem:a5501c8a928fedf28ac7333c77bd7eb11 inherit pro_attribs_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_a5501c8a928fedf28ac7333c77bd7eb11"><td class="memItemLeft">
 readonly <a class="el" href="classPomomonServer_1_1Ingame_1_1IngameClass.html">IngameClass</a>&#160;</td><td class="memItemRight"><b>Ingame</b></td></tr>
@@ -164,9 +160,6 @@ readonly <a class="el" href="classPomomonServer_1_1Ingame_1_1IngameClass.html">I
 <tr class="memitem:a4cab1386fb09c9b8eabb5090fbd1969e inherit pro_attribs_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_a4cab1386fb09c9b8eabb5090fbd1969e"><td class="memItemLeft">
 readonly Session&#160;</td><td class="memItemRight"><b>Session</b></td></tr>
 <tr class="memdesc:a4cab1386fb09c9b8eabb5090fbd1969e inherit pro_attribs_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html#a4cab1386fb09c9b8eabb5090fbd1969e" title="Gets the Session associated with this phase.">Session</a> associated with this phase. <br /></td></tr>
-<tr class="memitem:a17846634f771403b1f4614e46df5417b inherit pro_attribs_classPomomonServer_1_1Ingame_1_1IngamePhase" id="r_a17846634f771403b1f4614e46df5417b"><td class="memItemLeft">
-readonly ConcurrentDictionary&lt; Guid, List&lt; Func&lt; Task &gt; &gt; &gt;&#160;</td><td class="memItemRight"><b>DeferredActions</b> = new()</td></tr>
-<tr class="memdesc:a17846634f771403b1f4614e46df5417b inherit pro_attribs_classPomomonServer_1_1Ingame_1_1IngamePhase"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dictionary of actions per player that should be executed at the end of the phase. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Represents the end phase of a round, where the server finalizes the state of the game, including feeding Poms, updating territory ownership, and eliminating players as necessary. </p>
@@ -211,7 +204,7 @@ readonly ConcurrentDictionary&lt; Guid, List&lt; Func&lt; Task &gt; &gt; &gt;&#1
         <tr>
           <td class="memname">void PomomonServer.Ingame.Phases.EndPhase.ApplyTerritoryOwnershipChanges </td>
           <td>(</td>
-          <td class="paramtype">List&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Territory.html">Territory</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>changes</em></span></td><td>)</td>
+          <td class="paramtype">List&lt; Territory &gt;</td>          <td class="paramname"><span class="paramname"><em>changes</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -234,7 +227,7 @@ readonly ConcurrentDictionary&lt; Guid, List&lt; Func&lt; Task &gt; &gt; &gt;&#1
 <div class="memproto">
       <table class="memname">
         <tr>
-          <td class="memname">List&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Territory.html">Territory</a> &gt; PomomonServer.Ingame.Phases.EndPhase.GetChangedTerritories </td>
+          <td class="memname">List&lt; Territory &gt; PomomonServer.Ingame.Phases.EndPhase.GetChangedTerritories </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
@@ -261,7 +254,7 @@ readonly ConcurrentDictionary&lt; Guid, List&lt; Func&lt; Task &gt; &gt; &gt;&#1
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="namespacePomomonServer_1_1Models.html#a0875558127f73b56c3a923d7407e6987">WinReason</a></td>          <td class="paramname"><span class="paramname"><em>reason</em></span>&#160;)</td>
+          <td class="paramtype">WinReason</td>          <td class="paramname"><span class="paramname"><em>reason</em></span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -300,7 +293,7 @@ readonly ConcurrentDictionary&lt; Guid, List&lt; Func&lt; Task &gt; &gt; &gt;&#1
 </table>
 </div><div class="memdoc">
 
-<p>Initializes the phase, calculates timers, and broadcasts <a class="el" href="classPomomonServer_1_1Models_1_1PhaseStartData.html" title="Represents the data payload for a PHASE_START message. Broadcast by the server to inform clients of t...">PhaseStartData</a> to all clients. </p>
+<p>Initializes the phase, calculates timers, and broadcasts PhaseStartData to all clients. </p>
 
 <p>Reimplemented from <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html#a78a000e0b0d8d8d68cfe8e079fde03ed">PomomonServer.Ingame.IngamePhase</a>.</p>
 

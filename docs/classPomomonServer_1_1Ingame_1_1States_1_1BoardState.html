@@ -98,9 +98,9 @@ $(function(){initNavTree('classPomomonServer_1_1Ingame_1_1States_1_1BoardState.h
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:adbea8d893de9dee0b7924c9bb8cbf432" id="r_adbea8d893de9dee0b7924c9bb8cbf432"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#adbea8d893de9dee0b7924c9bb8cbf432">BoardState</a> (IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> &gt;? initialPoms=null)</td></tr>
+<tr class="memitem:adbea8d893de9dee0b7924c9bb8cbf432" id="r_adbea8d893de9dee0b7924c9bb8cbf432"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#adbea8d893de9dee0b7924c9bb8cbf432">BoardState</a> (IEnumerable&lt; Pom &gt;? initialPoms=null)</td></tr>
 <tr class="memdesc:adbea8d893de9dee0b7924c9bb8cbf432"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes a new instance of the <a class="el" href="classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html" title="Provides highly efficient, incremental access to the current state of the game board....">BoardState</a> class. Optionally populates the board with an initial list of Poms.  <br /></td></tr>
-<tr class="memitem:a5f3a4c87822e203089ab04c20ac1883f" id="r_a5f3a4c87822e203089ab04c20ac1883f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a5f3a4c87822e203089ab04c20ac1883f">AddPoms</a> (IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> &gt; poms)</td></tr>
+<tr class="memitem:a5f3a4c87822e203089ab04c20ac1883f" id="r_a5f3a4c87822e203089ab04c20ac1883f"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a5f3a4c87822e203089ab04c20ac1883f">AddPoms</a> (IEnumerable&lt; Pom &gt; poms)</td></tr>
 <tr class="memdesc:a5f3a4c87822e203089ab04c20ac1883f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds multiple Poms to the board state.  <br /></td></tr>
 <tr class="memitem:ad9e77639f6fac287e2da4a682eebc058" id="r_ad9e77639f6fac287e2da4a682eebc058"><td class="memItemLeft"><a id="ad9e77639f6fac287e2da4a682eebc058" name="ad9e77639f6fac287e2da4a682eebc058"></a>
 int&#160;</td><td class="memItemRight"><b>GetTotalPomsAt</b> (int x, int y)</td></tr>
@@ -109,24 +109,24 @@ int&#160;</td><td class="memItemRight"><b>GetTotalPomsAt</b> (int x, int y)</td>
 int&#160;</td><td class="memItemRight"><b>GetTeamSize</b> (int x, int y, Guid playerId)</td></tr>
 <tr class="memdesc:ad2af7741bcf0ea1cb0ff78faf1bf2035"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the total number of Poms owned by a player at the specified coordinates. <br /></td></tr>
 <tr class="memitem:ab396726c66c56ce179a3ff616b2076a2" id="r_ab396726c66c56ce179a3ff616b2076a2"><td class="memItemLeft"><a id="ab396726c66c56ce179a3ff616b2076a2" name="ab396726c66c56ce179a3ff616b2076a2"></a>
-int&#160;</td><td class="memItemRight"><b>GetTeamByType</b> (int x, int y, Guid playerId, <a class="el" href="namespacePomomonServer_1_1Models.html#a27453a368f1a00dfdd66511030591a99">PomType</a> type)</td></tr>
+int&#160;</td><td class="memItemRight"><b>GetTeamByType</b> (int x, int y, Guid playerId, PomType type)</td></tr>
 <tr class="memdesc:ab396726c66c56ce179a3ff616b2076a2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the number of Poms of a specific type owned by a player at the specified coordinates. <br /></td></tr>
 <tr class="memitem:a5beae996618bfd61f3fad9e1978f8abe" id="r_a5beae996618bfd61f3fad9e1978f8abe"><td class="memItemLeft"><a id="a5beae996618bfd61f3fad9e1978f8abe" name="a5beae996618bfd61f3fad9e1978f8abe"></a>
-void&#160;</td><td class="memItemRight"><b>AddPom</b> (<a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> pom)</td></tr>
-<tr class="memdesc:a5beae996618bfd61f3fad9e1978f8abe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> to the board state. <br /></td></tr>
+void&#160;</td><td class="memItemRight"><b>AddPom</b> (Pom pom)</td></tr>
+<tr class="memdesc:a5beae996618bfd61f3fad9e1978f8abe"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a Pom to the board state. <br /></td></tr>
 <tr class="memitem:a1da9fd163d256e54ab065915e2040e5d" id="r_a1da9fd163d256e54ab065915e2040e5d"><td class="memItemLeft"><a id="a1da9fd163d256e54ab065915e2040e5d" name="a1da9fd163d256e54ab065915e2040e5d"></a>
-void&#160;</td><td class="memItemRight"><b>RemovePom</b> (<a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> pom)</td></tr>
-<tr class="memdesc:a1da9fd163d256e54ab065915e2040e5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes a <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> from the board state and cleans up empty structures. <br /></td></tr>
+void&#160;</td><td class="memItemRight"><b>RemovePom</b> (Pom pom)</td></tr>
+<tr class="memdesc:a1da9fd163d256e54ab065915e2040e5d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes a Pom from the board state and cleans up empty structures. <br /></td></tr>
 <tr class="memitem:ac8a420e4735f2f57788a2169356ea83a" id="r_ac8a420e4735f2f57788a2169356ea83a"><td class="memItemLeft"><a id="ac8a420e4735f2f57788a2169356ea83a" name="ac8a420e4735f2f57788a2169356ea83a"></a>
-void&#160;</td><td class="memItemRight"><b>MovePom</b> (<a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> pom, int oldX, int oldY, int newX, int newY)</td></tr>
-<tr class="memdesc:ac8a420e4735f2f57788a2169356ea83a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Moves a <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> from one territory to another, updating both locations. <br /></td></tr>
+void&#160;</td><td class="memItemRight"><b>MovePom</b> (Pom pom, int oldX, int oldY, int newX, int newY)</td></tr>
+<tr class="memdesc:ac8a420e4735f2f57788a2169356ea83a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Moves a Pom from one territory to another, updating both locations. <br /></td></tr>
 <tr class="memitem:ae5d01440151bc18db19d92edb2ad551c" id="r_ae5d01440151bc18db19d92edb2ad551c"><td class="memItemLeft"><a class="el" href="classPomomonServer_1_1Ingame_1_1States_1_1TerritoryState.html">TerritoryState</a>&#160;</td><td class="memItemRight"><a class="el" href="#ae5d01440151bc18db19d92edb2ad551c">GetOrCreateTerritory</a> (int x, int y)</td></tr>
 <tr class="memdesc:ae5d01440151bc18db19d92edb2ad551c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Retrieves the territory state for the given coordinates, creating it if it doesn't exist.  <br /></td></tr>
 <tr class="memitem:ad08dd932745f8fa674b3804ffc8291b1" id="r_ad08dd932745f8fa674b3804ffc8291b1"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#ad08dd932745f8fa674b3804ffc8291b1">GetTerritoryCount</a> (Guid playerId)</td></tr>
 <tr class="memdesc:ad08dd932745f8fa674b3804ffc8291b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the total number of territories currently owned by the specified player.  <br /></td></tr>
-<tr class="memitem:a6cf5f96bba327b0c20a6ae46a1bc4523" id="r_a6cf5f96bba327b0c20a6ae46a1bc4523"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a6cf5f96bba327b0c20a6ae46a1bc4523">GetArenaCount</a> (Guid playerId, <a class="el" href="classPomomonServer_1_1Models_1_1BoardConfig.html">BoardConfig</a> boardConfig)</td></tr>
+<tr class="memitem:a6cf5f96bba327b0c20a6ae46a1bc4523" id="r_a6cf5f96bba327b0c20a6ae46a1bc4523"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#a6cf5f96bba327b0c20a6ae46a1bc4523">GetArenaCount</a> (Guid playerId, BoardConfig boardConfig)</td></tr>
 <tr class="memdesc:a6cf5f96bba327b0c20a6ae46a1bc4523"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the total number of arenas currently owned by the specified player.  <br /></td></tr>
-<tr class="memitem:abe6528de0348dd2114b240d01d0cc3aa" id="r_abe6528de0348dd2114b240d01d0cc3aa"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#abe6528de0348dd2114b240d01d0cc3aa">GetFarmCount</a> (Guid playerId, <a class="el" href="classPomomonServer_1_1Models_1_1BoardConfig.html">BoardConfig</a> boardConfig)</td></tr>
+<tr class="memitem:abe6528de0348dd2114b240d01d0cc3aa" id="r_abe6528de0348dd2114b240d01d0cc3aa"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#abe6528de0348dd2114b240d01d0cc3aa">GetFarmCount</a> (Guid playerId, BoardConfig boardConfig)</td></tr>
 <tr class="memdesc:abe6528de0348dd2114b240d01d0cc3aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the total number of berry farms currently owned by the specified player.  <br /></td></tr>
 <tr class="memitem:acd645e061331dc6065c6ed6ba07d0b3b" id="r_acd645e061331dc6065c6ed6ba07d0b3b"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#acd645e061331dc6065c6ed6ba07d0b3b">GetPomCount</a> (Guid playerId)</td></tr>
 <tr class="memdesc:acd645e061331dc6065c6ed6ba07d0b3b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the total number of Poms currently owned by the specified player.  <br /></td></tr>
@@ -140,7 +140,7 @@ readonly ConcurrentDictionary&lt;(int X, int Y), <a class="el" href="classPomomo
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:af26572cafe104debe9ba942ea877523e" id="r_af26572cafe104debe9ba942ea877523e"><td class="memItemLeft"><a id="af26572cafe104debe9ba942ea877523e" name="af26572cafe104debe9ba942ea877523e"></a>
-IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> &gt;&#160;</td><td class="memItemRight"><b>AllPoms</b><code> [get]</code></td></tr>
+IEnumerable&lt; Pom &gt;&#160;</td><td class="memItemRight"><b>AllPoms</b><code> [get]</code></td></tr>
 <tr class="memdesc:af26572cafe104debe9ba942ea877523e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets all Poms currently present on the board. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
@@ -155,7 +155,7 @@ IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Po
         <tr>
           <td class="memname">PomomonServer.Ingame.States.BoardState.BoardState </td>
           <td>(</td>
-          <td class="paramtype">IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> &gt;?</td>          <td class="paramname"><span class="paramname"><em>initialPoms</em></span><span class="paramdefsep"> = </span><span class="paramdefval">null</span></td><td>)</td>
+          <td class="paramtype">IEnumerable&lt; Pom &gt;?</td>          <td class="paramname"><span class="paramname"><em>initialPoms</em></span><span class="paramdefsep"> = </span><span class="paramdefval">null</span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -181,7 +181,7 @@ IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Po
         <tr>
           <td class="memname">void PomomonServer.Ingame.States.BoardState.AddPoms </td>
           <td>(</td>
-          <td class="paramtype">IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>poms</em></span></td><td>)</td>
+          <td class="paramtype">IEnumerable&lt; Pom &gt;</td>          <td class="paramname"><span class="paramname"><em>poms</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -211,7 +211,7 @@ IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Po
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="classPomomonServer_1_1Models_1_1BoardConfig.html">BoardConfig</a></td>          <td class="paramname"><span class="paramname"><em>boardConfig</em></span>&#160;)</td>
+          <td class="paramtype">BoardConfig</td>          <td class="paramname"><span class="paramname"><em>boardConfig</em></span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -242,7 +242,7 @@ IEnumerable&lt; <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Po
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype"><a class="el" href="classPomomonServer_1_1Models_1_1BoardConfig.html">BoardConfig</a></td>          <td class="paramname"><span class="paramname"><em>boardConfig</em></span>&#160;)</td>
+          <td class="paramtype">BoardConfig</td>          <td class="paramname"><span class="paramname"><em>boardConfig</em></span>&#160;)</td>
         </tr>
       </table>
 </div><div class="memdoc">
