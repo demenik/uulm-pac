@@ -103,15 +103,18 @@ public class PauseManager
 
         if (pauseRequest.Pause)
         {
-            if (!IsPaused && !PauseRequested)
-            {
-                _logger?.LogInformation("Pause requested for Session {SessionId}.", _session.Id);
+            if (IsPaused || PauseRequested)
+                throw new ProtocolViolationException(ErrorCode.PAUSE_ALREADY_REQUESTED);
 
-                PauseRequested = true;
-            }
+            _logger?.LogInformation("Pause requested for Session {SessionId}.", _session.Id);
+
+            PauseRequested = true;
         }
-        else if (IsPaused)
+        else
         {
+            if (!IsPaused)
+                throw new ProtocolViolationException(ErrorCode.GAME_ALREADY_UNPAUSED);
+
             _logger?.LogInformation(
                 "Session {SessionId} is resuming. Continuing with phase {Phase}.",
                 _session.Id,
@@ -137,8 +140,5 @@ public class PauseManager
                 await _ingame.TransitionToPhase(phaseToStart);
             }
         }
-
-        // NOTE: Send error if e.g. "pause": false and the game is not paused?
-        // See https://discord.com/channels/1450090558377693212/1500791139022667797/1500791139022667797
     }
 }

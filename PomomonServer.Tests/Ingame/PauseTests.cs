@@ -235,7 +235,7 @@ public class PauseTests
     }
 
     [Fact]
-    public async Task CancelPendingPause_BeforeTransition()
+    public async Task HandlePauseRequest_ThrowsError_WhenUnpausingPendingPause()
     {
         // Arrange
         await _ingame.PauseManager.HandlePauseRequestAsync(
@@ -244,18 +244,14 @@ public class PauseTests
         );
         Assert.True(_ingame.PauseManager.PauseRequested);
 
-        // Act - Unpause before transition
-        await _ingame.PauseManager.HandlePauseRequestAsync(
-            _playerA,
-            new PauseRequestData { Pause = false }
+        // Act & Assert
+        var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() =>
+            _ingame.PauseManager.HandlePauseRequestAsync(
+                _playerA,
+                new PauseRequestData { Pause = false }
+            )
         );
 
-        // Assert
-        Assert.True(_ingame.PauseManager.PauseRequested);
-        Assert.False(_ingame.PauseManager.IsPaused);
-
-        // Transition should STILL pause
-        await _ingame.TransitionToPhase(PhaseType.SUPPLY_PHASE);
-        Assert.True(_ingame.PauseManager.IsPaused);
+        Assert.Equal(ErrorCode.GAME_ALREADY_UNPAUSED, ex.ErrorCode);
     }
 }
