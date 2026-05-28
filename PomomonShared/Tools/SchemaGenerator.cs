@@ -1,3 +1,4 @@
+#if NET10_0_OR_GREATER
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
@@ -121,3 +122,4 @@ public static class SchemaGenerator
         }
     }
 }
+#endif

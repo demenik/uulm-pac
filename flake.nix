@@ -14,7 +14,10 @@
     flake-utils.lib.eachDefaultSystem (system: let
       pkgs = nixpkgs.legacyPackages.${system};
 
-      dotnet = pkgs.dotnet-sdk_10;
+      dotnet = pkgs.dotnetCorePackages.combinePackages [
+        pkgs.dotnet-sdk_10
+        pkgs.dotnet-sdk_8
+      ];
     in {
       devShells.default = pkgs.mkShell {
         DOTNET_ROOT = dotnet;

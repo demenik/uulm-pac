@@ -1,3 +1,4 @@
+#if NET10_0_OR_GREATER
 using PomomonShared.Tools;
 
 namespace PomomonShared.Tests.Tools;
@@ -47,3 +48,4 @@ public class SchemaGeneratorTests
         }
     }
 }
+#endif
