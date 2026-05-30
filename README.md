@@ -75,15 +75,7 @@ docker run -d \
 
 ##### Geteilte Bibliothek (PomomonShared)
 
-Der Server verwendet die geteilte Bibliothek `PomomonShared`. Um diese herunterladen zu können, musst du dich an der GitLab Package Registry authentifizieren.
-
-Kopiere dazu die `nuget.example.config` in eine `nuget.config` Datei im Root-Verzeichnis des Projekts und ersetze die Platzhalter mit deinem GitLab-Nutzernamen und einem [Personal Access Token](https://gitlab.uni-ulm.de/-/user_settings/personal_access_tokens) mit `read_api` Berechtigung:
-
-```bash
-cp nuget.example.config nuget.config
-```
-
-Die `nuget.config` wird von Git ignoriert und sollte niemals committed werden.
+Der Server verwendet die geteilte Bibliothek [PomomonShared](https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/shared). Die Paketquelle (GitLab Package Registry) ist in der [`nuget.config`](/nuget.config) konfiguriert. Das NuGet Paket wird beim Ausführen von `dotnet restore` oder `dotnet build` automatisch heruntergeladen.
 
 ##### Server starten
 
