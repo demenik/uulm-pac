@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="PomomonShared" Version="*" />
+    <PackageReference Include="PomomonShared" Version="1.0.0" />
   </ItemGroup>
 
     <Target Name="AutoGenerateSchemas" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
