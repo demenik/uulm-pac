@@ -3,6 +3,7 @@ namespace PomomonShared.Models;
 /// <summary>
 /// Defines machine-readable error codes for specific failure scenarios.
 /// Sent within the ERROR message data payload.
+/// You can find up-to-date error codes here: <see href="https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/standard/-/wikis/Home/Netzwerkstandard/Fehlerbehandlung/Fehlercodes">Fehlercodes</see>.
 /// </summary>
 public enum ErrorCode
 {
@@ -46,6 +47,9 @@ public enum ErrorCode
     /// <summary> The client is already marked as selected the exact same character (ignoring NONE). </summary>
     SELECTED_SAME_CHARACTER,
 
+    /// <summary> A spectator client sent a Ready message. </summary>
+    SPECTATOR_IS_NEVER_READY,
+
     // ===================
     // General Game State Errors
     // ===================
@@ -77,6 +81,12 @@ public enum ErrorCode
 
     /// <summary> A client attempted to pause the game while still in the Lobby phase. </summary>
     CANT_PAUSE_IN_LOBBY,
+
+    /// <summary> A client requested a pause, but the game is already paused or a pause was already requested. </summary>
+    PAUSE_ALREADY_REQUESTED,
+
+    /// <summary> A client requested to unpause the game, but the game is not currently paused. </summary>
+    GAME_ALREADY_UNPAUSED,
 
     // ===================
     // Placement Phase Errors
@@ -187,6 +197,8 @@ public static class ErrorCodeExtensions
                 "Access denied: you have been excluded from this session due to a protocol violation.",
             ErrorCode.SELECTED_SAME_CHARACTER =>
                 "You have already selected this trainer character.",
+            ErrorCode.SPECTATOR_IS_NEVER_READY =>
+                "Spectators cannot signal readiness.",
 
             // ===================
             // General Game State Errors
@@ -211,6 +223,10 @@ public static class ErrorCodeExtensions
                 "Spectators do not have the authority to pause or resume the game.",
             ErrorCode.CANT_PAUSE_IN_LOBBY =>
                 "Pausing is only available during active gameplay, not in the lobby.",
+            ErrorCode.PAUSE_ALREADY_REQUESTED =>
+                "A pause is already active or has already been requested.",
+            ErrorCode.GAME_ALREADY_UNPAUSED =>
+                "The game is not currently paused.",
             ErrorCode.CANT_DO_ACTION_WHILE_PAUSED =>
                 "Actions are not allowed while the game is paused.",
 
