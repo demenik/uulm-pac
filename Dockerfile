@@ -3,8 +3,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY ["PomomonServer/PomomonServer.csproj", "PomomonServer/"]
-
-RUN dotnet nuget add source "https://gitlab.uni-ulm.de/api/v4/projects/14133/packages/nuget/index.json" --name "GitLab"
+COPY ["nuget.config", "./"]
 
 RUN dotnet restore "PomomonServer/PomomonServer.csproj"
 
