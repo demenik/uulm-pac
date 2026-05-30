@@ -10,11 +10,13 @@ lint:
   # This job checks the C# code against formatting rules. It uses 'dotnet format'
   # and will fail the pipeline if there are any unformatted files
   script:
+    - dotnet nuget add source "https://gitlab.uni-ulm.de/api/v4/projects/14133/packages/nuget/index.json" --name "GitLab" --username "gitlab-ci-token" --password "$CI_JOB_TOKEN" --store-password-in-clear-text
     - dotnet format --verify-no-changes
 check_docs:
   stage: lint
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
+    - dotnet nuget add source "https://gitlab.uni-ulm.de/api/v4/projects/14133/packages/nuget/index.json" --name "GitLab" --username "gitlab-ci-token" --password "$CI_JOB_TOKEN" --store-password-in-clear-text
     - dotnet build -warnaserror:CS1591,CS1570,CS1571,CS1572
 test:
   stage: test
@@ -23,6 +25,7 @@ test:
   # It generates a Cobertura report for GitLab MR visualization and
   # prints a summary for the coverage badge.
   script:
+    - dotnet nuget add source "https://gitlab.uni-ulm.de/api/v4/projects/14133/packages/nuget/index.json" --name "GitLab" --username "gitlab-ci-token" --password "$CI_JOB_TOKEN" --store-password-in-clear-text
     - dotnet test --collect:"XPlat Code Coverage" --logger "console;verbosity=detailed"
     - dotnet tool install --global dotnet-reportgenerator-globaltool
     - export PATH="$PATH:$HOME/.dotnet/tools"
@@ -55,6 +58,6 @@ build_docker:
         IMAGE_TAG="dev"
       fi
     - >-
-      /kaniko/executor  --context "$CI_PROJECT_DIR"  --dockerfile "$CI_PROJECT_DIR/Dockerfile"  --destination "$CI_REGISTRY_IMAGE:$IMAGE_TAG"
+      /kaniko/executor  --context "$CI_PROJECT_DIR"  --dockerfile "$CI_PROJECT_DIR/Dockerfile"  --destination "$CI_REGISTRY_IMAGE:$IMAGE_TAG" --build-arg "GITLAB_TOKEN=$CI_JOB_TOKEN"
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
