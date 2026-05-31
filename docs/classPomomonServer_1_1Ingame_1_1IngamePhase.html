@@ -112,23 +112,19 @@ Inheritance diagram for PomomonServer.Ingame.IngamePhase:</div>
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:a78a000e0b0d8d8d68cfe8e079fde03ed" id="r_a78a000e0b0d8d8d68cfe8e079fde03ed"><td class="memItemLeft">virtual async Task&#160;</td><td class="memItemRight"><a class="el" href="#a78a000e0b0d8d8d68cfe8e079fde03ed">StartAsync</a> (int round)</td></tr>
-<tr class="memdesc:a78a000e0b0d8d8d68cfe8e079fde03ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes the phase, calculates timers, and broadcasts <a class="el" href="classPomomonServer_1_1Models_1_1PhaseStartData.html" title="Represents the data payload for a PHASE_START message. Broadcast by the server to inform clients of t...">PhaseStartData</a> to all clients.  <br /></td></tr>
+<tr class="memdesc:a78a000e0b0d8d8d68cfe8e079fde03ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes the phase, calculates timers, and broadcasts PhaseStartData to all clients.  <br /></td></tr>
 <tr class="memitem:aececab295b220ea108a669540512b3ea" id="r_aececab295b220ea108a669540512b3ea"><td class="memItemLeft"><a id="aececab295b220ea108a669540512b3ea" name="aececab295b220ea108a669540512b3ea"></a>
 Task&lt; bool &gt;&#160;</td><td class="memItemRight"><b>HandleMessageAsync</b> (<a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePlayer.html">IngamePlayer</a> player, object payload)</td></tr>
 <tr class="memdesc:aececab295b220ea108a669540512b3ea"><td class="mdescLeft">&#160;</td><td class="mdescRight">Handles incoming messages. Returns true if the message was handled, false otherwise. <br /></td></tr>
 <tr class="memitem:af270dab25f764bb5b300cdf55b88dc7b" id="r_af270dab25f764bb5b300cdf55b88dc7b"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#af270dab25f764bb5b300cdf55b88dc7b">HasSubmittedAction</a> (Guid playerId)</td></tr>
 <tr class="memdesc:af270dab25f764bb5b300cdf55b88dc7b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if a specific player has submitted an action for this phase.  <br /></td></tr>
-<tr class="memitem:a04c863592162b791b83cd63ead140fc3" id="r_a04c863592162b791b83cd63ead140fc3"><td class="memItemLeft">virtual async Task&#160;</td><td class="memItemRight"><a class="el" href="#a04c863592162b791b83cd63ead140fc3">OnTimerExpiredAsync</a> ()</td></tr>
-<tr class="memdesc:a04c863592162b791b83cd63ead140fc3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Executed when the phase's total duration expires. Executes all deferred actions.  <br /></td></tr>
+<tr class="memitem:a926c51661a6850761c95c5fda56331b1" id="r_a926c51661a6850761c95c5fda56331b1"><td class="memItemLeft">virtual Task&#160;</td><td class="memItemRight"><a class="el" href="#a926c51661a6850761c95c5fda56331b1">OnTimerExpiredAsync</a> ()</td></tr>
+<tr class="memdesc:a926c51661a6850761c95c5fda56331b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Executed when the phase's total duration expires.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-methods" class="groupheader"><a id="pro-methods" name="pro-methods"></a>
 Protected Member Functions</h2></td></tr>
 <tr class="memitem:a36df1629f7069eec6a4fa69b64c9f5ed" id="r_a36df1629f7069eec6a4fa69b64c9f5ed"><td class="memItemLeft">&#160;</td><td class="memItemRight"><a class="el" href="#a36df1629f7069eec6a4fa69b64c9f5ed">IngamePhase</a> (<a class="el" href="classPomomonServer_1_1Ingame_1_1IngameClass.html">IngameClass</a> ingame, <a class="el" href="#a4cab1386fb09c9b8eabb5090fbd1969e">Session</a> session)</td></tr>
 <tr class="memdesc:a36df1629f7069eec6a4fa69b64c9f5ed"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes a new instance of the <a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePhase.html" title="Base class for all ingame phases, providing shared logic for timers and communication.">IngamePhase</a> class.  <br /></td></tr>
-<tr class="memitem:ad458f2a1ae52849af1046995bd78a152" id="r_ad458f2a1ae52849af1046995bd78a152"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ad458f2a1ae52849af1046995bd78a152">AddDeferredAction</a> (<a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePlayer.html">IngamePlayer</a> player, Func&lt; Task &gt; action)</td></tr>
-<tr class="memdesc:ad458f2a1ae52849af1046995bd78a152"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stores an action that should be executed at the end of the phase for a specific player.  <br /></td></tr>
-<tr class="memitem:a5d763802397d7a9f9340afbd963c65f3" id="r_a5d763802397d7a9f9340afbd963c65f3"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a5d763802397d7a9f9340afbd963c65f3">ClearDeferredActions</a> (<a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePlayer.html">IngamePlayer</a> player)</td></tr>
-<tr class="memdesc:a5d763802397d7a9f9340afbd963c65f3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Clears all deferred actions for a specific player.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pro-attribs" class="groupheader"><a id="pro-attribs" name="pro-attribs"></a>
 Protected Attributes</h2></td></tr>
@@ -138,15 +134,12 @@ readonly <a class="el" href="classPomomonServer_1_1Ingame_1_1IngameClass.html">I
 <tr class="memitem:a4cab1386fb09c9b8eabb5090fbd1969e" id="r_a4cab1386fb09c9b8eabb5090fbd1969e"><td class="memItemLeft"><a id="a4cab1386fb09c9b8eabb5090fbd1969e" name="a4cab1386fb09c9b8eabb5090fbd1969e"></a>
 readonly Session&#160;</td><td class="memItemRight"><b>Session</b></td></tr>
 <tr class="memdesc:a4cab1386fb09c9b8eabb5090fbd1969e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the <a class="el" href="#a4cab1386fb09c9b8eabb5090fbd1969e" title="Gets the Session associated with this phase.">Session</a> associated with this phase. <br /></td></tr>
-<tr class="memitem:a17846634f771403b1f4614e46df5417b" id="r_a17846634f771403b1f4614e46df5417b"><td class="memItemLeft"><a id="a17846634f771403b1f4614e46df5417b" name="a17846634f771403b1f4614e46df5417b"></a>
-readonly ConcurrentDictionary&lt; Guid, List&lt; Func&lt; Task &gt; &gt; &gt;&#160;</td><td class="memItemRight"><b>DeferredActions</b> = new()</td></tr>
-<tr class="memdesc:a17846634f771403b1f4614e46df5417b"><td class="mdescLeft">&#160;</td><td class="mdescRight">A dictionary of actions per player that should be executed at the end of the phase. <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:a5cb78125728bd29128d4211fd8c71d5f" id="r_a5cb78125728bd29128d4211fd8c71d5f"><td class="memItemLeft"><a id="a5cb78125728bd29128d4211fd8c71d5f" name="a5cb78125728bd29128d4211fd8c71d5f"></a>
-<a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de">PhaseType</a>&#160;</td><td class="memItemRight"><b>Type</b><code> [get]</code></td></tr>
-<tr class="memdesc:a5cb78125728bd29128d4211fd8c71d5f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the <a class="el" href="namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60de" title="Defines the distinct phases within a single game round.">PhaseType</a> representing this phase. <br /></td></tr>
+PhaseType&#160;</td><td class="memItemRight"><b>Type</b><code> [get]</code></td></tr>
+<tr class="memdesc:a5cb78125728bd29128d4211fd8c71d5f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the PhaseType representing this phase. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Base class for all ingame phases, providing shared logic for timers and communication. </p>
@@ -190,77 +183,6 @@ Properties</h2></td></tr>
 </div>
 </div>
 <a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
-<a id="ad458f2a1ae52849af1046995bd78a152" name="ad458f2a1ae52849af1046995bd78a152"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad458f2a1ae52849af1046995bd78a152">&#9670;&#160;</a></span>AddDeferredAction()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void PomomonServer.Ingame.IngamePhase.AddDeferredAction </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePlayer.html">IngamePlayer</a></td>          <td class="paramname"><span class="paramname"><em>player</em></span>, </td>
-        </tr>
-        <tr>
-          <td class="paramkey"></td>
-          <td></td>
-          <td class="paramtype">Func&lt; Task &gt;</td>          <td class="paramname"><span class="paramname"><em>action</em></span>&#160;)</td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Stores an action that should be executed at the end of the phase for a specific player. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">player</td><td>The player performing the action.</td></tr>
-    <tr><td class="paramname">action</td><td>The action to be deferred.</td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
-<a id="a5d763802397d7a9f9340afbd963c65f3" name="a5d763802397d7a9f9340afbd963c65f3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a5d763802397d7a9f9340afbd963c65f3">&#9670;&#160;</a></span>ClearDeferredActions()</h2>
-
-<div class="memitem">
-<div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
-      <table class="memname">
-        <tr>
-          <td class="memname">void PomomonServer.Ingame.IngamePhase.ClearDeferredActions </td>
-          <td>(</td>
-          <td class="paramtype"><a class="el" href="classPomomonServer_1_1Ingame_1_1IngamePlayer.html">IngamePlayer</a></td>          <td class="paramname"><span class="paramname"><em>player</em></span></td><td>)</td>
-          <td></td>
-        </tr>
-      </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel protected">protected</span></span>  </td>
-  </tr>
-</table>
-</div><div class="memdoc">
-
-<p>Clears all deferred actions for a specific player. </p>
-<dl class="params"><dt>Parameters</dt><dd>
-  <table class="params">
-    <tr><td class="paramname">player</td><td>The player whose actions should be cleared.</td></tr>
-  </table>
-  </dd>
-</dl>
-
-</div>
-</div>
 <a id="af270dab25f764bb5b300cdf55b88dc7b" name="af270dab25f764bb5b300cdf55b88dc7b"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#af270dab25f764bb5b300cdf55b88dc7b">&#9670;&#160;</a></span>HasSubmittedAction()</h2>
 
@@ -295,8 +217,8 @@ Properties</h2></td></tr>
 
 </div>
 </div>
-<a id="a04c863592162b791b83cd63ead140fc3" name="a04c863592162b791b83cd63ead140fc3"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a04c863592162b791b83cd63ead140fc3">&#9670;&#160;</a></span>OnTimerExpiredAsync()</h2>
+<a id="a926c51661a6850761c95c5fda56331b1" name="a926c51661a6850761c95c5fda56331b1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a926c51661a6850761c95c5fda56331b1">&#9670;&#160;</a></span>OnTimerExpiredAsync()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -305,7 +227,7 @@ Properties</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">virtual async Task PomomonServer.Ingame.IngamePhase.OnTimerExpiredAsync </td>
+          <td class="memname">virtual Task PomomonServer.Ingame.IngamePhase.OnTimerExpiredAsync </td>
           <td>(</td>
           <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
           <td></td>
@@ -318,7 +240,7 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Executed when the phase's total duration expires. Executes all deferred actions. </p>
+<p>Executed when the phase's total duration expires. </p>
 
 <p>Reimplemented in <a class="el" href="classPomomonServer_1_1Ingame_1_1FightingPhase.html#aa6593d025d9586a917ecd0c1a85e3664">PomomonServer.Ingame.FightingPhase</a>, <a class="el" href="classPomomonServer_1_1Ingame_1_1MovementPhase.html#a2f307fe893b510514b8c19784aff0fd1">PomomonServer.Ingame.MovementPhase</a>, and <a class="el" href="classPomomonServer_1_1Ingame_1_1PlacementPhase.html#a4d23ac0daba9595d5fb4885ff8763a2b">PomomonServer.Ingame.PlacementPhase</a>.</p>
 
@@ -347,7 +269,7 @@ Properties</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Initializes the phase, calculates timers, and broadcasts <a class="el" href="classPomomonServer_1_1Models_1_1PhaseStartData.html" title="Represents the data payload for a PHASE_START message. Broadcast by the server to inform clients of t...">PhaseStartData</a> to all clients. </p>
+<p>Initializes the phase, calculates timers, and broadcasts PhaseStartData to all clients. </p>
 
 <p>Reimplemented in <a class="el" href="classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html#adc84df5b479fc578e9656eb22ceebd47">PomomonServer.Ingame.Phases.EndPhase</a>, and <a class="el" href="classPomomonServer_1_1Ingame_1_1SupplyPhase.html#a60fdb722687dcb713d2a16ac3c7dd2bc">PomomonServer.Ingame.SupplyPhase</a>.</p>
 

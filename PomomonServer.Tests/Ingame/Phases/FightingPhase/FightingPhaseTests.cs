@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using Moq;
 using PomomonServer.Ingame;
-using PomomonServer.Models;
+using PomomonShared.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Tests.Ingame

@@ -3,7 +3,7 @@ using System.Net.WebSockets;
 using System.Text;
 using Microsoft.Extensions.Configuration;
 using PomomonServer.Ingame;
-using PomomonServer.Models;
+using PomomonShared.Models;
 using PomomonServer.Network;
 using PomomonServer.Services;
 

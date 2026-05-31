@@ -1,6 +1,6 @@
 using System.Net.WebSockets;
 using System.Text.Json;
-using PomomonServer.Models;
+using PomomonShared.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Tests.Network

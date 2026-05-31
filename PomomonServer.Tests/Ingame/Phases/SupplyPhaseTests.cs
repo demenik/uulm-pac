@@ -1,7 +1,7 @@
 using Moq;
 using PomomonServer.Ingame;
 using PomomonServer.Ingame.States;
-using PomomonServer.Models;
+using PomomonShared.Models;
 using PomomonServer.Network;
 
 namespace PomomonServer.Tests.Ingame.Phases

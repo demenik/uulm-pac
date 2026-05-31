@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Moq;
-using PomomonServer.Models;
+using PomomonShared.Models;
 using PomomonServer.Network;
 using PomomonServer.Services;
 

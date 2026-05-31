@@ -1,10 +1,10 @@
-using PomomonServer.Models;
+using PomomonShared.Models;
 using PomomonServer.Network;
 using PomomonServer.Services;
 
 if (args.Contains("--generate-schemas"))
 {
-    PomomonServer.Tools.SchemaGenerator.GenerateAll();
+    PomomonShared.Tools.SchemaGenerator.GenerateAll();
     return;
 }
 

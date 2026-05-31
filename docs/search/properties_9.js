@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['jointoken_0',['JoinToken',['../classPomomonServer_1_1Models_1_1CreateChatroomResponse.html#a767641743cd87ad756f277979bd47def',1,'PomomonServer::Models::CreateChatroomResponse']]]
+  ['role_0',['Role',['../classPomomonServer_1_1Network_1_1ConnectedClient.html#aaca2264b7899fc3412baa108a38d4e16',1,'PomomonServer::Network::ConnectedClient']]]
 ];

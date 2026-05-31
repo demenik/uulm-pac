@@ -93,29 +93,29 @@ $(function(){initNavTree('classPomomonServer_1_1Ingame_1_1States_1_1PlayerTeamSt
 </div><!--header-->
 <div class="contents">
 
-<p>Represents the state of a single player's team within a specific territory. Stores individual <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> objects for precise tracking.  
+<p>Represents the state of a single player's team within a specific territory. Stores individual Pom objects for precise tracking.  
  <a href="#details">More...</a></p>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-methods" class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
-<tr class="memitem:adab2ada38fe37fbc8cdaf2840f2b5613" id="r_adab2ada38fe37fbc8cdaf2840f2b5613"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#adab2ada38fe37fbc8cdaf2840f2b5613">AddPom</a> (<a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> pom)</td></tr>
-<tr class="memdesc:adab2ada38fe37fbc8cdaf2840f2b5613"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> to the team.  <br /></td></tr>
+<tr class="memitem:adab2ada38fe37fbc8cdaf2840f2b5613" id="r_adab2ada38fe37fbc8cdaf2840f2b5613"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#adab2ada38fe37fbc8cdaf2840f2b5613">AddPom</a> (Pom pom)</td></tr>
+<tr class="memdesc:adab2ada38fe37fbc8cdaf2840f2b5613"><td class="mdescLeft">&#160;</td><td class="mdescRight">Adds a Pom to the team.  <br /></td></tr>
 <tr class="memitem:a0ed75627869c5c5ba75f6bea5dd03316" id="r_a0ed75627869c5c5ba75f6bea5dd03316"><td class="memItemLeft">bool&#160;</td><td class="memItemRight"><a class="el" href="#a0ed75627869c5c5ba75f6bea5dd03316">RemovePom</a> (Guid pomId)</td></tr>
-<tr class="memdesc:a0ed75627869c5c5ba75f6bea5dd03316"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes a <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> from the team by its ID.  <br /></td></tr>
-<tr class="memitem:af91081b872c786f15bd034bf774c004e" id="r_af91081b872c786f15bd034bf774c004e"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#af91081b872c786f15bd034bf774c004e">GetCountByType</a> (<a class="el" href="namespacePomomonServer_1_1Models.html#a27453a368f1a00dfdd66511030591a99">PomType</a> type)</td></tr>
+<tr class="memdesc:a0ed75627869c5c5ba75f6bea5dd03316"><td class="mdescLeft">&#160;</td><td class="mdescRight">Removes a Pom from the team by its ID.  <br /></td></tr>
+<tr class="memitem:af91081b872c786f15bd034bf774c004e" id="r_af91081b872c786f15bd034bf774c004e"><td class="memItemLeft">int&#160;</td><td class="memItemRight"><a class="el" href="#af91081b872c786f15bd034bf774c004e">GetCountByType</a> (PomType type)</td></tr>
 <tr class="memdesc:af91081b872c786f15bd034bf774c004e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Returns the number of Poms of a specific type for this player in this territory.  <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-properties" class="groupheader"><a id="properties" name="properties"></a>
 Properties</h2></td></tr>
 <tr class="memitem:ad3d881ca5f483e97af6520645b732fda" id="r_ad3d881ca5f483e97af6520645b732fda"><td class="memItemLeft"><a id="ad3d881ca5f483e97af6520645b732fda" name="ad3d881ca5f483e97af6520645b732fda"></a>
-ConcurrentDictionary&lt; Guid, <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a> &gt;&#160;</td><td class="memItemRight"><b>Poms</b> = new()<code> [get]</code></td></tr>
+ConcurrentDictionary&lt; Guid, Pom &gt;&#160;</td><td class="memItemRight"><b>Poms</b> = new()<code> [get]</code></td></tr>
 <tr class="memdesc:ad3d881ca5f483e97af6520645b732fda"><td class="mdescLeft">&#160;</td><td class="mdescRight">Stores the Poms for this player in this territory, indexed by their unique ID. <br /></td></tr>
 <tr class="memitem:ad82f826f3849ae3891f9eff62b4dbd2b" id="r_ad82f826f3849ae3891f9eff62b4dbd2b"><td class="memItemLeft"><a id="ad82f826f3849ae3891f9eff62b4dbd2b" name="ad82f826f3849ae3891f9eff62b4dbd2b"></a>
 int&#160;</td><td class="memItemRight"><b>TotalCount</b><code> [get]</code></td></tr>
 <tr class="memdesc:ad82f826f3849ae3891f9eff62b4dbd2b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets the total number of Poms across all types for this player in this territory. <br /></td></tr>
 </table>
 <a name="details" id="details"></a><h2 id="header-details" class="groupheader">Detailed Description</h2>
-<div class="textblock"><p>Represents the state of a single player's team within a specific territory. Stores individual <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> objects for precise tracking. </p>
+<div class="textblock"><p>Represents the state of a single player's team within a specific territory. Stores individual Pom objects for precise tracking. </p>
 </div><a name="doc-func-members" id="doc-func-members"></a><h2 id="header-doc-func-members" class="groupheader">Member Function Documentation</h2>
 <a id="adab2ada38fe37fbc8cdaf2840f2b5613" name="adab2ada38fe37fbc8cdaf2840f2b5613"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#adab2ada38fe37fbc8cdaf2840f2b5613">&#9670;&#160;</a></span>AddPom()</h2>
@@ -126,16 +126,16 @@ int&#160;</td><td class="memItemRight"><b>TotalCount</b><code> [get]</code></td>
         <tr>
           <td class="memname">void PomomonServer.Ingame.States.PlayerTeamState.AddPom </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="classPomomonServer_1_1Models_1_1Pom.html">Pom</a></td>          <td class="paramname"><span class="paramname"><em>pom</em></span></td><td>)</td>
+          <td class="paramtype">Pom</td>          <td class="paramname"><span class="paramname"><em>pom</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
 </div><div class="memdoc">
 
-<p>Adds a <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> to the team. </p>
+<p>Adds a Pom to the team. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">pom</td><td>The <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> object to add.</td></tr>
+    <tr><td class="paramname">pom</td><td>The Pom object to add.</td></tr>
   </table>
   </dd>
 </dl>
@@ -151,7 +151,7 @@ int&#160;</td><td class="memItemRight"><b>TotalCount</b><code> [get]</code></td>
         <tr>
           <td class="memname">int PomomonServer.Ingame.States.PlayerTeamState.GetCountByType </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="namespacePomomonServer_1_1Models.html#a27453a368f1a00dfdd66511030591a99">PomType</a></td>          <td class="paramname"><span class="paramname"><em>type</em></span></td><td>)</td>
+          <td class="paramtype">PomType</td>          <td class="paramname"><span class="paramname"><em>type</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
@@ -160,7 +160,7 @@ int&#160;</td><td class="memItemRight"><b>TotalCount</b><code> [get]</code></td>
 <p>Returns the number of Poms of a specific type for this player in this territory. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">type</td><td>The <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> type to query.</td></tr>
+    <tr><td class="paramname">type</td><td>The Pom type to query.</td></tr>
   </table>
   </dd>
 </dl>
@@ -183,14 +183,14 @@ int&#160;</td><td class="memItemRight"><b>TotalCount</b><code> [get]</code></td>
       </table>
 </div><div class="memdoc">
 
-<p>Removes a <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> from the team by its ID. </p>
+<p>Removes a Pom from the team by its ID. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">pomId</td><td>The ID of the <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> to remove.</td></tr>
+    <tr><td class="paramname">pomId</td><td>The ID of the Pom to remove.</td></tr>
   </table>
   </dd>
 </dl>
-<dl class="section return"><dt>Returns</dt><dd>True if the <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> was found and removed, false otherwise.</dd></dl>
+<dl class="section return"><dt>Returns</dt><dd>True if the Pom was found and removed, false otherwise.</dd></dl>
 
 </div>
 </div>

@@ -1,5 +1,5 @@
 var searchData=
 [
-  ['info_0',['info',['../classPomomonServer_1_1Network_1_1SessionManager.html#a1d63f0196bca488a8e034fbf406392f6',1,'PomomonServer::Network::SessionManager']]],
-  ['ingame_1',['Ingame',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html#a5501c8a928fedf28ac7333c77bd7eb11',1,'PomomonServer::Ingame::IngamePhase']]]
+  ['matchconfig_0',['MatchConfig',['../classPomomonServer_1_1Network_1_1Session.html#ae9f5ddafe8f577aa136672d0ad2b878a',1,'PomomonServer::Network::Session']]],
+  ['messagelimitpersecond_1',['MessageLimitPerSecond',['../classPomomonServer_1_1Network_1_1Session.html#a8c02f78bbdfb44e63436d8c60a3d908b',1,'PomomonServer::Network::Session']]]
 ];

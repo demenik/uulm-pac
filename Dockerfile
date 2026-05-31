@@ -3,6 +3,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 COPY ["PomomonServer/PomomonServer.csproj", "PomomonServer/"]
+COPY ["nuget.config", "./"]
 
 RUN dotnet restore "PomomonServer/PomomonServer.csproj"
 

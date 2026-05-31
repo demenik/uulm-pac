@@ -1,6 +1,5 @@
 var searchData=
 [
-  ['deletechatroomrequest_0',['DeleteChatroomRequest',['../classPomomonServer_1_1Models_1_1DeleteChatroomRequest.html',1,'PomomonServer::Models']]],
-  ['deletechatroomresponse_1',['DeleteChatroomResponse',['../classPomomonServer_1_1Models_1_1DeleteChatroomResponse.html',1,'PomomonServer::Models']]],
-  ['durationssettings_2',['DurationsSettings',['../classPomomonServer_1_1Models_1_1DurationsSettings.html',1,'PomomonServer::Models']]]
+  ['endphase_0',['EndPhase',['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html',1,'PomomonServer::Ingame::Phases']]],
+  ['endphasetests_1',['EndPhaseTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1Phases_1_1EndPhaseTests.html',1,'PomomonServer::Tests::Ingame::Phases']]]
 ];

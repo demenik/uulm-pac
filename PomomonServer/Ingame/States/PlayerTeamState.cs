@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using PomomonServer.Models;
+using PomomonShared.Models;
 
 namespace PomomonServer.Ingame.States;
 

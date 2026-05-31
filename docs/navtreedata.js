@@ -29,8 +29,7 @@ var NAVTREE =
       [ "Package List", "namespaces.html", "namespaces_dup" ],
       [ "Package Members", "namespacemembers.html", [
         [ "All", "namespacemembers.html", null ],
-        [ "Functions", "namespacemembers_func.html", null ],
-        [ "Enumerations", "namespacemembers_enum.html", null ]
+        [ "Functions", "namespacemembers_func.html", null ]
       ] ]
     ] ],
     [ "Classes", "annotated.html", [
@@ -38,10 +37,10 @@ var NAVTREE =
       [ "Class Index", "classes.html", null ],
       [ "Class Hierarchy", "hierarchy.html", "hierarchy" ],
       [ "Class Members", "functions.html", [
-        [ "All", "functions.html", "functions_dup" ],
+        [ "All", "functions.html", null ],
         [ "Functions", "functions_func.html", null ],
         [ "Variables", "functions_vars.html", null ],
-        [ "Properties", "functions_prop.html", "functions_prop" ],
+        [ "Properties", "functions_prop.html", null ],
         [ "Events", "functions_evnt.html", null ]
       ] ]
     ] ]
@@ -51,10 +50,8 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"classPomomonServer_1_1Ingame_1_1SupplyPhase.html#a4f5e9960dd81e623ab1f4bd934934dfb",
-"classPomomonServer_1_1Models_1_1GameStateData.html#ae1c7a7be9c1e06f09f3ea15b3cc62b65",
-"classPomomonServer_1_1Models_1_1Tile.html#a7aff2e2ee24ab1d3d8ee7aabd99cde34",
-"functions_evnt.html"
+"classPomomonServer_1_1Lobby_1_1LobbyClass.html",
+"namespacePomomonServer_1_1Ingame.html"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

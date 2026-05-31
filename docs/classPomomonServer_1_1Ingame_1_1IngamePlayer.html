@@ -120,11 +120,11 @@ void&#160;</td><td class="memItemRight"><b>TrackGainedTile</b> ()</td></tr>
 <tr class="memitem:aad4cf3a050126ed6465c9aaeb9d44f8d" id="r_aad4cf3a050126ed6465c9aaeb9d44f8d"><td class="memItemLeft"><a id="aad4cf3a050126ed6465c9aaeb9d44f8d" name="aad4cf3a050126ed6465c9aaeb9d44f8d"></a>
 void&#160;</td><td class="memItemRight"><b>TrackLostTile</b> ()</td></tr>
 <tr class="memdesc:aad4cf3a050126ed6465c9aaeb9d44f8d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tracks the number of territories lost. <br /></td></tr>
-<tr class="memitem:a407fbdf24ac0a3603e3b253ff3da1a6e" id="r_a407fbdf24ac0a3603e3b253ff3da1a6e"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a407fbdf24ac0a3603e3b253ff3da1a6e">TrackBoughtPoms</a> (<a class="el" href="namespacePomomonServer_1_1Models.html#a27453a368f1a00dfdd66511030591a99">PomType</a> type, int count)</td></tr>
+<tr class="memitem:a407fbdf24ac0a3603e3b253ff3da1a6e" id="r_a407fbdf24ac0a3603e3b253ff3da1a6e"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a407fbdf24ac0a3603e3b253ff3da1a6e">TrackBoughtPoms</a> (PomType type, int count)</td></tr>
 <tr class="memdesc:a407fbdf24ac0a3603e3b253ff3da1a6e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tracks the number of Poms bought or initially deployed and updates type-specific usage.  <br /></td></tr>
 <tr class="memitem:ab52a421a2a21da624e5d3b8476fd4997" id="r_ab52a421a2a21da624e5d3b8476fd4997"><td class="memItemLeft"><a id="ab52a421a2a21da624e5d3b8476fd4997" name="ab52a421a2a21da624e5d3b8476fd4997"></a>
 void&#160;</td><td class="memItemRight"><b>UpdateMostUsedPomType</b> ()</td></tr>
-<tr class="memdesc:ab52a421a2a21da624e5d3b8476fd4997"><td class="mdescLeft">&#160;</td><td class="mdescRight">Determines and updates the most used <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> type for this player based on the tracked usage in <a class="el" href="#ae08feccece4058115d43fb0ac011155c" title="Gets or sets a dictionary tracking how many Poms of each type this player used during a match.">UsedPomTypes</a>. <br /></td></tr>
+<tr class="memdesc:ab52a421a2a21da624e5d3b8476fd4997"><td class="mdescLeft">&#160;</td><td class="mdescRight">Determines and updates the most used Pom type for this player based on the tracked usage in <a class="el" href="#ae08feccece4058115d43fb0ac011155c" title="Gets or sets a dictionary tracking how many Poms of each type this player used during a match.">UsedPomTypes</a>. <br /></td></tr>
 <tr class="memitem:ad95526b8c78d231fd1ee5e028f5f9a94" id="r_ad95526b8c78d231fd1ee5e028f5f9a94"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#ad95526b8c78d231fd1ee5e028f5f9a94">TrackLostPoms</a> (int count)</td></tr>
 <tr class="memdesc:ad95526b8c78d231fd1ee5e028f5f9a94"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tracks the number of Poms lost in combat.  <br /></td></tr>
 <tr class="memitem:a0a96efc169af84d5863cf72ab23d58ed" id="r_a0a96efc169af84d5863cf72ab23d58ed"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a0a96efc169af84d5863cf72ab23d58ed">TrackFledPoms</a> (int count)</td></tr>
@@ -147,9 +147,9 @@ int&#160;</td><td class="memItemRight"><b>Berries</b><code> [get, set]</code></t
 int&#160;</td><td class="memItemRight"><b>WonFightsThisRound</b><code> [get, set]</code></td></tr>
 <tr class="memdesc:ad3c19e760f4e47b4e2bf0de5c6bcb57a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the number of fights this player has won in the current round used for Round-Snapshot. <br /></td></tr>
 <tr class="memitem:a4b98cb677acc8f73af41736a32021a75" id="r_a4b98cb677acc8f73af41736a32021a75"><td class="memItemLeft"><a id="a4b98cb677acc8f73af41736a32021a75" name="a4b98cb677acc8f73af41736a32021a75"></a>
-<a class="el" href="classPomomonServer_1_1Models_1_1PlayerStats.html">PlayerStats</a>&#160;</td><td class="memItemRight"><b>Stats</b> = new() { PlayerId = Guid.Empty }<code> [get, set]</code></td></tr>
+PlayerStats&#160;</td><td class="memItemRight"><b>Stats</b> = new() { PlayerId = Guid.Empty }<code> [get, set]</code></td></tr>
 <tr class="memdesc:a4b98cb677acc8f73af41736a32021a75"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets the cumulative global statistics. <br /></td></tr>
-<tr class="memitem:ae08feccece4058115d43fb0ac011155c" id="r_ae08feccece4058115d43fb0ac011155c"><td class="memItemLeft">ConcurrentDictionary&lt; <a class="el" href="namespacePomomonServer_1_1Models.html#a27453a368f1a00dfdd66511030591a99">PomType</a>, int &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ae08feccece4058115d43fb0ac011155c">UsedPomTypes</a><code> [get, set]</code></td></tr>
+<tr class="memitem:ae08feccece4058115d43fb0ac011155c" id="r_ae08feccece4058115d43fb0ac011155c"><td class="memItemLeft">ConcurrentDictionary&lt; PomType, int &gt;&#160;</td><td class="memItemRight"><a class="el" href="#ae08feccece4058115d43fb0ac011155c">UsedPomTypes</a><code> [get, set]</code></td></tr>
 <tr class="memdesc:ae08feccece4058115d43fb0ac011155c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Gets or sets a dictionary tracking how many Poms of each type this player used during a match.  <br /></td></tr>
 <tr class="memitem:adbc1b629767e8f40d2fa2dc110c9aa00" id="r_adbc1b629767e8f40d2fa2dc110c9aa00"><td class="memItemLeft"><a id="adbc1b629767e8f40d2fa2dc110c9aa00" name="adbc1b629767e8f40d2fa2dc110c9aa00"></a>
 HashSet&lt;((int x, int y) from,(int x, int y) to)&gt;&#160;</td><td class="memItemRight"><b>PaidWaterRoutes</b> = new()<code> [get]</code></td></tr>
@@ -245,7 +245,7 @@ bool&#160;</td><td class="memItemRight"><b>IsEliminated</b><code> [get, set]</co
         <tr>
           <td class="memname">void PomomonServer.Ingame.IngamePlayer.TrackBoughtPoms </td>
           <td>(</td>
-          <td class="paramtype"><a class="el" href="namespacePomomonServer_1_1Models.html#a27453a368f1a00dfdd66511030591a99">PomType</a></td>          <td class="paramname"><span class="paramname"><em>type</em></span>, </td>
+          <td class="paramtype">PomType</td>          <td class="paramname"><span class="paramname"><em>type</em></span>, </td>
         </tr>
         <tr>
           <td class="paramkey"></td>
@@ -258,7 +258,7 @@ bool&#160;</td><td class="memItemRight"><b>IsEliminated</b><code> [get, set]</co
 <p>Tracks the number of Poms bought or initially deployed and updates type-specific usage. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">type</td><td>The type of <a class="el" href="classPomomonServer_1_1Models_1_1Pom.html" title="Represents a single Pomomon entity with its identity, ownership, and grid position.">Pom</a> bought.</td></tr>
+    <tr><td class="paramname">type</td><td>The type of Pom bought.</td></tr>
     <tr><td class="paramname">count</td><td>The number of Poms bought.</td></tr>
   </table>
   </dd>
@@ -327,7 +327,7 @@ bool&#160;</td><td class="memItemRight"><b>IsEliminated</b><code> [get, set]</co
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">ConcurrentDictionary&lt;<a class="el" href="namespacePomomonServer_1_1Models.html#a27453a368f1a00dfdd66511030591a99">PomType</a>, int&gt; PomomonServer.Ingame.IngamePlayer.UsedPomTypes</td>
+          <td class="memname">ConcurrentDictionary&lt;PomType, int&gt; PomomonServer.Ingame.IngamePlayer.UsedPomTypes</td>
         </tr>
       </table>
   </td>

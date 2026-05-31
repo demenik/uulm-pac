@@ -1,10 +1,10 @@
 var searchData=
 [
-  ['economy_0',['Economy',['../classPomomonServer_1_1Models_1_1MatchConfig.html#a9a3990f418757d8f6473f80d7f69cae9',1,'PomomonServer::Models::MatchConfig']]],
-  ['efficiency_1',['Efficiency',['../classPomomonServer_1_1Models_1_1CalculationConstants.html#ab90a7e55dc15af6865fcaa2383ed4633',1,'PomomonServer::Models::CalculationConstants']]],
-  ['eliminatedplayers_2',['EliminatedPlayers',['../classPomomonServer_1_1Models_1_1EndMessageData.html#a65ba8bacf4d26d8873255a157901db81',1,'PomomonServer::Models::EndMessageData']]],
-  ['end_3',['End',['../classPomomonServer_1_1Models_1_1DurationsSettings.html#a9e57c8cf1a3b988015ca4127947ec33c',1,'PomomonServer::Models::DurationsSettings']]],
-  ['endanimation_4',['EndAnimation',['../classPomomonServer_1_1Models_1_1DurationsSettings.html#a2b6a6e22eb8907b7b958d80690f8e6d5',1,'PomomonServer::Models::DurationsSettings']]],
-  ['energy_5',['Energy',['../classPomomonServer_1_1Models_1_1PomStats.html#aedcdf94f4fa0dfd085726bba6c1871f1',1,'PomomonServer::Models::PomStats']]],
-  ['errorcode_6',['ErrorCode',['../classPomomonServer_1_1Network_1_1ProtocolViolationException.html#a75a6d280ddb33b7e6aaf0273a9546841',1,'PomomonServer::Network::ProtocolViolationException']]]
+  ['id_0',['Id',['../classPomomonServer_1_1Network_1_1Session.html#aa539fcdabbc4e670da1674f9ff42ffe5',1,'PomomonServer::Network::Session']]],
+  ['invalidmessage_1',['InvalidMessage',['../classPomomonServer_1_1Network_1_1InvalidMessageException.html#a19b2a6a18e5562a9840ed94e90687c19',1,'PomomonServer::Network::InvalidMessageException']]],
+  ['isavailable_2',['IsAvailable',['../classPomomonServer_1_1Services_1_1ChatService.html#aabb344c8f65950872e1ecde08e68ab4b',1,'PomomonServer::Services::ChatService']]],
+  ['iseliminated_3',['IsEliminated',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#a49e52ac6688e18b19527951a9b6c8bad',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['isgamerunning_4',['IsGameRunning',['../classPomomonServer_1_1Network_1_1Session.html#a33cd4619f34a5b2df0d8eeb5ca0e353e',1,'PomomonServer::Network::Session']]],
+  ['ispaused_5',['IsPaused',['../classPomomonServer_1_1Ingame_1_1PauseManager.html#aa00b02c7be6f82d430c9ba1ce6ab0a66',1,'PomomonServer::Ingame::PauseManager']]],
+  ['isready_6',['IsReady',['../classPomomonServer_1_1Lobby_1_1LobbyPlayer.html#a954fc087abb39f39fa9b14fec4bcb5e6',1,'PomomonServer::Lobby::LobbyPlayer']]]
 ];

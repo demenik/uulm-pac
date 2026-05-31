@@ -1,4 +1,4 @@
 var searchData=
 [
-  ['session_0',['Session',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html#a4cab1386fb09c9b8eabb5090fbd1969e',1,'PomomonServer::Ingame::IngamePhase']]]
+  ['territories_0',['Territories',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#a0d270fb688ff8313da9de3e7a8b3ff42',1,'PomomonServer::Ingame::States::BoardState']]]
 ];

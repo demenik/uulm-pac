@@ -1,21 +1,13 @@
 var searchData=
 [
-  ['calculationconstants_0',['CalculationConstants',['../classPomomonServer_1_1Models_1_1CalculationConstants.html',1,'PomomonServer::Models']]],
-  ['characterchosendata_1',['CharacterChosenData',['../classPomomonServer_1_1Models_1_1CharacterChosenData.html',1,'PomomonServer::Models']]],
-  ['chatintegrationtests_2',['ChatIntegrationTests',['../classPomomonServer_1_1Tests_1_1Network_1_1ChatIntegrationTests.html',1,'PomomonServer::Tests::Network']]],
-  ['chatservererror_3',['ChatServerError',['../classPomomonServer_1_1Models_1_1ChatServerError.html',1,'PomomonServer::Models']]],
-  ['chatservice_4',['ChatService',['../classPomomonServer_1_1Services_1_1ChatService.html',1,'PomomonServer::Services']]],
-  ['chatservicetests_5',['ChatServiceTests',['../classPomomonServer_1_1Tests_1_1Services_1_1ChatServiceTests.html',1,'PomomonServer::Tests::Services']]],
-  ['combatevaluatortests_6',['CombatEvaluatorTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1Phases_1_1CombatEvaluatorTests.html',1,'PomomonServer::Tests::Ingame::Phases']]],
-  ['configservice_7',['ConfigService',['../classPomomonServer_1_1Services_1_1ConfigService.html',1,'PomomonServer::Services']]],
-  ['configservicefulltests_8',['ConfigServiceFullTests',['../classPomomonServer_1_1Tests_1_1Services_1_1Config_1_1ConfigServiceFullTests.html',1,'PomomonServer::Tests::Services::Config']]],
-  ['connectdata_9',['ConnectData',['../classPomomonServer_1_1Models_1_1ConnectData.html',1,'PomomonServer::Models']]],
-  ['connectedclient_10',['ConnectedClient',['../classPomomonServer_1_1Network_1_1ConnectedClient.html',1,'PomomonServer::Network']]],
-  ['connectedclienttests_11',['ConnectedClientTests',['../classPomomonServer_1_1Tests_1_1Network_1_1ConnectedClientTests.html',1,'PomomonServer::Tests::Network']]],
-  ['connecteddata_12',['ConnectedData',['../classPomomonServer_1_1Models_1_1ConnectedData.html',1,'PomomonServer::Models']]],
-  ['connectionhandshakeservice_13',['ConnectionHandshakeService',['../classPomomonServer_1_1Network_1_1ConnectionHandshakeService.html',1,'PomomonServer::Network']]],
-  ['connectionhandshakeservicetests_14',['ConnectionHandshakeServiceTests',['../classPomomonServer_1_1Tests_1_1Network_1_1ConnectionHandshakeServiceTests.html',1,'PomomonServer::Tests::Network']]],
-  ['coordinate_15',['Coordinate',['../classPomomonServer_1_1Models_1_1Coordinate.html',1,'PomomonServer::Models']]],
-  ['createchatroomrequest_16',['CreateChatroomRequest',['../classPomomonServer_1_1Models_1_1CreateChatroomRequest.html',1,'PomomonServer::Models']]],
-  ['createchatroomresponse_17',['CreateChatroomResponse',['../classPomomonServer_1_1Models_1_1CreateChatroomResponse.html',1,'PomomonServer::Models']]]
+  ['chatintegrationtests_0',['ChatIntegrationTests',['../classPomomonServer_1_1Tests_1_1Network_1_1ChatIntegrationTests.html',1,'PomomonServer::Tests::Network']]],
+  ['chatservice_1',['ChatService',['../classPomomonServer_1_1Services_1_1ChatService.html',1,'PomomonServer::Services']]],
+  ['chatservicetests_2',['ChatServiceTests',['../classPomomonServer_1_1Tests_1_1Services_1_1ChatServiceTests.html',1,'PomomonServer::Tests::Services']]],
+  ['combatevaluatortests_3',['CombatEvaluatorTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1Phases_1_1CombatEvaluatorTests.html',1,'PomomonServer::Tests::Ingame::Phases']]],
+  ['configservice_4',['ConfigService',['../classPomomonServer_1_1Services_1_1ConfigService.html',1,'PomomonServer::Services']]],
+  ['configservicefulltests_5',['ConfigServiceFullTests',['../classPomomonServer_1_1Tests_1_1Services_1_1Config_1_1ConfigServiceFullTests.html',1,'PomomonServer::Tests::Services::Config']]],
+  ['connectedclient_6',['ConnectedClient',['../classPomomonServer_1_1Network_1_1ConnectedClient.html',1,'PomomonServer::Network']]],
+  ['connectedclienttests_7',['ConnectedClientTests',['../classPomomonServer_1_1Tests_1_1Network_1_1ConnectedClientTests.html',1,'PomomonServer::Tests::Network']]],
+  ['connectionhandshakeservice_8',['ConnectionHandshakeService',['../classPomomonServer_1_1Network_1_1ConnectionHandshakeService.html',1,'PomomonServer::Network']]],
+  ['connectionhandshakeservicetests_9',['ConnectionHandshakeServiceTests',['../classPomomonServer_1_1Tests_1_1Network_1_1ConnectionHandshakeServiceTests.html',1,'PomomonServer::Tests::Network']]]
 ];

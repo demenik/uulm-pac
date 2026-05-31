@@ -1,19 +1,6 @@
 var searchData=
 [
   ['fakewebsocket_0',['FakeWebSocket',['../classPomomonServer_1_1Tests_1_1FakeWebSocket.html',1,'PomomonServer::Tests']]],
-  ['farmbonus_1',['FarmBonus',['../classPomomonServer_1_1Models_1_1IncomeSettings.html#a1eef66daa291636bd024641929c0bab1',1,'PomomonServer::Models::IncomeSettings']]],
-  ['fed_2',['Fed',['../classPomomonServer_1_1Models_1_1Pom.html#a054bd12251d7a4312d06921bd502ebf2',1,'PomomonServer::Models::Pom']]],
-  ['fight_5fphase_3',['FIGHT_PHASE',['../namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60deae9ccf287e47c8ec27408c45e9a026869',1,'PomomonServer::Models']]],
-  ['fight_5fupdate_4',['FIGHT_UPDATE',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffdac517259b149a0735740223c6fa1bd7be',1,'PomomonServer::Models']]],
-  ['fighting_5',['Fighting',['../classPomomonServer_1_1Models_1_1DurationsSettings.html#ad72e8cad8628e06dd72c825563ee99a7',1,'PomomonServer::Models::DurationsSettings']]],
-  ['fightinganimation_6',['FightingAnimation',['../classPomomonServer_1_1Models_1_1DurationsSettings.html#aa4cd12b17de96e290c55c30e2deecfe1',1,'PomomonServer::Models::DurationsSettings']]],
-  ['fightingphase_7',['FightingPhase',['../classPomomonServer_1_1Ingame_1_1FightingPhase.html',1,'PomomonServer.Ingame.FightingPhase'],['../classPomomonServer_1_1Ingame_1_1FightingPhase.html#ab8125737e7c12507605b793d99a2d03b',1,'PomomonServer.Ingame.FightingPhase.FightingPhase()']]],
-  ['fightingphasetests_8',['FightingPhaseTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1FightingPhaseTests.html',1,'PomomonServer::Tests::Ingame']]],
-  ['fightrequestentry_9',['FightRequestEntry',['../classPomomonServer_1_1Models_1_1FightRequestEntry.html',1,'PomomonServer::Models']]],
-  ['fightupdatedata_10',['FightUpdateData',['../classPomomonServer_1_1Models_1_1FightUpdateData.html',1,'PomomonServer::Models']]],
-  ['fire_11',['FIRE',['../namespacePomomonServer_1_1Models.html#a27453a368f1a00dfdd66511030591a99ab7426fb9c3932995306fceba2874d057',1,'PomomonServer::Models']]],
-  ['fire_12',['Fire',['../classPomomonServer_1_1Models_1_1PomAmount.html#a377995b6746adb20939be5d5314e3217',1,'PomomonServer::Models::PomAmount']]],
-  ['forbidden_5fphase_5faction_13',['FORBIDDEN_PHASE_ACTION',['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624fad35e2be6074c289a6fd3eb3d7eb5a4ca',1,'PomomonServer::Models']]],
-  ['forest_14',['FOREST',['../namespacePomomonServer_1_1Models.html#a87ec406d23130a6cc86275e6ffcdf5aea1868c2177fdc84d496f7784a23729d3b',1,'PomomonServer::Models']]],
-  ['from_15',['From',['../classPomomonServer_1_1Models_1_1MoveEntry.html#a0ba96e7f053789cd4a2a52ab2c13f80d',1,'PomomonServer::Models::MoveEntry']]]
+  ['fightingphase_1',['FightingPhase',['../classPomomonServer_1_1Ingame_1_1FightingPhase.html',1,'PomomonServer.Ingame.FightingPhase'],['../classPomomonServer_1_1Ingame_1_1FightingPhase.html#ab8125737e7c12507605b793d99a2d03b',1,'PomomonServer.Ingame.FightingPhase.FightingPhase()']]],
+  ['fightingphasetests_2',['FightingPhaseTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1FightingPhaseTests.html',1,'PomomonServer::Tests::Ingame']]]
 ];

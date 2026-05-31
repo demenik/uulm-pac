@@ -1,25 +1,7 @@
 var searchData=
 [
-  ['pauseddata_0',['PausedData',['../classPomomonServer_1_1Models_1_1PausedData.html',1,'PomomonServer::Models']]],
-  ['pausemanager_1',['PauseManager',['../classPomomonServer_1_1Ingame_1_1PauseManager.html',1,'PomomonServer::Ingame']]],
-  ['pauserequestdata_2',['PauseRequestData',['../classPomomonServer_1_1Models_1_1PauseRequestData.html',1,'PomomonServer::Models']]],
-  ['pausetests_3',['PauseTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1PauseTests.html',1,'PomomonServer::Tests::Ingame']]],
-  ['phasestartdata_4',['PhaseStartData',['../classPomomonServer_1_1Models_1_1PhaseStartData.html',1,'PomomonServer::Models']]],
-  ['phasetester_2d1_2dg_5',['PhaseTester-1-g',['../classPomomonServer_1_1Tests_1_1PhaseTester-1-g.html',1,'PomomonServer::Tests']]],
-  ['placemententry_6',['PlacementEntry',['../classPomomonServer_1_1Models_1_1PlacementEntry.html',1,'PomomonServer::Models']]],
-  ['placementphase_7',['PlacementPhase',['../classPomomonServer_1_1Ingame_1_1PlacementPhase.html',1,'PomomonServer::Ingame']]],
-  ['placementphasetests_8',['PlacementPhaseTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1PlacementPhaseTests.html',1,'PomomonServer::Tests::Ingame']]],
-  ['placeupdatedata_9',['PlaceUpdateData',['../classPomomonServer_1_1Models_1_1PlaceUpdateData.html',1,'PomomonServer::Models']]],
-  ['playerentry_10',['PlayerEntry',['../classPomomonServer_1_1Models_1_1PlayerEntry.html',1,'PomomonServer::Models']]],
-  ['playerinfodata_11',['PlayerInfoData',['../classPomomonServer_1_1Models_1_1PlayerInfoData.html',1,'PomomonServer::Models']]],
-  ['playerstats_12',['PlayerStats',['../classPomomonServer_1_1Models_1_1PlayerStats.html',1,'PomomonServer::Models']]],
-  ['playerteamstate_13',['PlayerTeamState',['../classPomomonServer_1_1Ingame_1_1States_1_1PlayerTeamState.html',1,'PomomonServer::Ingame::States']]],
-  ['playerteamstatetests_14',['PlayerTeamStateTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1States_1_1PlayerTeamStateTests.html',1,'PomomonServer::Tests::Ingame::States']]],
-  ['pom_15',['Pom',['../classPomomonServer_1_1Models_1_1Pom.html',1,'PomomonServer::Models']]],
-  ['pomamount_16',['PomAmount',['../classPomomonServer_1_1Models_1_1PomAmount.html',1,'PomomonServer::Models']]],
-  ['pomfightdata_17',['PomFightData',['../classPomomonServer_1_1Models_1_1PomFightData.html',1,'PomomonServer::Models']]],
-  ['pommovementdata_18',['PomMovementData',['../classPomomonServer_1_1Models_1_1PomMovementData.html',1,'PomomonServer::Models']]],
-  ['pomplacementdata_19',['PomPlacementData',['../classPomomonServer_1_1Models_1_1PomPlacementData.html',1,'PomomonServer::Models']]],
-  ['pomstats_20',['PomStats',['../classPomomonServer_1_1Models_1_1PomStats.html',1,'PomomonServer::Models']]],
-  ['protocolviolationexception_21',['ProtocolViolationException',['../classPomomonServer_1_1Network_1_1ProtocolViolationException.html',1,'PomomonServer::Network']]]
+  ['territorystate_0',['TerritoryState',['../classPomomonServer_1_1Ingame_1_1States_1_1TerritoryState.html',1,'PomomonServer::Ingame::States']]],
+  ['territorystatetests_1',['TerritoryStateTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1States_1_1TerritoryStateTests.html',1,'PomomonServer::Tests::Ingame::States']]],
+  ['testablesession_2',['TestableSession',['../classPomomonServer_1_1Tests_1_1Ingame_1_1TestableSession.html',1,'PomomonServer::Tests::Ingame']]],
+  ['tiebreakertests_3',['TieBreakerTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1TieBreakerTests.html',1,'PomomonServer::Tests::Ingame']]]
 ];

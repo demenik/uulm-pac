@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using PomomonServer.Ingame;
 using PomomonServer.Lobby;
-using PomomonServer.Models;
+using PomomonShared.Models;
 
 namespace PomomonServer.Network
 {

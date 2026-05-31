@@ -1,24 +1,8 @@
 var searchData=
 [
-  ['economy_0',['Economy',['../classPomomonServer_1_1Models_1_1MatchConfig.html#a9a3990f418757d8f6473f80d7f69cae9',1,'PomomonServer::Models::MatchConfig']]],
-  ['economycost_1',['EconomyCost',['../classPomomonServer_1_1Models_1_1EconomyCost.html',1,'PomomonServer::Models']]],
-  ['economysettings_2',['EconomySettings',['../classPomomonServer_1_1Models_1_1EconomySettings.html',1,'PomomonServer::Models']]],
-  ['effectivenesstype_3',['EffectivenessType',['../namespacePomomonServer_1_1Models.html#ae45f295b3a91129fe517f4065286456e',1,'PomomonServer::Models']]],
-  ['efficiency_4',['Efficiency',['../classPomomonServer_1_1Models_1_1CalculationConstants.html#ab90a7e55dc15af6865fcaa2383ed4633',1,'PomomonServer::Models::CalculationConstants']]],
-  ['efficiencymodifiers_5',['EfficiencyModifiers',['../classPomomonServer_1_1Models_1_1EfficiencyModifiers.html',1,'PomomonServer::Models']]],
-  ['eliminatedplayers_6',['EliminatedPlayers',['../classPomomonServer_1_1Models_1_1EndMessageData.html#a65ba8bacf4d26d8873255a157901db81',1,'PomomonServer::Models::EndMessageData']]],
-  ['end_7',['End',['../classPomomonServer_1_1Models_1_1DurationsSettings.html#a9e57c8cf1a3b988015ca4127947ec33c',1,'PomomonServer::Models::DurationsSettings']]],
-  ['end_5fmessage_8',['END_MESSAGE',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffda304b0df59d3ce7d57f61e06af9b11fc5',1,'PomomonServer::Models']]],
-  ['end_5fphase_9',['END_PHASE',['../namespacePomomonServer_1_1Models.html#a05e1dec1c7b82d8a697524624afe60dea1908a17c9e1a67997b0372da96674148',1,'PomomonServer::Models']]],
-  ['endanimation_10',['EndAnimation',['../classPomomonServer_1_1Models_1_1DurationsSettings.html#a2b6a6e22eb8907b7b958d80690f8e6d5',1,'PomomonServer::Models::DurationsSettings']]],
-  ['endmessagedata_11',['EndMessageData',['../classPomomonServer_1_1Models_1_1EndMessageData.html',1,'PomomonServer::Models']]],
-  ['endphase_12',['EndPhase',['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html',1,'PomomonServer.Ingame.Phases.EndPhase'],['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html#a6c2a3d16e518c0c4b95ab72a524eb22a',1,'PomomonServer.Ingame.Phases.EndPhase.EndPhase()']]],
-  ['endphasetests_13',['EndPhaseTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1Phases_1_1EndPhaseTests.html',1,'PomomonServer::Tests::Ingame::Phases']]],
-  ['endsessionasync_14',['EndSessionAsync',['../classPomomonServer_1_1Network_1_1Session.html#a231b4b1ff3187039ab6d2daa5baa9e45',1,'PomomonServer::Network::Session']]],
-  ['energy_15',['Energy',['../classPomomonServer_1_1Models_1_1PomStats.html#aedcdf94f4fa0dfd085726bba6c1871f1',1,'PomomonServer::Models::PomStats']]],
-  ['error_16',['ERROR',['../namespacePomomonServer_1_1Models.html#aea12ec6d9947b9f4a254937834e75ffdabb1ca97ec761fc37101737ba0aa2e7c5',1,'PomomonServer::Models']]],
-  ['errorcode_17',['ErrorCode',['../classPomomonServer_1_1Network_1_1ProtocolViolationException.html#a75a6d280ddb33b7e6aaf0273a9546841',1,'PomomonServer.Network.ProtocolViolationException.ErrorCode'],['../namespacePomomonServer_1_1Models.html#ada2bdf657e764fb19748aea3f092624f',1,'PomomonServer.Models.ErrorCode']]],
-  ['errordata_18',['ErrorData',['../classPomomonServer_1_1Models_1_1ErrorData.html',1,'PomomonServer::Models']]],
-  ['executepauseifrequestedasync_19',['ExecutePauseIfRequestedAsync',['../classPomomonServer_1_1Ingame_1_1PauseManager.html#ab4a4e3ba72140f3fbc3fa00017a7aef8',1,'PomomonServer::Ingame::PauseManager']]],
-  ['extensiontests_20',['ExtensionTests',['../classPomomonServer_1_1Tests_1_1Models_1_1ExtensionTests.html',1,'PomomonServer::Tests::Models']]]
+  ['endphase_0',['EndPhase',['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html',1,'PomomonServer.Ingame.Phases.EndPhase'],['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html#a6c2a3d16e518c0c4b95ab72a524eb22a',1,'PomomonServer.Ingame.Phases.EndPhase.EndPhase()']]],
+  ['endphasetests_1',['EndPhaseTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1Phases_1_1EndPhaseTests.html',1,'PomomonServer::Tests::Ingame::Phases']]],
+  ['endsessionasync_2',['EndSessionAsync',['../classPomomonServer_1_1Network_1_1Session.html#a231b4b1ff3187039ab6d2daa5baa9e45',1,'PomomonServer::Network::Session']]],
+  ['errorcode_3',['ErrorCode',['../classPomomonServer_1_1Network_1_1ProtocolViolationException.html#a75a6d280ddb33b7e6aaf0273a9546841',1,'PomomonServer::Network::ProtocolViolationException']]],
+  ['executepauseifrequestedasync_4',['ExecutePauseIfRequestedAsync',['../classPomomonServer_1_1Ingame_1_1PauseManager.html#ab4a4e3ba72140f3fbc3fa00017a7aef8',1,'PomomonServer::Ingame::PauseManager']]]
 ];
