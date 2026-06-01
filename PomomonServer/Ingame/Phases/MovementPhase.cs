@@ -193,6 +193,9 @@ public class MovementPhase : IngamePhase
             }
         }
 
+        // Execute Team-Z Movement logic
+        Ingame.ExecuteTeamZMovement();
+
         await Session.BroadcastMessage(new MoveUpdateData
         {
             Poms = Ingame.Poms,
