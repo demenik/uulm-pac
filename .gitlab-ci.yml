@@ -22,7 +22,20 @@ test:
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
   script:
-    - dotnet test
+    - dotnet test --collect:"XPlat Code Coverage" --logger "console;verbosity=detailed"
+    - dotnet tool install --global dotnet-reportgenerator-globaltool
+    - export PATH="$PATH:$HOME/.dotnet/tools"
+    - reportgenerator "-reports:**/coverage.cobertura.xml" "-targetdir:coveragereport" "-reporttypes:TextSummary"
+    - cat coveragereport/Summary.txt | grep "Line coverage"
+  coverage: '/Line coverage: (\d+(?:\.\d+)?)/'
+  artifacts:
+    when: always
+    paths:
+      - ./**/TestResults/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: "**/coverage.cobertura.xml"
 
 build_docker:
     stage: build
