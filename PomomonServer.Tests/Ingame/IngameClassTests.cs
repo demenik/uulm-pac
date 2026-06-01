@@ -638,6 +638,152 @@ public class IngameClassTests
         Assert.Null(ingame.CurrentPhase);
     }
 
+    [Fact]
+    public void TeamZ_CorrectlyReadFromConfig()
+    {
+        // Arrange
+        var json = @"{
+            ""match"": {
+                ""maxRounds"": 20,
+                ""maxStrikes"": 3,
+                ""pomFleeChance"": 0.25,
+                ""arenaExtraHunger"": 2,
+                ""teamZStartRound"": 6,
+                ""teamZStealPercentage"": 0.42,
+                ""pomsToCaptureTile"": {
+                    ""NORMAL"": 5,
+                    ""BERRYFARM"": 7,
+                    ""ARENA"": 7
+                },
+                ""maxPoms"": {
+                    ""NORMAL"": 6,
+                    ""BERRYFARM"": 8,
+                    ""ARENA"": 8
+                }
+            },
+            ""durations"": {
+                ""lobby"": 30000,
+                ""supply"": 60000,
+                ""supplyAnimation"": 20000,
+                ""place"": 90000,
+                ""placeAnimation"": 30000,
+                ""move"": 60000,
+                ""moveAnimation"": 20000,
+                ""fighting"": 60000,
+                ""fightingAnimation"": 20000,
+                ""end"": 60000,
+                ""endAnimation"": 20000
+            },
+            ""economy"": {
+                ""start"": {
+                    ""berries"": 50,
+                    ""poms"": {
+                        ""WATER"": 2,
+                        ""PLANT"": 2,
+                        ""FIRE"": 2
+                    }
+                },
+                ""income"": {
+                    ""tile"": 10,
+                    ""farmBonus"": 5
+                },
+                ""cost"": {
+                    ""waterRoutes"": 5
+                }
+            },
+            ""poms"": {
+                ""WATER"": { ""cost"": 2, ""hunger"": 1, ""energy"": 4, ""strength"": 5 },
+                ""PLANT"": { ""cost"": 3, ""hunger"": 2, ""energy"": 5, ""strength"": 6 },
+                ""FIRE"": { ""cost"": 4, ""hunger"": 3, ""energy"": 6, ""strength"": 7 }
+            },
+            ""battles"": {
+                ""calculationConstants"": {
+                    ""efficiency"": {
+                        ""advantage"": 1.25,
+                        ""disadvantage"": 0.85
+                    },
+                    ""terrain"": {
+                        ""unique"": 1.3,
+                        ""shared"": 1.15
+                    },
+                    ""defenderBonus"": 1.1,
+                    ""dominanceFactor"": 0.7,
+                    ""winnerFactor"": 0.6,
+                    ""loserFactor"": 0.75,
+                    ""battleIntensity"": 0.9
+                }
+            }
+        }";
+
+        // Act
+        var config = PomomonServer.Services.MatchConfigValidator.ParseAndValidate(json);
+
+        // Assert
+        Assert.Equal(6, config.Match.TeamZStartRound);
+        Assert.Equal(0.42f, config.Match.TeamZStealPercentage);
+    }
+
+    [Fact]
+    public void TeamZ_RemainsInactive_BeforeStartRound()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.Match.TeamZStartRound = 3;
+
+        var session = new Session(Guid.NewGuid(), matchConfig, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+        ingame.InitializeTeamZPosition();
+
+        // Act & Assert
+        ingame.CurrentRound = 1;
+        ingame.CheckTeamZActivation();
+        Assert.False(ingame.IsTeamZActive);
+        Assert.NotNull(ingame.TeamZPosition); // Should still have an initial water field position
+
+        ingame.CurrentRound = 2;
+        ingame.CheckTeamZActivation();
+        Assert.False(ingame.IsTeamZActive);
+    }
+
+    [Fact]
+    public void TeamZ_BecomesActive_AndPlacedOnWaterField_AtOrAfterStartRound()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.Match.TeamZStartRound = 3;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 0, Y = 0, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA },
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 },
+                    new Coordinate { X = 1, Y = 2 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+
+        // Act & Assert
+        ingame.CurrentRound = 3;
+        ingame.CheckTeamZActivation();
+
+        Assert.True(ingame.IsTeamZActive);
+        Assert.NotNull(ingame.TeamZPosition);
+
+        // Assert that the placed position is indeed one of the water route coordinates
+        var expectedCoords = boardConfig.WaterRoutes[0];
+        Assert.Contains(expectedCoords, c => c.X == ingame.TeamZPosition.X && c.Y == ingame.TeamZPosition.Y);
+    }
+
     private class TestableIngameClass : IngameClass
     {
         private readonly Session _session;
