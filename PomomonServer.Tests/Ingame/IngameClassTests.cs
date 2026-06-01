@@ -784,6 +784,106 @@ public class IngameClassTests
         Assert.Contains(expectedCoords, c => c.X == ingame.TeamZPosition.X && c.Y == ingame.TeamZPosition.Y);
     }
 
+    [Fact]
+    public void TeamZ_Movement_IdentifiesMaximumPoms()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.Match.TeamZStartRound = 1;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 0, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER },
+                new Tile { X = 3, Y = 3, Type = TileType.NORMAL, Terrain = TerrainType.FOREST }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+
+        // Put Poms on board: (0,0) has 2 Poms, (2,2) has 5 Poms, (3,3) has 1 Pom
+        var ownerId = Guid.NewGuid();
+        AddPoms(ingame, ownerId, 0, 0, 2);
+        AddPoms(ingame, ownerId, 2, 2, 5);
+        AddPoms(ingame, ownerId, 3, 3, 1);
+
+        ingame.CurrentRound = 1;
+        ingame.CheckTeamZActivation(); // Team-Z becomes active
+
+        // Act
+        ingame.ExecuteTeamZMovement();
+
+        // Assert
+        Assert.Single(ingame.LastTeamZRoute);
+        Assert.Equal(2, ingame.LastTeamZRoute[0].X);
+        Assert.Equal(2, ingame.LastTeamZRoute[0].Y);
+
+        // Escalates/escapes to water field (1, 1)
+        Assert.NotNull(ingame.TeamZPosition);
+        Assert.Equal(1, ingame.TeamZPosition.X);
+        Assert.Equal(1, ingame.TeamZPosition.Y);
+    }
+
+    [Fact]
+    public void TeamZ_Movement_TiedMaximum_VisitsAll()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.Match.TeamZStartRound = 1;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 0, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER },
+                new Tile { X = 3, Y = 3, Type = TileType.NORMAL, Terrain = TerrainType.FOREST }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+
+        // Put Poms on board: (0,0) has 5 Poms, (2,2) has 5 Poms, (3,3) has 1 Pom (Tie between (0,0) and (2,2))
+        var ownerId = Guid.NewGuid();
+        AddPoms(ingame, ownerId, 0, 0, 5);
+        AddPoms(ingame, ownerId, 2, 2, 5);
+        AddPoms(ingame, ownerId, 3, 3, 1);
+
+        ingame.CurrentRound = 1;
+        ingame.CheckTeamZActivation(); // Team-Z becomes active
+
+        // Act
+        ingame.ExecuteTeamZMovement();
+
+        // Assert
+        Assert.Equal(2, ingame.LastTeamZRoute.Count);
+        Assert.Contains(ingame.LastTeamZRoute, c => c.X == 0 && c.Y == 0);
+        Assert.Contains(ingame.LastTeamZRoute, c => c.X == 2 && c.Y == 2);
+
+        // Escalates/escapes to water field (1, 1)
+        Assert.NotNull(ingame.TeamZPosition);
+        Assert.Equal(1, ingame.TeamZPosition.X);
+        Assert.Equal(1, ingame.TeamZPosition.Y);
+    }
+
     private class TestableIngameClass : IngameClass
     {
         private readonly Session _session;
