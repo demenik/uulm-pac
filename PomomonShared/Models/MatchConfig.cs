@@ -33,8 +33,6 @@ public class MatchConfig
                     { TileType.BERRYFARM, 15 },
                     { TileType.ARENA, 20 },
                 },
-                TeamZStartRound = 5,
-                TeamZStealPercentage = 0.42f,
             },
             Durations = new DurationsSettings
             {
@@ -102,11 +100,7 @@ public class MatchConfig
             {
                 CalculationConstants = new CalculationConstants
                 {
-                    Efficiency = new EfficiencyModifiers
-                    {
-                        Advantage = 1.5f,
-                        Disadvantage = 0.5f,
-                    },
+                    Efficiency = new EfficiencyModifiers { Advantage = 1.5f, Disadvantage = 0.5f },
                     Terrain = new TerrainModifiers { Unique = 1.25f, Shared = 1.1f },
                     DefenderBonus = 1.1f,
                     DominanceFactor = 1.2f,
@@ -115,6 +109,8 @@ public class MatchConfig
                     BattleIntensity = 1.0f,
                 },
             },
+            BlastOffRound = 5,
+            KidnappingFactor = 0.42f,
         };
 
     /// <summary>
@@ -146,6 +142,19 @@ public class MatchConfig
     /// </summary>
     [JsonPropertyName("battles")]
     public required BattlesSettings Battles { get; set; }
+
+    /// <summary>
+    /// Gets or sets the round at which Team-Z becomes active.
+    /// If 0, Team-Z is entirely disabled for this match.
+    /// </summary>
+    [JsonPropertyName("blastOffRound")]
+    public int BlastOffRound { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the factor (percentage) of Poms stolen by Team-Z.
+    /// </summary>
+    [JsonPropertyName("kidnappingFactor")]
+    public float KidnappingFactor { get; set; } = 0.42f;
 }
 
 /// <summary>
@@ -188,18 +197,6 @@ public class MatchSettings
     /// </summary>
     [JsonPropertyName("arenaExtraHunger")]
     public int arenaExtraHunger { get; set; }
-
-    /// <summary>
-    /// Gets or sets the round at which Team-Z becomes active.
-    /// </summary>
-    [JsonPropertyName("teamZStartRound")]
-    public int TeamZStartRound { get; set; } = 5;
-
-    /// <summary>
-    /// Gets or sets the percentage of Poms stolen by Team-Z (between 0.0 and 1.0).
-    /// </summary>
-    [JsonPropertyName("teamZStealPercentage")]
-    public float TeamZStealPercentage { get; set; } = 0.42f;
 }
 
 /// <summary>
@@ -471,4 +468,3 @@ public class TerrainModifiers
     [JsonPropertyName("shared")]
     public float Shared { get; set; }
 }
-

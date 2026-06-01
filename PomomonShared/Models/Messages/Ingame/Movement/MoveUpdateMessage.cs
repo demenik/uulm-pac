@@ -21,5 +21,10 @@ public class MoveUpdateData
     [JsonRequired]
     [JsonPropertyName("berriesAmount")]
     public required List<BerryInfo> BerriesAmount { get; set; }
-}
 
+    /// <summary>
+    /// Gets or sets the list of Poms stolen by Team-Z during this phase.
+    /// </summary>
+    [JsonPropertyName("lostPoms")]
+    public List<Pom>? LostPoms { get; set; }
+}
