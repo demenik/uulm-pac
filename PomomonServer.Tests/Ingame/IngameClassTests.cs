@@ -884,6 +884,151 @@ public class IngameClassTests
         Assert.Equal(1, ingame.TeamZPosition.Y);
     }
 
+    [Fact]
+    public void TeamZ_Theft_ControlledTerritory_OnlyStealsFromOwner()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.Match.TeamZStartRound = 1;
+        matchConfig.Match.TeamZStealPercentage = 0.42f;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+
+        var ownerId = Guid.NewGuid();
+        var nonOwnerId = Guid.NewGuid();
+
+        // Control the territory
+        ingame.Board.GetOrCreateTerritory(2, 2).OwnerPlayerId = ownerId;
+
+        // Owner: 5 FIRE, 1 WATER, 4 PLANT
+        AddPomsByType(ingame, ownerId, 2, 2, PomType.FIRE, 5);
+        AddPomsByType(ingame, ownerId, 2, 2, PomType.WATER, 1);
+        AddPomsByType(ingame, ownerId, 2, 2, PomType.PLANT, 4);
+
+        // Non-Owner: 3 FIRE, 2 WATER, 1 PLANT
+        AddPomsByType(ingame, nonOwnerId, 2, 2, PomType.FIRE, 3);
+        AddPomsByType(ingame, nonOwnerId, 2, 2, PomType.WATER, 2);
+        AddPomsByType(ingame, nonOwnerId, 2, 2, PomType.PLANT, 1);
+
+        ingame.CurrentRound = 1;
+        ingame.CheckTeamZActivation(); // Team-Z becomes active
+
+        // Act
+        ingame.ExecuteTeamZMovement();
+
+        // Assert
+        // Owner should lose:
+        // FIRE: 5 * 0.42 = 2.1 -> Math.Floor = 2. Remaining = 3
+        // WATER: 1 * 0.42 = 0.42 -> Math.Floor = 0. Remaining = 1
+        // PLANT: 4 * 0.42 = 1.68 -> Math.Floor = 1. Remaining = 3
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, ownerId, PomType.FIRE));
+        Assert.Equal(1, ingame.Board.GetTeamByType(2, 2, ownerId, PomType.WATER));
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, ownerId, PomType.PLANT));
+
+        // Non-owner should lose 0 Poms (remains exactly: 3, 2, 1)
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, nonOwnerId, PomType.FIRE));
+        Assert.Equal(2, ingame.Board.GetTeamByType(2, 2, nonOwnerId, PomType.WATER));
+        Assert.Equal(1, ingame.Board.GetTeamByType(2, 2, nonOwnerId, PomType.PLANT));
+    }
+
+    [Fact]
+    public void TeamZ_Theft_NeutralTerritory_StealsFromAll()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.Match.TeamZStartRound = 1;
+        matchConfig.Match.TeamZStealPercentage = 0.42f;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+
+        var playerA = Guid.NewGuid();
+        var playerB = Guid.NewGuid();
+
+        // Neutral territory (OwnerPlayerId is null by default)
+
+        // Player A: 5 FIRE, 1 WATER, 4 PLANT
+        AddPomsByType(ingame, playerA, 2, 2, PomType.FIRE, 5);
+        AddPomsByType(ingame, playerA, 2, 2, PomType.WATER, 1);
+        AddPomsByType(ingame, playerA, 2, 2, PomType.PLANT, 4);
+
+        // Player B: 10 FIRE, 10 WATER, 10 PLANT
+        AddPomsByType(ingame, playerB, 2, 2, PomType.FIRE, 10);
+        AddPomsByType(ingame, playerB, 2, 2, PomType.WATER, 10);
+        AddPomsByType(ingame, playerB, 2, 2, PomType.PLANT, 10);
+
+        ingame.CurrentRound = 1;
+        ingame.CheckTeamZActivation(); // Team-Z becomes active
+
+        // Act
+        ingame.ExecuteTeamZMovement();
+
+        // Assert
+        // Player A should lose:
+        // FIRE: 5 * 0.42 = 2.1 -> Math.Floor = 2. Remaining = 3
+        // WATER: 1 * 0.42 = 0.42 -> Math.Floor = 0. Remaining = 1
+        // PLANT: 4 * 0.42 = 1.68 -> Math.Floor = 1. Remaining = 3
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, playerA, PomType.FIRE));
+        Assert.Equal(1, ingame.Board.GetTeamByType(2, 2, playerA, PomType.WATER));
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, playerA, PomType.PLANT));
+
+        // Player B should lose:
+        // FIRE: 10 * 0.42 = 4.2 -> Math.Floor = 4. Remaining = 6
+        // WATER: 10 * 0.42 = 4.2 -> Math.Floor = 4. Remaining = 6
+        // PLANT: 10 * 0.42 = 4.2 -> Math.Floor = 4. Remaining = 6
+        Assert.Equal(6, ingame.Board.GetTeamByType(2, 2, playerB, PomType.FIRE));
+        Assert.Equal(6, ingame.Board.GetTeamByType(2, 2, playerB, PomType.WATER));
+        Assert.Equal(6, ingame.Board.GetTeamByType(2, 2, playerB, PomType.PLANT));
+    }
+
+    private static void AddPomsByType(IngameClass ingame, Guid ownerId, int x, int y, PomType type, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerId,
+                    Type = type,
+                    X = x,
+                    Y = y,
+                }
+            );
+        }
+    }
+
     private class TestableIngameClass : IngameClass
     {
         private readonly Session _session;
