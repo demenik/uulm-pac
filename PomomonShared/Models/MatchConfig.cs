@@ -33,6 +33,8 @@ public class MatchConfig
                     { TileType.BERRYFARM, 15 },
                     { TileType.ARENA, 20 },
                 },
+                TeamZStartRound = 5,
+                TeamZStealPercentage = 0.42f,
             },
             Durations = new DurationsSettings
             {
@@ -186,6 +188,18 @@ public class MatchSettings
     /// </summary>
     [JsonPropertyName("arenaExtraHunger")]
     public int arenaExtraHunger { get; set; }
+
+    /// <summary>
+    /// Gets or sets the round at which Team-Z becomes active.
+    /// </summary>
+    [JsonPropertyName("teamZStartRound")]
+    public int TeamZStartRound { get; set; } = 5;
+
+    /// <summary>
+    /// Gets or sets the percentage of Poms stolen by Team-Z (between 0.0 and 1.0).
+    /// </summary>
+    [JsonPropertyName("teamZStealPercentage")]
+    public float TeamZStealPercentage { get; set; } = 0.42f;
 }
 
 /// <summary>
