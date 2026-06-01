@@ -1,24 +1,101 @@
-## Pomomon Arena Champions - KI
+# Pomomon Arena Champions KI
 
-## Beschreibung 
-Dieses Repository enthält die **KI** des Spiels *Pomomon Arena Champions*, welches im Rahmen des Moduls **Softwareprojekt 2025/26** entwickelt wird.
+![coverage report](https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/ki/badges/dev/coverage.svg)
 
-Die KI ermöglicht die Teilnahme automatisch gesteuerter, nicht-menschlicher Spielender an einer Partie und trifft eigenständige Entscheidungen gemäß den Spielregeln. 
+Dies ist die KI-Client-Komponente für **Pomomon Arena Champions** von Team 04.
 
-## Zielsetzung 
-Ziel der KI ist es, Partien auch ohne ausreichend menschliche Spieler*innen zu ermöglichen und ein spannendes Mehrspieler-Erlebnis durch automatisierte Entscheidungen bereitzustellen.
+## Repository klonen
 
-## Hauptfunktionen 
-- Automatische Teilnahme an Spielpartien als spielender Client 
-- Analyse des aktuellen Spielzustands 
-- Treffen von Entscheidungen in den einzelnen Spielphasen 
-- Regelkonforme Umsetzung der Spielaktionen 
+```bash
+git clone https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/ki
+```
 
-## Installation & Start
-Die KI befindet sich aktuell in einer frühen Entwicklungsphase. Informationen zur Installation und zum Start werden im weiteren Projektverlauf ergänzt.
+## Docker Deployment
 
-## Verwendete Technologien 
-- Programmiersprache: 
+Die KI läuft headless und wird als Docker-Image bereitgestellt.
 
-## Weiterentwicklung 
-Diese README-Datei wird im Laufe des Projekts erweitert.
+### Konfiguration (Umgebungsvariablen)
+
+Die KI hält sich exakt an die Vorgaben des Standardkomitees für Umgebungsvariablen:
+
+| Environment Variable | Datentyp | Beschreibung | Standardwert |
+| :--- | :---: | :--- | :--- |
+| `SERVER_URL` | String | Die WebSocket-URL des Spielservers. | `ws://localhost:1992` |
+| `NAME` | String | Der Name der KI im Spiel. | `KI-Team-04` |
+| `COMPLEXITY_FACTOR` | Integer | Schwierigkeit der KI (Bereich 1 bis 10. `1` = zufällig, `10` = stärkster Algorithmus). | `10` |
+
+### Starten mit Docker Compose (Empfohlen)
+
+Diese `docker-compose.yml` nutzt das Docker-Image aus der GitLab Registry.
+
+```yml
+services:
+  pomomon-ki:
+    image: gitlab.uni-ulm.de:5050/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/ki:latest
+    container_name: pomomon-ki
+    environment:
+      SERVER_URL: "ws://host.docker.internal:1992"
+      NAME: "KI-Team-04"
+      COMPLEXITY_FACTOR: 10
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+```
+
+Danach kann man sie mit `docker compose up` starten.
+
+> **Tipp**: Nutze `docker compose up -d` um die KI im Hintergrund auszuführen.
+
+Siehe die [Development Compose Datei](docker-compose.yml) für eine lokale Konfiguration.
+
+### Starten mit `docker run`
+
+Diese Befehle nutzen die von der GitLab CI/CD gebauten Images.
+
+```bash
+# Production Image (Main-Branch)
+docker run -d \
+  -e SERVER_URL="ws://host.docker.internal:1992" \
+  -e NAME="KI-Team-04" \
+  -e COMPLEXITY_FACTOR=10 \
+  --add-host=host.docker.internal:host-gateway \
+  gitlab.uni-ulm.de:5050/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/ki:latest
+
+# Development Image (Dev-Branch)
+docker run -d \
+  -e SERVER_URL="ws://host.docker.internal:1992" \
+  -e NAME="KI-Team-04" \
+  -e COMPLEXITY_FACTOR=10 \
+  --add-host=host.docker.internal:host-gateway \
+  gitlab.uni-ulm.de:5050/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/ki:dev
+```
+
+## Entwicklung
+
+##### Geteilte Bibliothek (PomomonShared)
+
+Die KI verwendet die geteilte Bibliothek [PomomonShared](https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/shared). Die Paketquelle (GitLab Package Registry) ist in der [`nuget.config`](/nuget.config) konfiguriert. Das NuGet Paket wird beim Ausführen von `dotnet restore` oder `dotnet build` automatisch heruntergeladen.
+
+##### KI starten
+
+```bash
+dotnet run --project PomomonKi/PomomonKi.csproj
+```
+
+Oder man nutzt die `docker-compose.yml`:
+
+```bash
+docker compose up
+```
+
+##### Linting & Code Formatting
+
+```bash
+dotnet format
+```
+
+##### Tests ausführen
+
+```bash
+dotnet test
+```
