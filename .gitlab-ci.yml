@@ -1,5 +1,6 @@
 stages:
-    - lint # test needs to be added under here and under check_docs
+    - lint
+    - test
     - build
 
 variables: 
@@ -17,6 +18,12 @@ check_docs:
     script:
         - dotnet build -warnaserror:CS1591,CS1570,CS1571,CS1572
     
+test:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet test
+
 build_docker:
     stage: build
     image:
