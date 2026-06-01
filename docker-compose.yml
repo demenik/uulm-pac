@@ -1,0 +1,10 @@
+services:
+  pomomon-ki:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pomomon-ki:local
+    environment:
+      SERVER_URL: "ws://localhost:1992"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
