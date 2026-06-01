@@ -523,7 +523,7 @@ public class IngameClass
             var startingTile = acceptableStartTerritories[randomIndex];
             var coords = (startingTile.X, startingTile.Y);
 
-            // not sure if there is already initialization of the tiles/territories if so, not needed, we can just change the Owner
+            // no sure if there is already initialization of the tiles/territories if so, not needed, we can just change the Owner
             Board.Territories.AddOrUpdate(
                 coords,
                 new TerritoryState { OwnerPlayerId = player.Client.PlayerId },
