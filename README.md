@@ -7,8 +7,18 @@ Sie enthält alle geteilten Datenmodelle (DTOs), Konfigurationen, Spiel-Primitiv
 
 ## Repository klonen
 
+Da dieses Repository das Standard-Wiki als Git-Submodule (unter `standard-wiki/`) einbindet, sollte es mit dem `--recurse-submodules` Flag geklont werden:
+
 ```bash
-git clone https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/shared
+git clone --recurse-submodules https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/shared
+```
+
+### Submodule nachträglich laden oder updaten
+
+Falls du das Repository bereits ohne Submodules geklont hast oder das Wiki auf den neuesten Stand bringen möchtest, führe im Root-Verzeichnis diesen Befehl aus:
+
+```bash
+git submodule update --init --remote
 ```
 
 ## Integration in andere Projekte
