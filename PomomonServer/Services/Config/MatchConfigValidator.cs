@@ -31,6 +31,10 @@ namespace PomomonServer.Services
                 throw new InvalidDataException("MaxRounds needs to be greater than 0.");
             if (config.Match.PomFleeChance < 0f || config.Match.PomFleeChance > 1f)
                 throw new InvalidDataException("PomFleeChance must be between 0 and 1.");
+            if (config.Match.TeamZStartRound <= 0)
+                throw new InvalidDataException("TeamZStartRound must be greater than 0.");
+            if (config.Match.TeamZStealPercentage < 0f || config.Match.TeamZStealPercentage > 1f)
+                throw new InvalidDataException("TeamZStealPercentage must be between 0 and 1.");
 
             var requiredTileTypes = new[] { TileType.NORMAL, TileType.BERRYFARM, TileType.ARENA };
             foreach (var type in requiredTileTypes)
