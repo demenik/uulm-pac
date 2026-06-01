@@ -1,0 +1,37 @@
+stages:
+    - lint # test needs to be added under here and under check_docs
+    - build
+
+variables: 
+    DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+lint:
+    stage: lint
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    script:
+        - dotnet format --verify-no-changes
+
+check_docs:
+    stage: lint
+    image: mcr.microsoft.com/dotnet/sdk:10.0
+    script:
+        - dotnet build -warnaserror:CS1591,CS1570,CS1571,CS1572
+    
+build_docker:
+    stage: build
+    image:
+        name: gcr.io/kaniko-project/executor:debug
+        entrypoint: [""]
+    script:
+        - mkdir -p /kaniko/.docker
+        - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+        - |
+            if [ "$CI_COMMIT_BRANCH" == "main" ]; then
+              IMAGE_TAG="latest"
+            elif [ "$CI_COMMIT_BRANCH" == "dev" ]; then
+              IMAGE_TAG="dev"
+            fi
+        - >-
+            /kaniko/executor  --context "$CI_PROJECT_DIR"  --dockerfile "$CI_PROJECT_DIR/Dockerfile"  --destination "$CI_REGISTRY_IMAGE:$IMAGE_TAG"
+    rules:
+        - if: '$CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "dev"'
