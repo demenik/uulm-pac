@@ -70,6 +70,55 @@ public class IngameClass
     public IngamePlayer? GetPlayer(Guid playerId) => _ingamePlayers.GetValueOrDefault(playerId);
 
     /// <summary>
+    /// Gets whether Team-Z is currently active in the match.
+    /// </summary>
+    public bool IsTeamZActive { get; private set; } = false;
+
+    /// <summary>
+    /// Gets the current coordinate of Team-Z on the board.
+    /// </summary>
+    public Coordinate? TeamZPosition { get; private set; } = null;
+
+    /// <summary>
+    /// Initializes or updates the position of Team-Z on a random water field of the board configuration.
+    /// </summary>
+    public void InitializeTeamZPosition()
+    {
+        var waterCoords = _session.BoardConfig.WaterRoutes.SelectMany(route => route).ToList();
+        if (waterCoords.Count > 0)
+        {
+            var randomWater = waterCoords[_random.Next(waterCoords.Count)];
+            TeamZPosition = new Coordinate { X = randomWater.X, Y = randomWater.Y };
+        }
+        else
+        {
+            // Fallback if no water routes are configured
+            TeamZPosition = new Coordinate { X = 0, Y = 0 };
+        }
+    }
+
+    /// <summary>
+    /// Checks and updates the Team-Z activation status based on the current round.
+    /// </summary>
+    public void CheckTeamZActivation()
+    {
+        int startRound = _session.MatchConfig.Match.TeamZStartRound;
+        if (CurrentRound >= startRound)
+        {
+            if (!IsTeamZActive)
+            {
+                IsTeamZActive = true;
+                InitializeTeamZPosition();
+                _logger?.LogInformation("Team-Z has become active in round {Round} and placed at ({X}, {Y}).", CurrentRound, TeamZPosition?.X, TeamZPosition?.Y);
+            }
+        }
+        else
+        {
+            IsTeamZActive = false;
+        }
+    }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="IngameClass"/> class.
     /// </summary>
     public IngameClass(Session session)
@@ -99,6 +148,9 @@ public class IngameClass
 
         var assignments = DistributeStartTerritories();
         DistributeStartResources(assignments);
+
+        InitializeTeamZPosition();
+        CheckTeamZActivation();
 
         await TransitionToPhase(PhaseType.SUPPLY_PHASE);
     }
@@ -282,6 +334,7 @@ public class IngameClass
             }
 
             CurrentRound++;
+            CheckTeamZActivation();
         }
 
         await TransitionToPhase(nextPhase);
