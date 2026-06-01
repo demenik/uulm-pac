@@ -119,6 +119,56 @@ public class IngameClass
     }
 
     /// <summary>
+    /// Gets the coordinates of the territories visited by Team-Z during the last movement phase.
+    /// </summary>
+    public List<Coordinate> LastTeamZRoute { get; private set; } = new();
+
+    /// <summary>
+    /// Executes the Team-Z movement logic at the end of the movement phase.
+    /// Identifies territories with the most Poms, shuffles them if tied,
+    /// sequentially "visits" them, and then escapes to a random water field.
+    /// </summary>
+    public void ExecuteTeamZMovement()
+    {
+        LastTeamZRoute = new List<Coordinate>();
+
+        if (!IsTeamZActive)
+            return;
+
+        int maxPoms = 0;
+        foreach (var tile in _session.BoardConfig.Tiles)
+        {
+            int count = Board.GetTotalPomsAt(tile.X, tile.Y);
+            if (count > maxPoms)
+            {
+                maxPoms = count;
+            }
+        }
+
+        // Only visit if there are actually Poms on the board
+        if (maxPoms <= 0)
+            return;
+
+        var targetTiles = _session.BoardConfig.Tiles
+            .Where(tile => Board.GetTotalPomsAt(tile.X, tile.Y) == maxPoms)
+            .ToList();
+
+        // Shuffle tied territories for a random visiting order
+        var visitedTiles = targetTiles.OrderBy(_ => _random.Next()).ToList();
+
+        foreach (var tile in visitedTiles)
+        {
+            var coord = new Coordinate { X = tile.X, Y = tile.Y };
+            TeamZPosition = coord;
+            LastTeamZRoute.Add(coord);
+        }
+
+        // Escape back to a random water field after the visits
+        InitializeTeamZPosition();
+    }
+
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="IngameClass"/> class.
     /// </summary>
     public IngameClass(Session session)
