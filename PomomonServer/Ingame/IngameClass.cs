@@ -161,10 +161,61 @@ public class IngameClass
             var coord = new Coordinate { X = tile.X, Y = tile.Y };
             TeamZPosition = coord;
             LastTeamZRoute.Add(coord);
+
+            // Execute theft for this territory
+            if (Board.Territories.TryGetValue((tile.X, tile.Y), out var territoryState))
+            {
+                if (territoryState.OwnerPlayerId != null)
+                {
+                    // Controlled territory: only the owner player loses poms
+                    ExecuteTheft(territoryState, territoryState.OwnerPlayerId.Value);
+                }
+                else
+                {
+                    // Neutral territory: all trainers present in this territory lose poms
+                    var playerIds = territoryState.Teams.Keys.ToList();
+                    foreach (var playerId in playerIds)
+                    {
+                        ExecuteTheft(territoryState, playerId);
+                    }
+                }
+            }
         }
 
         // Escape back to a random water field after the visits
         InitializeTeamZPosition();
+    }
+
+    /// <summary>
+    /// Executes the Pom theft for a single player's team in the specified territory.
+    /// Deducts a percentage of Poms from each PomType (FIRE, WATER, PLANT) and rounds down.
+    /// </summary>
+    private void ExecuteTheft(States.TerritoryState territory, Guid playerId)
+    {
+        if (territory.Teams.TryGetValue(playerId, out var team))
+        {
+            float stealPercentage = _session.MatchConfig.Match.TeamZStealPercentage;
+
+            var pomsByType = new Dictionary<PomType, List<Pom>>();
+            foreach (PomType type in Enum.GetValues<PomType>())
+            {
+                pomsByType[type] = team.Poms.Values.Where(p => p.Type == type).ToList();
+            }
+
+            foreach (var kvp in pomsByType)
+            {
+                PomType type = kvp.Key;
+                List<Pom> pomsOfThisType = kvp.Value;
+                int count = pomsOfThisType.Count;
+
+                int stealCount = (int)Math.Floor(count * stealPercentage);
+
+                for (int i = 0; i < stealCount && i < pomsOfThisType.Count; i++)
+                {
+                    Board.RemovePom(pomsOfThisType[i]);
+                }
+            }
+        }
     }
 
 
