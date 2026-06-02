@@ -1,0 +1,12 @@
+services:
+  pomomon-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pomomon-ai:local
+    environment:
+      SERVER_URL: "ws://host.docker.internal:1992"
+      NAME: "KI-Team-04"
+      COMPLEXITY_FACTOR: 10
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

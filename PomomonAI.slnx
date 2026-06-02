@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PomomonAI.Tests/PomomonAI.Tests.csproj" />
+  <Project Path="PomomonAI/PomomonAI.csproj" />
+</Solution>
