@@ -648,8 +648,8 @@ public class IngameClassTests
                 ""maxStrikes"": 3,
                 ""pomFleeChance"": 0.25,
                 ""arenaExtraHunger"": 2,
-                ""teamZStartRound"": 6,
-                ""teamZStealPercentage"": 0.42,
+                ""blastOffRound"": 6,
+                ""kidnappingFactor"": 0.42,
                 ""pomsToCaptureTile"": {
                     ""NORMAL"": 5,
                     ""BERRYFARM"": 7,
@@ -719,8 +719,8 @@ public class IngameClassTests
         var config = PomomonServer.Services.MatchConfigValidator.ParseAndValidate(json);
 
         // Assert
-        Assert.Equal(6, config.Match.TeamZStartRound);
-        Assert.Equal(0.42f, config.Match.TeamZStealPercentage);
+        Assert.Equal(6, config.Match.BlastOffRound);
+        Assert.Equal(0.42f, config.Match.KidnappingFactor);
     }
 
 

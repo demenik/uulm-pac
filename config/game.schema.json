@@ -55,14 +55,14 @@
           ],
           "pattern": "^-?(?:0|[1-9]\\d*)$"
         },
-        "teamZStartRound": {
+        "blastOffRound": {
           "type": [
             "string",
             "integer"
           ],
           "pattern": "^-?(?:0|[1-9]\\d*)$"
         },
-        "teamZStealPercentage": {
+        "kidnappingFactor": {
           "type": [
             "string",
             "number"
