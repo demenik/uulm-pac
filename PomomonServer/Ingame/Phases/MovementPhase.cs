@@ -271,22 +271,26 @@ public class MovementPhase : IngamePhase
             return;
 
         int maxPoms = 0;
+        var targetTiles = new List<Tile>();
+
         foreach (var tile in Session.BoardConfig.Tiles)
         {
             int count = Ingame.Board.GetTotalPomsAt(tile.X, tile.Y);
+
             if (count > maxPoms)
             {
                 maxPoms = count;
+                targetTiles.Clear();
+                targetTiles.Add(tile);
+            }
+            else if (count == maxPoms && count > 0)
+            {
+                targetTiles.Add(tile);
             }
         }
 
-        // Only visit if there are actually Poms on the board
         if (maxPoms <= 0)
             return;
-
-        var targetTiles = Session.BoardConfig.Tiles
-            .Where(tile => Ingame.Board.GetTotalPomsAt(tile.X, tile.Y) == maxPoms)
-            .ToList();
 
         // Shuffle tied territories for a random visiting order
         var visitedTiles = targetTiles.OrderBy(_ => _random.Next()).ToList();
