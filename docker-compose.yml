@@ -1,9 +1,9 @@
 services:
-  pomomon-ki:
+  pomomon-ai:
     build:
       context: .
       dockerfile: Dockerfile
-    image: pomomon-ki:local
+    image: pomomon-ai:local
     environment:
       SERVER_URL: "ws://host.docker.internal:1992"
       NAME: "KI-Team-04"

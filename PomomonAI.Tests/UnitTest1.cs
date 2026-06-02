@@ -1,4 +1,4 @@
-﻿namespace PomomonKi.Tests;
+﻿namespace PomomonAI.Tests;
 
 public class UnitTest1
 {

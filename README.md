@@ -1,4 +1,4 @@
-# Pomomon Arena Champions KI
+# Pomomon Arena Champions AI
 
 ![coverage report](https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/ki/badges/dev/coverage.svg)
 
@@ -30,9 +30,9 @@ Diese `docker-compose.yml` nutzt das Docker-Image aus der GitLab Registry.
 
 ```yml
 services:
-  pomomon-ki:
+  pomomon-ai:
     image: gitlab.uni-ulm.de:5050/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/ki:latest
-    container_name: pomomon-ki
+    container_name: pomomon-ai
     environment:
       SERVER_URL: "ws://host.docker.internal:1992"
       NAME: "KI-Team-04"
@@ -79,7 +79,7 @@ Die KI verwendet die geteilte Bibliothek [PomomonShared](https://gitlab.uni-ulm.
 ##### KI starten
 
 ```bash
-dotnet run --project PomomonKi/PomomonKi.csproj
+dotnet run --project PomomonAI/PomomonAI.csproj
 ```
 
 Oder man nutzt die `docker-compose.yml`:

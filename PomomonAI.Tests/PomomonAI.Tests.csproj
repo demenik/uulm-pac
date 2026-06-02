@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\PomomonKi\PomomonKi.csproj" />
+    <ProjectReference Include="..\PomomonAI\PomomonAI.csproj" />
   </ItemGroup>
 
 </Project>

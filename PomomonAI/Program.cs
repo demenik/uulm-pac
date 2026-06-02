@@ -1,6 +1,6 @@
 using System;
 
-Console.WriteLine("Starting Pomomon Arena Champions - KI Client...");
+Console.WriteLine("Starting Pomomon Arena Champions - AI Client...");
 
 var serverUrl = Environment.GetEnvironmentVariable("SERVER_URL");
 var name = Environment.GetEnvironmentVariable("NAME");
