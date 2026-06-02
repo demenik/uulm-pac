@@ -69,154 +69,7 @@ public class IngameClass
     /// <returns>The <see cref="IngamePlayer"/> if found; otherwise, null.</returns>
     public IngamePlayer? GetPlayer(Guid playerId) => _ingamePlayers.GetValueOrDefault(playerId);
 
-    /// <summary>
-    /// Gets whether Team-Z is currently active in the match.
-    /// </summary>
-    public bool IsTeamZActive { get; private set; } = false;
 
-    /// <summary>
-    /// Gets the current coordinate of Team-Z on the board.
-    /// </summary>
-    public Coordinate? TeamZPosition { get; private set; } = null;
-
-    /// <summary>
-    /// Initializes or updates the position of Team-Z on a random water field of the board configuration.
-    /// </summary>
-    public void InitializeTeamZPosition()
-    {
-        var waterCoords = _session.BoardConfig.WaterRoutes.SelectMany(route => route).ToList();
-        if (waterCoords.Count > 0)
-        {
-            var randomWater = waterCoords[_random.Next(waterCoords.Count)];
-            TeamZPosition = new Coordinate { X = randomWater.X, Y = randomWater.Y };
-        }
-        else
-        {
-            // Fallback if no water routes are configured
-            TeamZPosition = new Coordinate { X = 0, Y = 0 };
-        }
-    }
-
-    /// <summary>
-    /// Checks and updates the Team-Z activation status based on the current round.
-    /// </summary>
-    public void CheckTeamZActivation()
-    {
-        int startRound = _session.MatchConfig.Match.TeamZStartRound;
-        if (CurrentRound >= startRound)
-        {
-            if (!IsTeamZActive)
-            {
-                IsTeamZActive = true;
-                InitializeTeamZPosition();
-                _logger?.LogInformation("Team-Z has become active in round {Round} and placed at ({X}, {Y}).", CurrentRound, TeamZPosition?.X, TeamZPosition?.Y);
-            }
-        }
-        else
-        {
-            IsTeamZActive = false;
-        }
-    }
-
-    /// <summary>
-    /// Gets the coordinates of the territories visited by Team-Z during the last movement phase.
-    /// </summary>
-    public List<Coordinate> LastTeamZRoute { get; private set; } = new();
-
-    /// <summary>
-    /// Executes the Team-Z movement logic at the end of the movement phase.
-    /// Identifies territories with the most Poms, shuffles them if tied,
-    /// sequentially "visits" them, and then escapes to a random water field.
-    /// </summary>
-    public void ExecuteTeamZMovement()
-    {
-        LastTeamZRoute = new List<Coordinate>();
-
-        if (!IsTeamZActive)
-            return;
-
-        int maxPoms = 0;
-        foreach (var tile in _session.BoardConfig.Tiles)
-        {
-            int count = Board.GetTotalPomsAt(tile.X, tile.Y);
-            if (count > maxPoms)
-            {
-                maxPoms = count;
-            }
-        }
-
-        // Only visit if there are actually Poms on the board
-        if (maxPoms <= 0)
-            return;
-
-        var targetTiles = _session.BoardConfig.Tiles
-            .Where(tile => Board.GetTotalPomsAt(tile.X, tile.Y) == maxPoms)
-            .ToList();
-
-        // Shuffle tied territories for a random visiting order
-        var visitedTiles = targetTiles.OrderBy(_ => _random.Next()).ToList();
-
-        foreach (var tile in visitedTiles)
-        {
-            var coord = new Coordinate { X = tile.X, Y = tile.Y };
-            TeamZPosition = coord;
-            LastTeamZRoute.Add(coord);
-
-            // Execute theft for this territory
-            if (Board.Territories.TryGetValue((tile.X, tile.Y), out var territoryState))
-            {
-                if (territoryState.OwnerPlayerId != null)
-                {
-                    // Controlled territory: only the owner player loses poms
-                    ExecuteTheft(territoryState, territoryState.OwnerPlayerId.Value);
-                }
-                else
-                {
-                    // Neutral territory: all trainers present in this territory lose poms
-                    var playerIds = territoryState.Teams.Keys.ToList();
-                    foreach (var playerId in playerIds)
-                    {
-                        ExecuteTheft(territoryState, playerId);
-                    }
-                }
-            }
-        }
-
-        // Escape back to a random water field after the visits
-        InitializeTeamZPosition();
-    }
-
-    /// <summary>
-    /// Executes the Pom theft for a single player's team in the specified territory.
-    /// Deducts a percentage of Poms from each PomType (FIRE, WATER, PLANT) and rounds down.
-    /// </summary>
-    private void ExecuteTheft(States.TerritoryState territory, Guid playerId)
-    {
-        if (territory.Teams.TryGetValue(playerId, out var team))
-        {
-            float stealPercentage = _session.MatchConfig.Match.TeamZStealPercentage;
-
-            var pomsByType = new Dictionary<PomType, List<Pom>>();
-            foreach (PomType type in Enum.GetValues<PomType>())
-            {
-                pomsByType[type] = team.Poms.Values.Where(p => p.Type == type).ToList();
-            }
-
-            foreach (var kvp in pomsByType)
-            {
-                PomType type = kvp.Key;
-                List<Pom> pomsOfThisType = kvp.Value;
-                int count = pomsOfThisType.Count;
-
-                int stealCount = (int)Math.Floor(count * stealPercentage);
-
-                for (int i = 0; i < stealCount && i < pomsOfThisType.Count; i++)
-                {
-                    Board.RemovePom(pomsOfThisType[i]);
-                }
-            }
-        }
-    }
 
 
     /// <summary>
@@ -250,8 +103,8 @@ public class IngameClass
         var assignments = DistributeStartTerritories();
         DistributeStartResources(assignments);
 
-        InitializeTeamZPosition();
-        CheckTeamZActivation();
+        Board.TeamZPosition = MovementPhase.GetRandomWaterPosition(_session, _random);
+        MovementPhase.CheckTeamZActivation(this, _session, _random);
 
         await TransitionToPhase(PhaseType.SUPPLY_PHASE);
     }
@@ -435,7 +288,7 @@ public class IngameClass
             }
 
             CurrentRound++;
-            CheckTeamZActivation();
+            MovementPhase.CheckTeamZActivation(this, _session, _random);
         }
 
         await TransitionToPhase(nextPhase);
