@@ -334,7 +334,7 @@ public class MovementPhase : IngamePhase
                 List<Pom> pomsOfThisType = kvp.Value;
                 int count = pomsOfThisType.Count;
 
-                int stealCount = (int)Math.Floor(count * stealPercentage);
+                int stealCount = (int)Math.Floor((decimal)count * (decimal)stealPercentage);
 
                 for (int i = 0; i < stealCount && i < pomsOfThisType.Count; i++)
                 {
