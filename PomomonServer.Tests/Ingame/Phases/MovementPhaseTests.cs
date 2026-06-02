@@ -989,6 +989,53 @@ public class MovementPhaseTests
         Assert.Equal(6, ingame.Board.GetTeamByType(2, 2, playerB, PomType.PLANT));
     }
 
+    [Fact]
+    public void TeamZ_Theft_PrecisionTest_ShouldNotLosePomsDueToFloatPrecision()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.Match.TeamZStartRound = 1;
+        matchConfig.Match.TeamZStealPercentage = 0.42f;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+        var phase = new MovementPhase(ingame, session);
+
+        var ownerId = Guid.NewGuid();
+
+        // Control the territory
+        ingame.Board.GetOrCreateTerritory(2, 2).OwnerPlayerId = ownerId;
+
+        // Owner: exactly 100 FIRE poms
+        AddPomsByType(ingame, ownerId, 2, 2, PomType.FIRE, 100);
+
+        ingame.CurrentRound = 1;
+        MovementPhase.CheckTeamZActivation(ingame, session, new Random()); // Team-Z becomes active
+
+        // Act
+        ExecuteTeamZMovement(phase);
+
+        // Assert
+        // With decimal precision: 100 * 0.42 = exactly 42. Remaining = 58
+        // Without decimal precision (float): 100 * 0.42f = 41.999998 -> Math.Floor = 41. Remaining = 59 (precision loss!)
+        Assert.Equal(58, ingame.Board.GetTeamByType(2, 2, ownerId, PomType.FIRE));
+    }
+
     private static void ExecuteTeamZMovement(MovementPhase phase)
     {
         var method = typeof(MovementPhase).GetMethod("ExecuteTeamZMovement", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
