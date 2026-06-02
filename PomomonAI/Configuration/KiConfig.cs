@@ -1,3 +1,5 @@
+using CommandLine;
+
 namespace PomomonAI.Configuration;
 
 /// <summary>
@@ -8,16 +10,19 @@ public class KiConfig
     /// <summary>
     /// The full WebSocket URL of the game server (e.g., ws://localhost:1992).
     /// </summary>
+    [Option('u', "url", Required = false, HelpText = "The full WebSocket URL of the game server (e.g., ws://localhost:1992).")]
     public string ServerUrl { get; set; } = string.Empty;
 
     /// <summary>
     /// The display name of the AI. Default is "KI-Team-04".
     /// </summary>
+    [Option('n', "name", Required = false, HelpText = "The display name of the AI.")]
     public string Name { get; set; } = "KI-Team-04";
 
     /// <summary>
     /// The complexity factor of the AI, from 1 to 10. Default is 10.
     /// </summary>
+    [Option('c', "complexity", Required = false, HelpText = "The complexity factor of the AI, from 1 to 10.")]
     public int ComplexityFactor { get; set; } = 10;
 
     /// <summary>
@@ -35,7 +40,7 @@ public class KiConfig
         }
         else if (!Uri.TryCreate(ServerUrl, UriKind.Absolute, out _))
         {
-            missingParams.Add("Server URL is not a valid URI (e.g., ws://localhost:1992)");
+            missingParams.Add("Server URL is not a valid URI (e.g., wss://pac-server.de:443)");
         }
 
         if (string.IsNullOrWhiteSpace(Name))

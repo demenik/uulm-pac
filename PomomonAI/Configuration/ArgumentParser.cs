@@ -1,3 +1,5 @@
+using CommandLine;
+
 namespace PomomonAI.Configuration;
 
 /// <summary>
@@ -14,35 +16,25 @@ public static class ArgumentParser
     {
         var config = new KiConfig();
 
-        if (Environment.GetEnvironmentVariable("SERVER_URL") is string urlEnv)
+        if (
+            Environment.GetEnvironmentVariable("SERVER_URL") is string urlEnv
+            && !string.IsNullOrWhiteSpace(urlEnv)
+        )
             config.ServerUrl = urlEnv;
-        if (Environment.GetEnvironmentVariable("NAME") is string nameEnv)
+
+        if (
+            Environment.GetEnvironmentVariable("NAME") is string nameEnv
+            && !string.IsNullOrWhiteSpace(nameEnv)
+        )
             config.Name = nameEnv;
+
         if (
             Environment.GetEnvironmentVariable("COMPLEXITY_FACTOR") is string compEnv
             && int.TryParse(compEnv, out int cEnv)
         )
             config.ComplexityFactor = cEnv;
 
-        for (int i = 0; i < args.Length; i++)
-        {
-            var arg = args[i].ToLower();
-            if ((arg == "-u" || arg == "--url") && i + 1 < args.Length)
-            {
-                config.ServerUrl = args[++i];
-            }
-            else if ((arg == "-n" || arg == "--name") && i + 1 < args.Length)
-            {
-                config.Name = args[++i];
-            }
-            else if ((arg == "-c" || arg == "--complexity") && i + 1 < args.Length)
-            {
-                if (int.TryParse(args[++i], out int parsedComplexity))
-                {
-                    config.ComplexityFactor = parsedComplexity;
-                }
-            }
-        }
+        Parser.Default.ParseArguments(() => config, args).WithParsed(c => config = c);
 
         return config;
     }
