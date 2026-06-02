@@ -1,18 +1,29 @@
-using System;
+using PomomonAI.Configuration;
+using PomomonAI.Network;
+using PomomonAI.Tools;
 
-Console.WriteLine("Starting Pomomon Arena Champions - AI Client...");
+Log.Info("Starting Pomomon Arena Champions - AI Client...");
 
-var serverUrl = Environment.GetEnvironmentVariable("SERVER_URL");
-var name = Environment.GetEnvironmentVariable("NAME");
-var complexityEnv = Environment.GetEnvironmentVariable("COMPLEXITY_FACTOR");
+var config = ArgumentParser.Parse(args);
 
-if (!int.TryParse(complexityEnv, out int complexityFactor) || complexityFactor < 1 || complexityFactor > 10)
+if (!config.Validate(out string errorMessage))
 {
-    complexityFactor = 10; //default
+    Log.Error(errorMessage);
+    Environment.Exit(1);
+    return;
 }
 
-Console.WriteLine($"[CONFIG] SERVER_URL: {serverUrl}");
-Console.WriteLine($"[CONFIG] NAME: {name}");
-Console.WriteLine($"[COMPLEXITY_FACTOR]: {complexityFactor}");
+Log.Info($"[CONFIG] SERVER_URL: {config.ServerUrl}");
+Log.Info($"[CONFIG] NAME: {config.Name}");
+Log.Info($"[CONFIG] COMPLEXITY_FACTOR: {config.ComplexityFactor}");
 
+var cts = new CancellationTokenSource();
+Console.CancelKeyPress += (s, e) =>
+{
+    Log.Info("\n[System] Terminating AI Client...");
+    e.Cancel = true;
+    cts.Cancel();
+};
 
+var service = new ServerConnectionService(config);
+await service.RunAsync(cts.Token);
