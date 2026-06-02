@@ -211,10 +211,11 @@ public class MovementPhase : IngamePhase
 
     /// <summary>
     /// Gets a random water coordinate from the session's board configuration.
+    /// If no water routes are configured, falls back to a random land tile.
     /// </summary>
     /// <param name="session">The game session.</param>
     /// <param name="random">The random number generator.</param>
-    /// <returns>A random water coordinate, or a fallback (0,0) coordinate.</returns>
+    /// <returns>A random water coordinate, or a random land coordinate if no water routes exist.</returns>
     public static Coordinate GetRandomWaterPosition(Session session, Random random)
     {
         var waterCoords = session.BoardConfig.WaterRoutes.SelectMany(route => route).ToList();
@@ -223,6 +224,14 @@ public class MovementPhase : IngamePhase
             var randomWater = waterCoords[random.Next(waterCoords.Count)];
             return new Coordinate { X = randomWater.X, Y = randomWater.Y };
         }
+
+        // Fallback: Pick a random land coordinate from the board tiles to avoid invalid out-of-bounds (0,0)
+        if (session.BoardConfig.Tiles != null && session.BoardConfig.Tiles.Count > 0)
+        {
+            var randomTile = session.BoardConfig.Tiles[random.Next(session.BoardConfig.Tiles.Count)];
+            return new Coordinate { X = randomTile.X, Y = randomTile.Y };
+        }
+
         return new Coordinate { X = 0, Y = 0 };
     }
 

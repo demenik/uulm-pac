@@ -1036,6 +1036,30 @@ public class MovementPhaseTests
         Assert.Equal(58, ingame.Board.GetTeamByType(2, 2, ownerId, PomType.FIRE));
     }
 
+    [Fact]
+    public void GetRandomWaterPosition_NoWaterRoutesConfigured_FallsBackToRandomLandTile()
+    {
+        // Arrange
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 5, Y = 5, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA }
+            },
+            WaterRoutes = new List<List<Coordinate>>()
+        };
+
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, boardConfig, 10);
+
+        // Act
+        var result = MovementPhase.GetRandomWaterPosition(session, new Random());
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(5, result.X);
+        Assert.Equal(5, result.Y);
+    }
+
     private static void ExecuteTeamZMovement(MovementPhase phase)
     {
         var method = typeof(MovementPhase).GetMethod("ExecuteTeamZMovement", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
