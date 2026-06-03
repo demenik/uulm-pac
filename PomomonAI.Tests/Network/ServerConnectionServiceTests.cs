@@ -6,6 +6,7 @@ using PomomonShared.Models;
 
 namespace PomomonAI.Tests.Network;
 
+[Collection("NetworkTests")]
 public class ServerConnectionServiceTests
 {
     public ServerConnectionServiceTests()

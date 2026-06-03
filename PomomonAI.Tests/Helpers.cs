@@ -45,6 +45,47 @@ public static class Helpers
     }
 
     /// <summary>
+    /// Starts a dummy HTTP server, initializes a SessionManager, and establishes a WebSocket connection.
+    /// The caller can use 'await using' to automatically clean up resources.
+    /// </summary>
+    public static async Task<TestSessionEnvironment> SetupSessionManagerAsync(AIConfig? config = null)
+    {
+        var (httpUrl, wsUrl) = GetUrls();
+        var listener = new HttpListener();
+        listener.Prefixes.Add(httpUrl);
+        listener.Start();
+
+        if (config != null)
+        {
+            config.ServerUrl = wsUrl;
+        }
+        else
+        {
+            config = new AIConfig { ServerUrl = wsUrl, Name = "TestAI" };
+        }
+        var networkService = new ServerConnectionService(config);
+        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService);
+
+        var cts = new CancellationTokenSource();
+        var runTask = sessionManager.RunAsync(cts.Token);
+
+        var context = await listener.GetContextAsync();
+        var wsContext = await context.AcceptWebSocketAsync(null);
+        var serverWs = wsContext.WebSocket;
+
+        var env = new TestSessionEnvironment(listener, sessionManager, serverWs, cts, runTask);
+
+        sessionManager.ExitHandler = (code) =>
+        {
+            env.HasExited = true;
+            env.ExitCode = code;
+            cts.Cancel();
+        };
+
+        return env;
+    }
+
+    /// <summary>
     /// Polls the specified condition every 10ms until it evaluates to true or the timeout is reached.
     /// Returns true if the condition was met, false if it timed out.
     /// </summary>
@@ -77,6 +118,57 @@ public class TestServerEnvironment : IAsyncDisposable
     {
         Listener = listener;
         Service = service;
+        ServerSocket = serverSocket;
+        Cts = cts;
+        RunTask = runTask;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!Cts.IsCancellationRequested)
+            Cts.Cancel();
+
+        if (
+            ServerSocket.State != WebSocketState.Closed
+            && ServerSocket.State != WebSocketState.Aborted
+        )
+            ServerSocket.Abort();
+
+        if (Listener.IsListening)
+        {
+            Listener.Stop();
+            Listener.Close();
+        }
+
+        try
+        {
+            await RunTask;
+        }
+        catch { }
+        Cts.Dispose();
+    }
+}
+
+public class TestSessionEnvironment : IAsyncDisposable
+{
+    public HttpListener Listener { get; }
+    public PomomonAI.Core.SessionManager SessionManager { get; }
+    public bool HasExited { get; set; }
+    public int ExitCode { get; set; }
+    public WebSocket ServerSocket { get; }
+    public CancellationTokenSource Cts { get; }
+    public Task RunTask { get; }
+
+    public TestSessionEnvironment(
+        HttpListener listener,
+        PomomonAI.Core.SessionManager sessionManager,
+        WebSocket serverSocket,
+        CancellationTokenSource cts,
+        Task runTask
+    )
+    {
+        Listener = listener;
+        SessionManager = sessionManager;
         ServerSocket = serverSocket;
         Cts = cts;
         RunTask = runTask;

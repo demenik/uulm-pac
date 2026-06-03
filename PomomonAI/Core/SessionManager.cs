@@ -13,6 +13,12 @@ public class SessionManager
     private readonly AIConfig _config;
     private readonly ServerConnectionService _network;
 
+    /// <summary>
+    /// Gets or sets the action to perform when a fatal error occurs and the application needs to exit.
+    /// By default, this calls Environment.Exit.
+    /// </summary>
+    public Action<int> ExitHandler { get; set; } = Environment.Exit;
+
     /// <inheritdoc />
     public ClientState CurrentState { get; private set; } = ClientState.Disconnected;
 
@@ -115,7 +121,7 @@ public class SessionManager
                     $"[State] Fatal: Explicit Session ID '{_config.SessionId.Value}' was not found on the server. Exiting."
                 );
                 CurrentState = ClientState.Error;
-                Environment.Exit(1);
+                ExitHandler(1);
                 return;
             }
 
@@ -200,7 +206,7 @@ public class SessionManager
             {
                 Log.Error("[State] Fatal error while connecting to explicitly provided session. Exiting.");
                 CurrentState = ClientState.Error;
-                Environment.Exit(1);
+                ExitHandler(1);
             }
             else
             {
