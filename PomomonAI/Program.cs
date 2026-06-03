@@ -1,4 +1,6 @@
+using Microsoft.Extensions.DependencyInjection;
 using PomomonAI.Configuration;
+using PomomonAI.Core;
 using PomomonAI.Network;
 using PomomonAI.Tools;
 using PomomonShared.Models;
@@ -27,5 +29,12 @@ Console.CancelKeyPress += (s, e) =>
     cts.Cancel();
 };
 
-var service = new ServerConnectionService(config);
-await service.RunAsync(cts.Token);
+var services = new ServiceCollection();
+services.AddSingleton(config);
+services.AddSingleton<ServerConnectionService>();
+services.AddSingleton<SessionManager>();
+
+var serviceProvider = services.BuildServiceProvider();
+
+var sessionManager = serviceProvider.GetRequiredService<SessionManager>();
+await sessionManager.RunAsync(cts.Token);

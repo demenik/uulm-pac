@@ -1,0 +1,212 @@
+using PomomonAI.Configuration;
+using PomomonAI.Network;
+using PomomonAI.Tools;
+using PomomonShared.Models;
+
+namespace PomomonAI.Core;
+
+/// <summary>
+/// A central service managing session selection logic.
+/// </summary>
+public class SessionManager
+{
+    private readonly AIConfig _config;
+    private readonly ServerConnectionService _network;
+
+    public ClientState CurrentState { get; private set; } = ClientState.Disconnected;
+
+    public SessionManager(AIConfig config, ServerConnectionService networkService)
+    {
+        _config = config;
+        _network = networkService;
+    }
+
+    /// <summary>
+    /// Starts the AI state loop, handling reconnections autonomously.
+    /// </summary>
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            await _network.RunAsync(OnConnectedAsync, OnMessageReceivedAsync, cancellationToken);
+
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                Log.Info("[State] Waiting 5 seconds before attempting to reconnect...");
+                try
+                {
+                    await Task.Delay(5000, cancellationToken);
+                }
+                catch (TaskCanceledException)
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Called when the WebSocket connection is successfully opened.
+    /// </summary>
+    private async Task OnConnectedAsync()
+    {
+        CurrentState = ClientState.Connecting;
+        Log.Info("[State] Connected. Sending HELLO_SERVER to fetch lobbies...");
+
+        CurrentState = ClientState.FetchingLobbies;
+        if (_network != null)
+        {
+            await _network.SendMessageAsync(new HelloServerData());
+        }
+    }
+
+    private async Task OnMessageReceivedAsync(MessageType type, object payload)
+    {
+        try
+        {
+            if (CurrentState == ClientState.InLobby || CurrentState == ClientState.InGame)
+            {
+                // TODO: Pass messages to lobby/ingame classes
+                return;
+            }
+
+            switch (type)
+            {
+                case MessageType.HELLO_CLIENT:
+                    if (payload is HelloClientData helloClientData)
+                        await HandleHelloClientAsync(helloClientData);
+                    break;
+                case MessageType.CONNECTED:
+                    if (payload is ConnectedData connectedData)
+                        HandleConnected(connectedData);
+                    break;
+                case MessageType.ERROR:
+                    if (payload is ErrorData errorData)
+                        HandleError(errorData);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[State] Error handling message of type {type}: {ex.Message}");
+        }
+    }
+
+    private async Task HandleHelloClientAsync(HelloClientData data)
+    {
+        if (CurrentState != ClientState.FetchingLobbies)
+            return;
+
+        if (_config.SessionId.HasValue)
+        {
+            // Explicit Session ID
+            var targetSession = data.Sessions.FirstOrDefault(s =>
+                s.SessionId == _config.SessionId.Value
+            );
+            if (targetSession == null)
+            {
+                Log.Error(
+                    $"[State] Fatal: Explicit Session ID '{_config.SessionId.Value}' was not found on the server. Exiting."
+                );
+                CurrentState = ClientState.Error;
+                Environment.Exit(1);
+                return;
+            }
+
+            await JoinSessionAsync(targetSession.SessionId);
+        }
+        else
+        {
+            // Algorithmic selection
+            // 1. Not running
+            // 2. Not full
+            // 3. Least players, but preferably > 0
+            var availableSessions = data
+                .Sessions.Where(s => !s.GameRunning && s.ConnectedPlayers < s.MaxPlayers)
+                .ToList();
+
+            if (availableSessions.Count == 0)
+            {
+                Log.Info(
+                    "[State] No available lobbies found. Disconnecting and waiting before retry..."
+                );
+                await TriggerRetryAsync();
+                return;
+            }
+
+            // Find lobby with least players, but preferably > 0.
+            var bestSession = availableSessions
+                .OrderBy(s => s.ConnectedPlayers == 0 ? int.MaxValue : s.ConnectedPlayers)
+                .First();
+
+            Log.Info(
+                $"[State] Algorithm selected lobby '{bestSession.SessionId}' ({bestSession.ConnectedPlayers}/{bestSession.MaxPlayers} players)."
+            );
+            await JoinSessionAsync(bestSession.SessionId);
+        }
+    }
+
+    private async Task JoinSessionAsync(Guid sessionId)
+    {
+        CurrentState = ClientState.JoiningLobby;
+        Log.Info($"[State] Sending CONNECT for session '{sessionId}'...");
+
+        if (_network != null)
+        {
+            await _network.SendMessageAsync(
+                new ConnectData
+                {
+                    Name = _config.Name,
+                    Role = PlayerRole.AI,
+                    SessionId = sessionId,
+                }
+            );
+        }
+    }
+
+    private void HandleConnected(ConnectedData data)
+    {
+        if (CurrentState == ClientState.JoiningLobby)
+        {
+            CurrentState = ClientState.InLobby;
+            Log.Info($"[State] Successfully joined session! Assigned PlayerId: {data.PlayerId}");
+        }
+    }
+
+    private void HandleError(ErrorData data)
+    {
+        Log.Error($"[State] Received server error: {data.Code} - {data.Reason}");
+
+        bool isLobbyJoinError = data.Code switch
+        {
+            ErrorCode.SESSION_DOESNT_EXIST => true,
+            ErrorCode.GAME_ALREADY_RUNNING => true,
+            ErrorCode.MAX_PLAYER_COUNT_REACHED => true,
+            ErrorCode.NAME_ALREADY_TAKEN => true,
+            ErrorCode.ALREADY_CONNECTED => true,
+            ErrorCode.KICKED => true,
+            _ => false
+        };
+
+        if (isLobbyJoinError)
+        {
+            if (_config.SessionId.HasValue)
+            {
+                Log.Error("[State] Fatal error while connecting to explicitly provided session. Exiting.");
+                CurrentState = ClientState.Error;
+                Environment.Exit(1);
+            }
+            else
+            {
+                Log.Info("[State] Failed to connect to selected lobby. Retrying...");
+                _ = TriggerRetryAsync(); // Run in background to avoid blocking
+            }
+        }
+    }
+
+    private async Task TriggerRetryAsync()
+    {
+        CurrentState = ClientState.Disconnected;
+        await _network.ForceDisconnectAndRetryAsync();
+    }
+}
