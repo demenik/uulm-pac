@@ -35,7 +35,7 @@ public static class Helpers
         var service = new ServerConnectionService(config);
 
         var cts = new CancellationTokenSource();
-        var runTask = service.RunAsync(cts.Token);
+        var runTask = service.RunAsync(() => Task.CompletedTask, (t, p) => Task.CompletedTask, cts.Token);
 
         var context = await listener.GetContextAsync();
         var wsContext = await context.AcceptWebSocketAsync(null);

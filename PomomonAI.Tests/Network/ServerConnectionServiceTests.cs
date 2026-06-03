@@ -121,7 +121,7 @@ public class ServerConnectionServiceTests
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
-            await service.RunAsync(cts.Token);
+            await service.RunAsync(() => Task.CompletedTask, (t, p) => Task.CompletedTask, cts.Token);
 
             var output = sw.ToString();
             Assert.Contains("Error establishing connection", output);
