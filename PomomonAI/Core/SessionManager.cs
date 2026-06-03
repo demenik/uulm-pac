@@ -80,6 +80,13 @@ public class SessionManager
         {
             if (CurrentState == ClientState.InLobby)
             {
+                if (type == MessageType.GAME_START)
+                {
+                    CurrentState = ClientState.InGame;
+                    Log.Info("[State] Game started! Transitioning to InGame state.");
+                    return;
+                }
+
                 await _lobbyManager.HandleMessageAsync(type, payload);
                 return;
             }

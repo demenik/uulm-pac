@@ -56,6 +56,12 @@ public class LobbyManager
                 _hasChosenCharacter = true;
                 Log.Info($"[Lobby] Successfully chose character: {myPlayer.Character}");
             }
+
+            if (!myPlayer.Ready)
+            {
+                Log.Info("[Lobby] Sending READY status...");
+                await _network.SendMessageAsync(new ReadyData { Ready = true });
+            }
             return;
         }
 
