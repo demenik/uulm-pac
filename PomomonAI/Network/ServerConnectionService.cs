@@ -153,10 +153,11 @@ public class ServerConnectionService
             _forceRetry = true;
             try
             {
-                await _clientWebSocket.CloseAsync(
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                await _clientWebSocket.CloseOutputAsync(
                     WebSocketCloseStatus.NormalClosure,
                     "Client reconnecting",
-                    CancellationToken.None
+                    cts.Token
                 );
             }
             catch { }
