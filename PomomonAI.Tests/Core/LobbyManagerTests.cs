@@ -77,7 +77,7 @@ public class LobbyManagerTests
     }
 
     [Fact]
-    public async Task LobbyManager_AIAlreadyHasCharacter_DoesNotSelect()
+    public async Task LobbyManager_AIAlreadyHasCharacterButNotReady_SendsReady()
     {
         await using var env = await Helpers.SetupSessionManagerAsync();
         var myPlayerId = Guid.NewGuid();
@@ -95,6 +95,40 @@ public class LobbyManagerTests
             Players = new List<PlayerEntry>
             {
                 new PlayerEntry { PlayerId = myPlayerId, Name = "TestAI", Role = PlayerRole.AI, Character = CharacterType.RAPHAEL, Ready = false }
+            }
+        };
+
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(playerInfo.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        var buffer = new byte[8192];
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        var result = await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), cts.Token);
+        var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
+
+        Assert.Contains("\"messageType\":\"READY\"", json);
+        Assert.Contains("\"ready\":true", json);
+    }
+
+    [Fact]
+    public async Task LobbyManager_AIAlreadyHasCharacterAndIsReady_DoesNotSelectOrSendReady()
+    {
+        await using var env = await Helpers.SetupSessionManagerAsync();
+        var myPlayerId = Guid.NewGuid();
+        await AdvanceToInLobbyState(env, myPlayerId);
+
+        var playerInfo = new PlayerInfoData
+        {
+            SessionId = Guid.NewGuid(),
+            RoomId = Guid.NewGuid(),
+            ChatUrl = "ws://chat",
+            MaxPlayers = 4,
+            TimerStart = 0,
+            GameRunning = false,
+            Spectators = new List<string>(),
+            Players = new List<PlayerEntry>
+            {
+                new PlayerEntry { PlayerId = myPlayerId, Name = "TestAI", Role = PlayerRole.AI, Character = CharacterType.RAPHAEL, Ready = true }
             }
         };
 
