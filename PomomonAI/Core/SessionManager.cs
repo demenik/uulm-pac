@@ -12,6 +12,7 @@ public class SessionManager
 {
     private readonly AIConfig _config;
     private readonly ServerConnectionService _network;
+    private readonly LobbyManager _lobbyManager;
 
     /// <summary>
     /// Gets or sets the action to perform when a fatal error occurs and the application needs to exit.
@@ -31,6 +32,7 @@ public class SessionManager
     {
         _config = config;
         _network = networkService;
+        _lobbyManager = new LobbyManager(_config, _network);
     }
 
     /// <summary>
@@ -76,9 +78,14 @@ public class SessionManager
     {
         try
         {
-            if (CurrentState == ClientState.InLobby || CurrentState == ClientState.InGame)
+            if (CurrentState == ClientState.InLobby)
             {
-                // TODO: Pass messages to lobby/ingame classes
+                await _lobbyManager.HandleMessageAsync(type, payload);
+                return;
+            }
+            else if (CurrentState == ClientState.InGame)
+            {
+                // TODO: Pass messages to ingame classes
                 return;
             }
 
@@ -181,6 +188,7 @@ public class SessionManager
         if (CurrentState == ClientState.JoiningLobby)
         {
             CurrentState = ClientState.InLobby;
+            _config.PlayerId = data.PlayerId;
             Log.Info($"[State] Successfully joined session! Assigned PlayerId: {data.PlayerId}");
         }
     }
