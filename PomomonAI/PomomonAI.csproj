@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="PomomonShared" Version="1.0.0" />
+    <PackageReference Include="CommandLineParser" Version="2.9.1" />
   </ItemGroup>
 
 </Project>
