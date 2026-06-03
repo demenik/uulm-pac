@@ -26,6 +26,12 @@ public class AIConfig
     public int ComplexityFactor { get; set; } = 10;
 
     /// <summary>
+    /// Optional specific Session ID to join. If not provided, an algorithmic selection is used.
+    /// </summary>
+    [Option('s', "session", Required = false, HelpText = "Optional Session ID to join directly.")]
+    public Guid? SessionId { get; set; }
+
+    /// <summary>
     /// Validates if all mandatory parameters are set and valid.
     /// </summary>
     /// <param name="errorMessage">Returns a detailed error message if validation fails.</param>

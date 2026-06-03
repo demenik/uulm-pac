@@ -34,6 +34,12 @@ public static class ArgumentParser
         )
             config.ComplexityFactor = cEnv;
 
+        if (
+            Environment.GetEnvironmentVariable("SESSION_ID") is string sessionEnv
+            && Guid.TryParse(sessionEnv, out Guid sEnv)
+        )
+            config.SessionId = sEnv;
+
         Parser.Default.ParseArguments(() => config, args).WithParsed(c => config = c);
 
         return config;
