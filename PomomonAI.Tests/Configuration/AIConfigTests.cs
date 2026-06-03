@@ -2,7 +2,7 @@ using PomomonAI.Configuration;
 
 namespace PomomonAI.Tests.Configuration;
 
-public class KiConfigTests
+public class AIConfigTests
 {
     [Theory]
     [InlineData("ws://localhost:1992", "Test-KI", 5, true)]
@@ -18,7 +18,7 @@ public class KiConfigTests
     public void Validate_Theory(string url, string name, int complexity, bool expectedValid)
     {
         // Arrange
-        var config = new KiConfig
+        var config = new AIConfig
         {
             ServerUrl = url,
             Name = name,

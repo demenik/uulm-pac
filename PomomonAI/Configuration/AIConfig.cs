@@ -5,7 +5,7 @@ namespace PomomonAI.Configuration;
 /// <summary>
 /// Contains the configuration data for the AI client, including Server URL and AI Name.
 /// </summary>
-public class KiConfig
+public class AIConfig
 {
     /// <summary>
     /// The full WebSocket URL of the game server (e.g., ws://localhost:1992).

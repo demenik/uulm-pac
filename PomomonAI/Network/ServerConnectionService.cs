@@ -9,13 +9,13 @@ namespace PomomonAI.Network;
 /// </summary>
 public class ServerConnectionService
 {
-    private readonly KiConfig _config;
+    private readonly AIConfig _config;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ServerConnectionService"/> class.
     /// </summary>
     /// <param name="config">The configuration of the client.</param>
-    public ServerConnectionService(KiConfig config)
+    public ServerConnectionService(AIConfig config)
     {
         _config = config;
     }
