@@ -1,8 +1,10 @@
 using PomomonAI.Configuration;
 using PomomonAI.Network;
 using PomomonAI.Tools;
+using PomomonShared.Models;
 
 Log.Info("Starting Pomomon Arena Champions - AI Client...");
+MessageExtensions.Role = NetworkRole.Client;
 
 var config = ArgumentParser.Parse(args);
 
