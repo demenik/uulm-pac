@@ -13,8 +13,14 @@ public class SessionManager
     private readonly AIConfig _config;
     private readonly ServerConnectionService _network;
 
+    /// <inheritdoc />
     public ClientState CurrentState { get; private set; } = ClientState.Disconnected;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SessionManager"/> class.
+    /// </summary>
+    /// <param name="config">The AI configuration.</param>
+    /// <param name="networkService">The server connection service.</param>
     public SessionManager(AIConfig config, ServerConnectionService networkService)
     {
         _config = config;
