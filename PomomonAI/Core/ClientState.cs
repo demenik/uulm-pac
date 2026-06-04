@@ -3,7 +3,7 @@ namespace PomomonAI.Core;
 /// <summary>
 /// Represents the general network and lifecycle state of the AI client.
 /// </summary>
-public enum ClientState
+public enum ClientStatus
 {
     /// <summary> The client is not connected to the server. </summary>
     Disconnected,
@@ -25,4 +25,23 @@ public enum ClientState
 
     /// <summary> The client encountered a fatal error and cannot proceed. </summary>
     Error,
+}
+
+/// <summary>
+/// Represents the complete state of the client, including its connection status and session data.
+/// </summary>
+public class ClientState
+{
+    /// <inheritdoc />
+    public ClientStatus Status { get; set; } = ClientStatus.Disconnected;
+
+    /// <summary>
+    /// The unique identifier assigned to this player by the server upon joining a session.
+    /// </summary>
+    public Guid? PlayerId { get; set; }
+
+    /// <summary>
+    /// The token used to reconnect to a session if the connection is lost.
+    /// </summary>
+    public Guid? ReconnectToken { get; set; }
 }

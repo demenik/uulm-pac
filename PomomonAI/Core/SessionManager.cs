@@ -21,7 +21,7 @@ public class SessionManager
     public Action<int> ExitHandler { get; set; } = Environment.Exit;
 
     /// <inheritdoc />
-    public ClientState CurrentState { get; private set; } = ClientState.Disconnected;
+    public ClientState State { get; private set; } = new ClientState();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SessionManager"/> class.
@@ -32,7 +32,7 @@ public class SessionManager
     {
         _config = config;
         _network = networkService;
-        _lobbyManager = new LobbyManager(_config, _network);
+        _lobbyManager = new LobbyManager(_config, _network, State);
     }
 
     /// <summary>
@@ -64,10 +64,10 @@ public class SessionManager
     /// </summary>
     private async Task OnConnectedAsync()
     {
-        CurrentState = ClientState.Connecting;
+        State.Status = ClientStatus.Connecting;
         Log.Info("[State] Connected. Sending HELLO_SERVER to fetch lobbies...");
 
-        CurrentState = ClientState.FetchingLobbies;
+        State.Status = ClientStatus.FetchingLobbies;
         if (_network != null)
         {
             await _network.SendMessageAsync(new HelloServerData());
@@ -78,11 +78,11 @@ public class SessionManager
     {
         try
         {
-            if (CurrentState == ClientState.InLobby)
+            if (State.Status == ClientStatus.InLobby)
             {
                 if (type == MessageType.GAME_START)
                 {
-                    CurrentState = ClientState.InGame;
+                    State.Status = ClientStatus.InGame;
                     Log.Info("[State] Game started! Transitioning to InGame state.");
                     return;
                 }
@@ -90,7 +90,7 @@ public class SessionManager
                 await _lobbyManager.HandleMessageAsync(type, payload);
                 return;
             }
-            else if (CurrentState == ClientState.InGame)
+            else if (State.Status == ClientStatus.InGame)
             {
                 if (type == MessageType.VICTORY)
                 {
@@ -127,7 +127,7 @@ public class SessionManager
 
     private async Task HandleHelloClientAsync(HelloClientData data)
     {
-        if (CurrentState != ClientState.FetchingLobbies)
+        if (State.Status != ClientStatus.FetchingLobbies)
             return;
 
         if (_config.SessionId.HasValue)
@@ -141,7 +141,7 @@ public class SessionManager
                 Log.Error(
                     $"[State] Fatal: Explicit Session ID '{_config.SessionId.Value}' was not found on the server. Exiting."
                 );
-                CurrentState = ClientState.Error;
+                State.Status = ClientStatus.Error;
                 ExitHandler(1);
                 return;
             }
@@ -181,7 +181,7 @@ public class SessionManager
 
     private async Task JoinSessionAsync(Guid sessionId)
     {
-        CurrentState = ClientState.JoiningLobby;
+        State.Status = ClientStatus.JoiningLobby;
         Log.Info($"[State] Sending CONNECT for session '{sessionId}'...");
 
         if (_network != null)
@@ -199,10 +199,10 @@ public class SessionManager
 
     private void HandleConnected(ConnectedData data)
     {
-        if (CurrentState == ClientState.JoiningLobby)
+        if (State.Status == ClientStatus.JoiningLobby)
         {
-            CurrentState = ClientState.InLobby;
-            _config.PlayerId = data.PlayerId;
+            State.Status = ClientStatus.InLobby;
+            State.PlayerId = data.PlayerId;
             Log.Info($"[State] Successfully joined session! Assigned PlayerId: {data.PlayerId}");
             ResetState();
         }
@@ -228,7 +228,7 @@ public class SessionManager
             if (_config.SessionId.HasValue)
             {
                 Log.Error("[State] Fatal error while connecting to explicitly provided session. Exiting.");
-                CurrentState = ClientState.Error;
+                State.Status = ClientStatus.Error;
                 ExitHandler(1);
             }
             else
@@ -241,7 +241,7 @@ public class SessionManager
 
     private async Task TriggerRetryAsync()
     {
-        CurrentState = ClientState.Disconnected;
+        State.Status = ClientStatus.Disconnected;
         await _network.ForceDisconnectAndRetryAsync();
     }
 

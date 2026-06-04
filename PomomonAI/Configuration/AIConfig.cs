@@ -32,11 +32,6 @@ public class AIConfig
     public Guid? SessionId { get; set; }
 
     /// <summary>
-    /// The unique identifier assigned to this player by the server upon joining a session.
-    /// </summary>
-    public Guid? PlayerId { get; set; }
-
-    /// <summary>
     /// Validates if all mandatory parameters are set and valid.
     /// </summary>
     /// <param name="errorMessage">Returns a detailed error message if validation fails.</param>

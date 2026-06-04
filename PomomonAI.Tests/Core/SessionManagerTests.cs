@@ -25,7 +25,7 @@ public class SessionManagerTests
         var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
 
         Assert.Contains("\"messageType\":\"HELLO_SERVER\"", json);
-        Assert.Equal(ClientState.FetchingLobbies, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.FetchingLobbies, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class SessionManagerTests
 
         Assert.True(env.HasExited);
         Assert.Equal(1, env.ExitCode);
-        Assert.Equal(ClientState.Error, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.Error, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class SessionManagerTests
 
         Assert.Contains("\"messageType\":\"CONNECT\"", connectJson);
         Assert.Contains(explicitSessionId.ToString(), connectJson);
-        Assert.Equal(ClientState.JoiningLobby, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.JoiningLobby, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class SessionManagerTests
         // Since it retries, the server socket will get a normal closure from the client
         var closeResult = await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
         Assert.Equal(WebSocketMessageType.Close, closeResult.MessageType);
-        Assert.Equal(ClientState.Disconnected, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.Disconnected, env.SessionManager.State.Status);
     }
 
     [Theory]
@@ -141,7 +141,7 @@ public class SessionManagerTests
         var connectJson = Encoding.UTF8.GetString(buffer, 0, result.Count);
 
         Assert.Contains(expectedWinnerId.ToString(), connectJson);
-        Assert.Equal(ClientState.JoiningLobby, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.JoiningLobby, env.SessionManager.State.Status);
     }
 
     [Theory]
@@ -163,7 +163,7 @@ public class SessionManagerTests
 
         var closeResult = await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
         Assert.Equal(WebSocketMessageType.Close, closeResult.MessageType);
-        Assert.Equal(ClientState.Disconnected, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.Disconnected, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -187,8 +187,8 @@ public class SessionManagerTests
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
 
         // State should transition to InLobby
-        await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InLobby);
-        Assert.Equal(ClientState.InLobby, env.SessionManager.CurrentState);
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.Status == ClientStatus.InLobby);
+        Assert.Equal(ClientStatus.InLobby, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -210,13 +210,13 @@ public class SessionManagerTests
         bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(connectedData.UncheckedToMessage()));
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
 
-        await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InLobby);
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.Status == ClientStatus.InLobby);
 
         var gameStartData = new GameStartData();
         bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(gameStartData.UncheckedToMessage()));
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
 
-        await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InGame);
-        Assert.Equal(ClientState.InGame, env.SessionManager.CurrentState);
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.Status == ClientStatus.InGame);
+        Assert.Equal(ClientStatus.InGame, env.SessionManager.State.Status);
     }
 }

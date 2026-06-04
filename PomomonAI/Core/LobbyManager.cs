@@ -12,6 +12,7 @@ public class LobbyManager
 {
     private readonly AIConfig _config;
     private readonly ServerConnectionService _network;
+    private readonly ClientState _state;
     private readonly Random _random;
 
     private bool _hasChosenCharacter;
@@ -21,10 +22,12 @@ public class LobbyManager
     /// </summary>
     /// <param name="config">The AI configuration.</param>
     /// <param name="networkService">The network service.</param>
-    public LobbyManager(AIConfig config, ServerConnectionService networkService)
+    /// <param name="clientState">The client state.</param>
+    public LobbyManager(AIConfig config, ServerConnectionService networkService, ClientState clientState)
     {
         _config = config;
         _network = networkService;
+        _state = clientState;
         _random = new Random();
     }
 
@@ -49,7 +52,7 @@ public class LobbyManager
 
     private async Task HandlePlayerInfoAsync(PlayerInfoData playerInfo)
     {
-        var myPlayer = playerInfo.Players.FirstOrDefault(p => p.PlayerId == _config.PlayerId);
+        var myPlayer = playerInfo.Players.FirstOrDefault(p => p.PlayerId == _state.PlayerId);
 
         if (myPlayer == null)
         {

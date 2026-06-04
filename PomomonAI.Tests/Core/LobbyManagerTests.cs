@@ -35,7 +35,7 @@ public class LobbyManagerTests
         bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(connectedData.UncheckedToMessage()));
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
 
-        await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InLobby);
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.Status == ClientStatus.InLobby);
     }
 
     [Fact]
