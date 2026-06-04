@@ -92,6 +92,13 @@ public class SessionManager
             }
             else if (CurrentState == ClientState.InGame)
             {
+                if (type == MessageType.VICTORY)
+                {
+                    CurrentState = ClientState.InLobby;
+                    Log.Info("[State] Match ended (VICTORY). Transitioning back to InLobby state.");
+                    ResetState();
+                    return;
+                }
                 // TODO: Pass messages to ingame classes
                 return;
             }
@@ -197,6 +204,7 @@ public class SessionManager
             CurrentState = ClientState.InLobby;
             _config.PlayerId = data.PlayerId;
             Log.Info($"[State] Successfully joined session! Assigned PlayerId: {data.PlayerId}");
+            ResetState();
         }
     }
 
@@ -235,5 +243,11 @@ public class SessionManager
     {
         CurrentState = ClientState.Disconnected;
         await _network.ForceDisconnectAndRetryAsync();
+    }
+
+    private void ResetState()
+    {
+        Log.Info("[State] Resetting internal state...");
+        _lobbyManager.Reset();
     }
 }

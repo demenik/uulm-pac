@@ -29,6 +29,14 @@ public class LobbyManager
     }
 
     /// <summary>
+    /// Resets the lobby manager state.
+    /// </summary>
+    public void Reset()
+    {
+        _hasChosenCharacter = false;
+    }
+
+    /// <summary>
     /// Handles incoming messages when the client is in the lobby state.
     /// </summary>
     public async Task HandleMessageAsync(MessageType type, object payload)
