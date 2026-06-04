@@ -69,9 +69,6 @@ public class IngameClass
     /// <returns>The <see cref="IngamePlayer"/> if found; otherwise, null.</returns>
     public IngamePlayer? GetPlayer(Guid playerId) => _ingamePlayers.GetValueOrDefault(playerId);
 
-
-
-
     /// <summary>
     /// Initializes a new instance of the <see cref="IngameClass"/> class.
     /// </summary>
