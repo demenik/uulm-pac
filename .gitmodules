@@ -1,0 +1,3 @@
+[submodule "standard-wiki"]
+	path = standard-wiki
+	url = https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/standard.wiki.git
