@@ -244,7 +244,7 @@ public class MovementPhase : IngamePhase
     public static void CheckTeamZActivation(IngameClass ingame, Session session, Random random)
     {
         int startRound = session.MatchConfig.Match.BlastOffRound;
-        if (ingame.CurrentRound >= startRound)
+        if (startRound > 0 && ingame.CurrentRound >= startRound)
         {
             if (!ingame.Board.IsTeamZActive)
             {
