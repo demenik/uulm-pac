@@ -115,7 +115,7 @@ public class SessionManager
             {
                 if (type == MessageType.VICTORY)
                 {
-                    CurrentState = ClientState.InLobby;
+                    State.Status = ClientStatus.InLobby;
                     Log.Info("[State] Match ended (VICTORY). Transitioning back to InLobby state.");
                     ResetState();
                     return;
@@ -226,12 +226,17 @@ public class SessionManager
 
     private void HandleConnected(ConnectedData data)
     {
+        bool wasReconnecting = State.Status == ClientStatus.Reconnecting;
+
         if (State.Status == ClientStatus.JoiningLobby || State.Status == ClientStatus.Reconnecting)
         {
             State.Status = ClientStatus.InLobby;
             State.PlayerId = data.PlayerId;
+            State.ReconnectToken = data.ReconnectToken;
             Log.Info($"[State] Successfully joined session! Assigned PlayerId: {data.PlayerId}");
-            ResetState();
+
+            if (!wasReconnecting)
+                ResetState();
         }
     }
 
