@@ -701,7 +701,7 @@ public class MovementPhaseTests
     {
         // Arrange
         var matchConfig = MatchConfig.Default;
-        matchConfig.Match.BlastOffRound = 3;
+        matchConfig.BlastOffRound = 3;
 
         var session = new Session(Guid.NewGuid(), matchConfig, BoardConfig.Default, 10);
         var ingame = new IngameClass(session);
@@ -723,7 +723,7 @@ public class MovementPhaseTests
     {
         // Arrange
         var matchConfig = MatchConfig.Default;
-        matchConfig.Match.BlastOffRound = 3;
+        matchConfig.BlastOffRound = 3;
 
         var boardConfig = new BoardConfig
         {
@@ -762,7 +762,7 @@ public class MovementPhaseTests
     {
         // Arrange
         var matchConfig = MatchConfig.Default;
-        matchConfig.Match.BlastOffRound = 1;
+        matchConfig.BlastOffRound = 1;
 
         var boardConfig = new BoardConfig
         {
@@ -813,7 +813,7 @@ public class MovementPhaseTests
     {
         // Arrange
         var matchConfig = MatchConfig.Default;
-        matchConfig.Match.BlastOffRound = 1;
+        matchConfig.BlastOffRound = 1;
 
         var boardConfig = new BoardConfig
         {
@@ -864,8 +864,8 @@ public class MovementPhaseTests
     {
         // Arrange
         var matchConfig = MatchConfig.Default;
-        matchConfig.Match.BlastOffRound = 1;
-        matchConfig.Match.KidnappingFactor = 0.42f;
+        matchConfig.BlastOffRound = 1;
+        matchConfig.KidnappingFactor = 0.42f;
 
         var boardConfig = new BoardConfig
         {
@@ -928,8 +928,8 @@ public class MovementPhaseTests
     {
         // Arrange
         var matchConfig = MatchConfig.Default;
-        matchConfig.Match.BlastOffRound = 1;
-        matchConfig.Match.KidnappingFactor = 0.42f;
+        matchConfig.BlastOffRound = 1;
+        matchConfig.KidnappingFactor = 0.42f;
 
         var boardConfig = new BoardConfig
         {
@@ -994,8 +994,8 @@ public class MovementPhaseTests
     {
         // Arrange
         var matchConfig = MatchConfig.Default;
-        matchConfig.Match.BlastOffRound = 1;
-        matchConfig.Match.KidnappingFactor = 0.42f;
+        matchConfig.BlastOffRound = 1;
+        matchConfig.KidnappingFactor = 0.42f;
 
         var boardConfig = new BoardConfig
         {

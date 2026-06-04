@@ -31,9 +31,9 @@ namespace PomomonServer.Services
                 throw new InvalidDataException("MaxRounds needs to be greater than 0.");
             if (config.Match.PomFleeChance < 0f || config.Match.PomFleeChance > 1f)
                 throw new InvalidDataException("PomFleeChance must be between 0 and 1.");
-            if (config.Match.BlastOffRound < 0)
+            if (config.BlastOffRound < 0)
                 throw new InvalidDataException("BlastOffRound must be atleast 0.");
-            if (config.Match.KidnappingFactor < 0f || config.Match.KidnappingFactor > 1f)
+            if (config.KidnappingFactor < 0f || config.KidnappingFactor > 1f)
                 throw new InvalidDataException("KidnappingFactor must be between 0 and 1.");
 
             var requiredTileTypes = new[] { TileType.NORMAL, TileType.BERRYFARM, TileType.ARENA };

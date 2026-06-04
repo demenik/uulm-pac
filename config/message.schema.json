@@ -663,20 +663,6 @@
                               "integer"
                             ],
                             "pattern": "^-?(?:0|[1-9]\\d*)$"
-                          },
-                          "blastOffRound": {
-                            "type": [
-                              "string",
-                              "integer"
-                            ],
-                            "pattern": "^-?(?:0|[1-9]\\d*)$"
-                          },
-                          "kidnappingFactor": {
-                            "type": [
-                              "string",
-                              "number"
-                            ],
-                            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
                           }
                         },
                         "required": [
@@ -960,6 +946,20 @@
                         "required": [
                           "calculationConstants"
                         ]
+                      },
+                      "blastOffRound": {
+                        "type": [
+                          "string",
+                          "integer"
+                        ],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                      },
+                      "kidnappingFactor": {
+                        "type": [
+                          "string",
+                          "number"
+                        ],
+                        "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?(?:[eE][\u002B-]?\\d\u002B)?$"
                       }
                     },
                     "required": [
@@ -1266,6 +1266,15 @@
                   "gained",
                   "total"
                 ]
+              }
+            },
+            "lostPoms": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "$ref": "#/properties/data/properties/poms/items"
               }
             }
           },

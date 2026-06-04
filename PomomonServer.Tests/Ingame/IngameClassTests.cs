@@ -643,13 +643,13 @@ public class IngameClassTests
     {
         // Arrange
         var json = @"{
+            ""blastOffRound"": 6,
+            ""kidnappingFactor"": 0.42,
             ""match"": {
                 ""maxRounds"": 20,
                 ""maxStrikes"": 3,
                 ""pomFleeChance"": 0.25,
                 ""arenaExtraHunger"": 2,
-                ""blastOffRound"": 6,
-                ""kidnappingFactor"": 0.42,
                 ""pomsToCaptureTile"": {
                     ""NORMAL"": 5,
                     ""BERRYFARM"": 7,
@@ -719,8 +719,8 @@ public class IngameClassTests
         var config = PomomonServer.Services.MatchConfigValidator.ParseAndValidate(json);
 
         // Assert
-        Assert.Equal(6, config.Match.BlastOffRound);
-        Assert.Equal(0.42f, config.Match.KidnappingFactor);
+        Assert.Equal(6, config.BlastOffRound);
+        Assert.Equal(0.42f, config.KidnappingFactor);
     }
 
 

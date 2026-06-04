@@ -243,7 +243,7 @@ public class MovementPhase : IngamePhase
     /// <param name="random">The random number generator.</param>
     public static void CheckTeamZActivation(IngameClass ingame, Session session, Random random)
     {
-        int startRound = session.MatchConfig.Match.BlastOffRound;
+        int startRound = session.MatchConfig.BlastOffRound;
         if (ingame.CurrentRound >= startRound)
         {
             if (!ingame.Board.IsTeamZActive)
@@ -333,7 +333,7 @@ public class MovementPhase : IngamePhase
     {
         if (territory.Teams.TryGetValue(playerId, out var team))
         {
-            float stealPercentage = Session.MatchConfig.Match.KidnappingFactor;
+            float stealPercentage = Session.MatchConfig.KidnappingFactor;
 
             var pomsByType = new Dictionary<PomType, List<Pom>>();
             foreach (PomType type in Enum.GetValues<PomType>())
