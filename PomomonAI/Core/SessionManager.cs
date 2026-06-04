@@ -65,11 +65,25 @@ public class SessionManager
     private async Task OnConnectedAsync()
     {
         State.Status = ClientStatus.Connecting;
-        Log.Info("[State] Connected. Sending HELLO_SERVER to fetch lobbies...");
+        Log.Info("[State] Connected. Checking if a reconnect is possible...");
 
-        State.Status = ClientStatus.FetchingLobbies;
-        if (_network != null)
+        if (State.ReconnectToken.HasValue && State.PlayerId.HasValue && State.SessionId.HasValue)
         {
+            State.Status = ClientStatus.Reconnecting;
+            Log.Info($"[State] Sending RECONNECT for session '{State.SessionId.Value}'...");
+            await _network.SendMessageAsync(
+                new ReconnectData
+                {
+                    PlayerId = State.PlayerId.Value,
+                    SessionId = State.SessionId.Value,
+                    ReconnectToken = State.ReconnectToken.Value,
+                }
+            );
+        }
+        else
+        {
+            State.Status = ClientStatus.FetchingLobbies;
+            Log.Info("[State] Sending HELLO_SERVER to fetch lobbies...");
             await _network.SendMessageAsync(new HelloServerData());
         }
     }
@@ -84,6 +98,13 @@ public class SessionManager
                 {
                     State.Status = ClientStatus.InGame;
                     Log.Info("[State] Game started! Transitioning to InGame state.");
+                    return;
+                }
+
+                if (type == MessageType.GAMESTATE)
+                {
+                    State.Status = ClientStatus.InGame;
+                    Log.Info("[State] Received GAMESTATE while in lobby. Transitioning to InGame state.");
                     return;
                 }
 
@@ -116,6 +137,11 @@ public class SessionManager
                 case MessageType.ERROR:
                     if (payload is ErrorData errorData)
                         HandleError(errorData);
+                    break;
+                case MessageType.GAMESTATE:
+                    State.Status = ClientStatus.InGame;
+                    Log.Info("[State] Received GAMESTATE. Transitioning to InGame state.");
+                    // TODO: Pass gamestate to ingame class
                     break;
             }
         }
@@ -182,6 +208,7 @@ public class SessionManager
     private async Task JoinSessionAsync(Guid sessionId)
     {
         State.Status = ClientStatus.JoiningLobby;
+        State.SessionId = sessionId;
         Log.Info($"[State] Sending CONNECT for session '{sessionId}'...");
 
         if (_network != null)
@@ -199,7 +226,7 @@ public class SessionManager
 
     private void HandleConnected(ConnectedData data)
     {
-        if (State.Status == ClientStatus.JoiningLobby)
+        if (State.Status == ClientStatus.JoiningLobby || State.Status == ClientStatus.Reconnecting)
         {
             State.Status = ClientStatus.InLobby;
             State.PlayerId = data.PlayerId;
@@ -211,6 +238,32 @@ public class SessionManager
     private void HandleError(ErrorData data)
     {
         Log.Error($"[State] Received server error: {data.Code} - {data.Reason}");
+
+        bool isReconnectError = data.Code switch
+        {
+            ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST => true,
+            ErrorCode.PLAYER_DOESNT_EXIST => true,
+            ErrorCode.SESSION_DOESNT_EXIST => true,
+            ErrorCode.KICKED => true,
+            _ => false
+        };
+
+        if (State.Status == ClientStatus.Reconnecting && isReconnectError)
+        {
+            Log.Warning("[State] Reconnect failed or was rejected. Falling back to clean join.");
+            State.ReconnectToken = null;
+            State.PlayerId = null;
+            State.SessionId = null;
+
+            if (_config.SessionId.HasValue)
+            {
+                Log.Info("[State] Falling back to explicitly provided session...");
+                State.SessionId = _config.SessionId.Value;
+            }
+
+            _ = TriggerRetryAsync();
+            return;
+        }
 
         bool isLobbyJoinError = data.Code switch
         {

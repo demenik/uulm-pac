@@ -11,6 +11,9 @@ public enum ClientStatus
     /// <summary> The client is attempting to establish a WebSocket connection. </summary>
     Connecting,
 
+    /// <summary> The client is attempting to reconnect to a session. </summary>
+    Reconnecting,
+
     /// <summary> The client is fetching available sessions from the server. </summary>
     FetchingLobbies,
 
@@ -44,4 +47,9 @@ public class ClientState
     /// The token used to reconnect to a session if the connection is lost.
     /// </summary>
     public Guid? ReconnectToken { get; set; }
+
+    /// <summary>
+    /// The unique identifier of the session the client is connected to or trying to reconnect to.
+    /// </summary>
+    public Guid? SessionId { get; set; }
 }
