@@ -110,9 +110,8 @@ public class ServerConnectionServiceTests
     [Fact]
     public async Task RunAsync_ConnectionError_LogsError()
     {
-        var (httpUrl, wsUrl) = Helpers.GetUrls();
-        // Use an invalid port to simulate a connection error (assuming it's not open)
-        var config = new AIConfig { ServerUrl = wsUrl, Name = "TestAI" };
+        // Use an invalid hostname to simulate a connection error (fails DNS lookup instantly)
+        var config = new AIConfig { ServerUrl = "ws://invalid.example/", Name = "TestAI" };
         var service = new ServerConnectionService(config);
 
         var sw = new StringWriter();

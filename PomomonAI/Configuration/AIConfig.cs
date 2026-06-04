@@ -60,7 +60,7 @@ public class AIConfig
         if (missingParams.Count > 0)
         {
             errorMessage =
-                $"Missing or invalid parameters:\n- {string.Join("\n- ", missingParams)}\n\nUsage: PomomonAI --url <URL> [--name <Name>] [--complexity <1-10>]";
+                $"Missing or invalid parameters:\n- {string.Join("\n- ", missingParams)}\n\nUsage: PomomonAI --url <URL> [--name <Name>] [--complexity <1-10>] [-- session <Guid>]";
             return false;
         }
 
