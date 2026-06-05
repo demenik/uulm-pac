@@ -38,6 +38,11 @@ public class GameManager
     {
         _state.AiPlayerState.OwnedBerries =
             supplyUpdate.BerriesAmount.FirstOrDefault(p => p.PlayerId == _state.PlayerId)?.Total ?? 0;
+
+        foreach (var p in supplyUpdate.Poms)
+        {
+            _state.AiPlayerState.Poms.FirstOrDefault(kv => kv.Key == p.PomId).Value.Fed = p.Fed;
+        }
     }
 
     /// <summary>
