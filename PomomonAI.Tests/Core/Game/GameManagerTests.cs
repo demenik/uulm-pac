@@ -8,14 +8,23 @@ namespace PomomonAI.Tests.Core.Game;
 public class GameManagerTests
 {
     [Fact]
-    public void CleanseForGamestart_ReinitializesAIPlayerState()
+    public void CleanseForGamestart_ResetsAIPlayerStateInPlace()
     {
         // Arrange
         var state = new ClientState();
         var manager = new GameManager(state);
 
-        // Pre-assert: It's initialized to a default instance
-        Assert.NotNull(state.AiPlayerState);
+        state.AiPlayerState.OwnedBerries = 15;
+        state.AiPlayerState.Poms[Guid.NewGuid()] = new Pom
+        {
+            PomId = Guid.NewGuid(),
+            OwnerId = Guid.NewGuid(),
+            Type = PomType.WATER,
+            X = 1,
+            Y = 1,
+            Fed = true
+        };
+
         var originalState = state.AiPlayerState;
 
         // Act
@@ -23,7 +32,6 @@ public class GameManagerTests
 
         // Assert
         Assert.NotNull(state.AiPlayerState);
-        Assert.NotSame(originalState, state.AiPlayerState);
         Assert.Empty(state.AiPlayerState.Poms);
         Assert.Equal(0, state.AiPlayerState.OwnedBerries);
     }
