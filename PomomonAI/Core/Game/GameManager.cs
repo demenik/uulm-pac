@@ -1,4 +1,5 @@
-﻿using PomomonShared.Models;
+﻿using PomomonAI.Tools;
+using PomomonShared.Models;
 
 namespace PomomonAI.Core.Game;
 
@@ -38,6 +39,7 @@ public class GameManager
     {
         _state.AiPlayerState.OwnedBerries =
             supplyUpdate.BerriesAmount.FirstOrDefault(p => p.PlayerId == _state.PlayerId)?.Total ?? 0;
+        Log.Info($"[InGame] Supply update received. Owned berries: {_state.AiPlayerState.OwnedBerries}");
 
         foreach (var p in supplyUpdate.Poms)
         {
