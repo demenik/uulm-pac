@@ -1,4 +1,5 @@
 using PomomonAI.Configuration;
+using PomomonAI.Core.Game;
 using PomomonAI.Network;
 using PomomonAI.Tools;
 using PomomonShared.Models;
@@ -13,6 +14,7 @@ public class SessionManager
     private readonly AIConfig _config;
     private readonly ServerConnectionService _network;
     private readonly LobbyManager _lobbyManager;
+    private readonly GameManager _gameManager;
 
     /// <summary>
     /// Gets or sets the action to perform when a fatal error occurs and the application needs to exit.
@@ -33,6 +35,7 @@ public class SessionManager
         _config = config;
         _network = networkService;
         _lobbyManager = new LobbyManager(_config, _network, State);
+        _gameManager = new GameManager(State);
     }
 
     /// <summary>
@@ -92,11 +95,12 @@ public class SessionManager
     {
         try
         {
-            if (State.Status == ClientStatus.InLobby)
+            if (State.Status == ClientStatus.InLobby) //TODO: change to switches?
             {
                 if (type == MessageType.GAME_START)
                 {
                     State.Status = ClientStatus.InGame;
+                    _gameManager.CleanseForGamestart();
                     Log.Info("[State] Game started! Transitioning to InGame state.");
                     return;
                 }
@@ -111,7 +115,7 @@ public class SessionManager
                 await _lobbyManager.HandleMessageAsync(type, payload);
                 return;
             }
-            else if (State.Status == ClientStatus.InGame)
+            if (State.Status == ClientStatus.InGame)
             {
                 if (type == MessageType.VICTORY)
                 {
@@ -120,7 +124,8 @@ public class SessionManager
                     ResetState();
                     return;
                 }
-                // TODO: Pass messages to ingame classes
+
+                await _gameManager.HandleMessageAsync(type, payload);
                 return;
             }
 
