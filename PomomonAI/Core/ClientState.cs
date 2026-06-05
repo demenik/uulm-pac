@@ -1,3 +1,4 @@
+using PomomonAI.Core.Game;
 namespace PomomonAI.Core;
 
 /// <summary>
@@ -52,4 +53,9 @@ public class ClientState
     /// The unique identifier of the session the client is connected to or trying to reconnect to.
     /// </summary>
     public Guid? SessionId { get; set; }
+
+    /// <summary>
+    /// The current state of the AI player including owned Berries and any other relevant game data.
+    /// </summary>
+    public AIPlayerState AiPlayerState { get; set; }
 }
