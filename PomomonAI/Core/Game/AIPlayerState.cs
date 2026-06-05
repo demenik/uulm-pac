@@ -10,5 +10,12 @@ public class AIPlayerState // TODO: maybe include AIs player state into whole bo
     public int OwnedBerries { get; set; } = 0;
 
     /// <summary>  </summary>
-    public Dictionary<Guid, Pom> Poms = new();
+    public Dictionary<Guid, Pom> Poms = new(); // TODO: delete if not needed
+
+    /// <summary> Resets PlayerStates of the AI</summary>
+    public void Reset()
+    {
+        OwnedBerries = 0;
+        Poms.Clear();
+    }
 }

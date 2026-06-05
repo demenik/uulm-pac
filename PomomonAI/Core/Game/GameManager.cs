@@ -52,6 +52,6 @@ public class GameManager
     /// </summary>
     public void CleanseForGamestart()
     {
-        _state.AiPlayerState = new AIPlayerState();
+        _state.AiPlayerState.Reset();
     }
 }
