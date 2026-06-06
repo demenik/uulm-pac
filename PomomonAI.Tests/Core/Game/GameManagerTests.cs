@@ -108,6 +108,79 @@ public class GameManagerTests
         Assert.False(state.Enemies[enemyId].OwnedPoms[pomId2].Fed);
         Assert.Equal(3, state.Enemies[enemyId].OwnedPoms[pomId2].X);
     }
+
+    [Fact]
+    public async Task HandleMessageAsync_SupplyUpdate_UpdatesEnemyBerriesAndCreatesEnemyState()
+    {
+        // Arrange
+        var myPlayerId = Guid.NewGuid();
+        var enemyPlayerId = Guid.NewGuid();
+        var state = new ClientState { PlayerId = myPlayerId };
+        var manager = new GameManager(state);
+        manager.Reset();
+
+        var supplyUpdate = new SupplyUpdateData
+        {
+            Poms = [],
+            BerriesAmount =
+            [
+                new BerryInfo { PlayerId = myPlayerId, Spent = 0, Gained = 0, Total = 10 },
+                new BerryInfo { PlayerId = enemyPlayerId, Spent = 3, Gained = 7, Total = 14 }
+            ]
+        };
+
+        // Act
+        await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
+
+        // Assert
+        Assert.True(state.Enemies.ContainsKey(enemyPlayerId));
+        Assert.Equal(14, state.Enemies[enemyPlayerId].OwnedBerries);
+        Assert.Equal(3, state.Enemies[enemyPlayerId].Spent);
+        Assert.Equal(7, state.Enemies[enemyPlayerId].Gained);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_SupplyUpdate_ClearsOldPoms()
+    {
+        // Arrange
+        var myPlayerId = Guid.NewGuid();
+        var enemyPlayerId = Guid.NewGuid();
+        var state = new ClientState { PlayerId = myPlayerId };
+        var manager = new GameManager(state);
+        manager.Reset();
+
+        var oldOwnPomId = Guid.NewGuid();
+        var oldEnemyPomId = Guid.NewGuid();
+
+        state.AiPlayerState.OwnedPoms[oldOwnPomId] = new Pom { PomId = oldOwnPomId, OwnerId = myPlayerId, Type = PomType.WATER, X = 1, Y = 1, Fed = false };
+        state.Enemies[enemyPlayerId] = new EnemyState { PlayerId = enemyPlayerId };
+        state.Enemies[enemyPlayerId].OwnedPoms[oldEnemyPomId] = new Pom { PomId = oldEnemyPomId, OwnerId = enemyPlayerId, Type = PomType.FIRE, X = 2, Y = 2, Fed = false };
+
+        var newOwnPomId = Guid.NewGuid();
+        var supplyUpdate = new SupplyUpdateData
+        {
+            Poms =
+            [
+                new Pom { PomId = newOwnPomId, OwnerId = myPlayerId, Type = PomType.PLANT, X = 3, Y = 3, Fed = true }
+            ],
+            BerriesAmount =
+            [
+                new BerryInfo { PlayerId = myPlayerId, Spent = 0, Gained = 0, Total = 10 },
+                new BerryInfo { PlayerId = enemyPlayerId, Spent = 0, Gained = 0, Total = 10 }
+            ]
+        };
+
+        // Act
+        await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
+
+        // Assert
+        Assert.False(state.AiPlayerState.OwnedPoms.ContainsKey(oldOwnPomId));
+        Assert.False(state.Enemies[enemyPlayerId].OwnedPoms.ContainsKey(oldEnemyPomId));
+
+        Assert.True(state.AiPlayerState.OwnedPoms.ContainsKey(newOwnPomId));
+        Assert.Equal(PomType.PLANT, state.AiPlayerState.OwnedPoms[newOwnPomId].Type);
+    }
+
     [Fact]
     public void Reset_ClearsEnemiesAndAIPlayerState()
     {
