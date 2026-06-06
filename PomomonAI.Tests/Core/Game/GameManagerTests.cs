@@ -108,4 +108,21 @@ public class GameManagerTests
         Assert.False(state.Enemies[enemyId].OwnedPoms[pomId2].Fed);
         Assert.Equal(3, state.Enemies[enemyId].OwnedPoms[pomId2].X);
     }
+    [Fact]
+    public void Reset_ClearsEnemiesAndAIPlayerState()
+    {
+        // Arrange
+        var state = new ClientState();
+        var manager = new GameManager(state);
+
+        state.AiPlayerState.OwnedBerries = 10;
+        state.Enemies[Guid.NewGuid()] = new EnemyState { PlayerId = Guid.NewGuid() };
+
+        // Act
+        manager.Reset();
+
+        // Assert
+        Assert.Equal(0, state.AiPlayerState.OwnedBerries);
+        Assert.Empty(state.Enemies);
+    }
 }
