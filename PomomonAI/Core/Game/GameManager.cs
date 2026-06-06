@@ -26,9 +26,13 @@ public class GameManager
     /// <param name="payload">The message payload.</param>
     public Task HandleMessageAsync(MessageType type, object payload)
     {
-        if (type == MessageType.SUPPLY_UPDATE && payload is SupplyUpdateData supplyUpdate)
-        {
-            HandleSupplyUpdate(supplyUpdate); // Not asynchron, because there is no decision to be made and send
+        switch (type, payload) {
+            case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):
+                HandleSupplyUpdate(supplyUpdate);
+                break;
+            default:
+                Log.Warning($"Unhandled message type: {type}");
+                break;
         }
 
         // TODO: Handle PhaseStart and GameState and rest
@@ -50,7 +54,7 @@ public class GameManager
     /// <summary>
     /// Resets the game manager state.
     /// </summary>
-    public void CleanseForGamestart()
+    public void Reset()
     {
         _state.AiPlayerState.Reset();
     }

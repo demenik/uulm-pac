@@ -100,7 +100,7 @@ public class SessionManager
                 if (type == MessageType.GAME_START)
                 {
                     State.Status = ClientStatus.InGame;
-                    _gameManager.CleanseForGamestart();
+                    _gameManager.Reset();
                     Log.Info("[State] Game started! Transitioning to InGame state.");
                     return;
                 }
