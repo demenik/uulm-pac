@@ -21,6 +21,6 @@ public class AIPlayerState // TODO: maybe include AIs player state into whole bo
 
     /// <summary>
     /// Checks wether an amount of berries can be spent.
-	  /// </summary>
-	  public bool CanAfford(int cost) => OwnedBerries >= cost;
+    /// </summary>
+    public bool CanAfford(int cost) => OwnedBerries >= cost;
 }

@@ -1,4 +1,4 @@
-﻿using PomomonAI.Tools;
+using PomomonAI.Tools;
 using PomomonShared.Models;
 
 namespace PomomonAI.Core.Game;
@@ -26,7 +26,8 @@ public class GameManager
     /// <param name="payload">The message payload.</param>
     public Task HandleMessageAsync(MessageType type, object payload)
     {
-        switch (type, payload) {
+        switch (type, payload)
+        {
             case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):
                 HandleSupplyUpdate(supplyUpdate);
                 break;
