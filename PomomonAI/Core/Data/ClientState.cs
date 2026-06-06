@@ -62,4 +62,40 @@ public class ClientState
     /// The current state of the AI player including owned Berries and any other relevant game data.
     /// </summary>
     public AIPlayerState AiPlayerState { get; set; } = new AIPlayerState();
+
+    /// <summary>
+    /// A dictionary mapping enemy player IDs to their current state.
+    /// </summary>
+    public Dictionary<Guid, EnemyState> Enemies { get; set; } = new();
+
+    /// <summary>
+    /// Resets the state of all enemy players by clearing the dictionary.
+    /// </summary>
+    public void ResetEnemies()
+    {
+        Enemies.Clear();
+    }
 }
+
+/// <summary>
+/// A dataclass for enemy clients.
+/// </summary>
+public class EnemyState
+{
+    /// <summary> </summary>
+    public Guid PlayerId { get; set; } = Guid.Empty;
+
+    /// <summary> </summary>
+    public Dictionary<Guid, Pom> OwnedPoms { get; set; } = new();
+
+    /// <summary> </summary>
+    public int OwnedBerries { get; set; }
+
+    /// <summary> </summary>
+    public int Spent { get; set; }
+
+    /// <summary> </summary>
+    public int Gained { get; set; }
+
+}
+

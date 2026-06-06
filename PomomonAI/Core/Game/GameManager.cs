@@ -42,13 +42,49 @@ public class GameManager
 
     private void HandleSupplyUpdate(SupplyUpdateData supplyUpdate)
     {
-        _state.AiPlayerState.OwnedBerries =
-            supplyUpdate.BerriesAmount.FirstOrDefault(p => p.PlayerId == _state.PlayerId)?.Total ?? 0;
-        Log.Info($"[InGame] Supply update received. Owned berries: {_state.AiPlayerState.OwnedBerries}");
+        foreach (var bInfo in supplyUpdate.BerriesAmount)
+        {
+            if (bInfo.PlayerId == _state.PlayerId)
+            {
+                _state.AiPlayerState.OwnedBerries = bInfo.Total;
+                _state.AiPlayerState.SpentBerries = bInfo.Spent;
+                _state.AiPlayerState.GainedBerries = bInfo.Gained;
+                Log.Info($"[InGame] Supply update received. Owned berries: {_state.AiPlayerState.OwnedBerries}");
+                continue;
+            }
+
+            if (!_state.Enemies.TryGetValue(bInfo.PlayerId, out var enemyState))
+            {
+                enemyState = new EnemyState { PlayerId = bInfo.PlayerId };
+                _state.Enemies.Add(bInfo.PlayerId, enemyState);
+            }
+
+            enemyState.OwnedBerries = bInfo.Total;
+            enemyState.Spent = bInfo.Spent;
+            enemyState.Gained = bInfo.Gained;
+        }
+
+        _state.AiPlayerState.OwnedPoms.Clear();
+        foreach (var enemy in _state.Enemies.Values)
+        {
+            enemy.OwnedPoms.Clear();
+        }
 
         foreach (var p in supplyUpdate.Poms)
         {
-            _state.AiPlayerState.OwnedPoms.FirstOrDefault(kv => kv.Key == p.PomId).Value.Fed = p.Fed;
+            if (p.OwnerId == _state.PlayerId)
+            {
+                _state.AiPlayerState.OwnedPoms[p.PomId] = p;
+                continue;
+            }
+
+            if (!_state.Enemies.TryGetValue(p.OwnerId, out var enemyState))
+            {
+                enemyState = new EnemyState { PlayerId = p.OwnerId };
+                _state.Enemies.Add(p.OwnerId, enemyState);
+            }
+
+            enemyState.OwnedPoms[p.PomId] = p;
         }
     }
 
@@ -58,5 +94,6 @@ public class GameManager
     public void Reset()
     {
         _state.AiPlayerState.Reset();
+        _state.ResetEnemies();
     }
 }

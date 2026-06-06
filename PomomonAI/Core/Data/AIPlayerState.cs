@@ -9,8 +9,14 @@ public class AIPlayerState // TODO: maybe include AIs player state into whole bo
     /// <summary> Gets or sets Berries owned by the AI. </summary>
     public int OwnedBerries { get; set; } = 0;
 
+    /// <summary> Gets or sets Berries owned by the AI. </summary>
+    public int SpentBerries { get; set; } = 0;
+
+    /// <summary> Gets or sets Berries owned by the AI. </summary>
+    public int GainedBerries { get; set; } = 0;
+
     /// <summary>  </summary>
-    public Dictionary<Guid, Pom> OwnedPoms { get; set; } = new(); // TODO: delete if not needed
+    public Dictionary<Guid, Pom> OwnedPoms { get; set; } = new();
 
     /// <summary> Resets PlayerStates of the AI</summary>
     public void Reset()
