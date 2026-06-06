@@ -28,7 +28,7 @@ public class GameManagerTests
         var originalState = state.AiPlayerState;
 
         // Act
-        manager.CleanseForGamestart();
+        manager.Reset();
 
         // Assert
         Assert.NotNull(state.AiPlayerState);
@@ -43,7 +43,7 @@ public class GameManagerTests
         var myPlayerId = Guid.NewGuid();
         var state = new ClientState { PlayerId = myPlayerId };
         var manager = new GameManager(state);
-        manager.CleanseForGamestart();
+        manager.Reset();
 
         var supplyUpdate = new SupplyUpdateData
         {
@@ -69,7 +69,7 @@ public class GameManagerTests
         var myPlayerId = Guid.NewGuid();
         var state = new ClientState { PlayerId = myPlayerId };
         var manager = new GameManager(state);
-        manager.CleanseForGamestart();
+        manager.Reset();
 
         var pomId1 = Guid.NewGuid();
         var pomId2 = Guid.NewGuid();
