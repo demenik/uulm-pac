@@ -190,4 +190,33 @@ public class SessionManagerTests
         await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InLobby);
         Assert.Equal(ClientState.InLobby, env.SessionManager.CurrentState);
     }
+
+    [Fact]
+    public async Task SessionManager_ReceivesGameStart_TransitionsToInGame()
+    {
+        await using var env = await Helpers.SetupSessionManagerAsync();
+
+        var buffer = new byte[8192];
+        await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+
+        var sessions = new List<SessionInfo> { new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 4, GameRunning = false, GameConfig = null, BoardConfig = null } };
+        var helloClient = new HelloClientData { Sessions = sessions };
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(helloClient.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None); // CONNECT
+
+        var connectedData = new ConnectedData { PlayerId = Guid.NewGuid(), ReconnectToken = Guid.NewGuid() };
+        bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(connectedData.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InLobby);
+
+        var gameStartData = new GameStartData();
+        bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(gameStartData.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InGame);
+        Assert.Equal(ClientState.InGame, env.SessionManager.CurrentState);
+    }
 }
