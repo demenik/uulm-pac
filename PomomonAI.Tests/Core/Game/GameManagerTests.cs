@@ -94,16 +94,18 @@ public class GameManagerTests
         await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
 
         // Assert
-        Assert.Equal(2, state.AiPlayerState.OwnedPoms.Count);
+        Assert.Single(state.AiPlayerState.OwnedPoms);
 
         Assert.True(state.AiPlayerState.OwnedPoms.ContainsKey(pomId1));
         Assert.Equal(PomType.WATER, state.AiPlayerState.OwnedPoms[pomId1].Type);
         Assert.True(state.AiPlayerState.OwnedPoms[pomId1].Fed);
         Assert.Equal(1, state.AiPlayerState.OwnedPoms[pomId1].X);
 
-        Assert.True(state.AiPlayerState.OwnedPoms.ContainsKey(pomId2));
-        Assert.Equal(PomType.FIRE, state.AiPlayerState.OwnedPoms[pomId2].Type);
-        Assert.False(state.AiPlayerState.OwnedPoms[pomId2].Fed);
-        Assert.Equal(3, state.AiPlayerState.OwnedPoms[pomId2].X);
+        Assert.Single(state.Enemies);
+        var enemyId = state.Enemies.Keys.First();
+        Assert.True(state.Enemies[enemyId].OwnedPoms.ContainsKey(pomId2));
+        Assert.Equal(PomType.FIRE, state.Enemies[enemyId].OwnedPoms[pomId2].Type);
+        Assert.False(state.Enemies[enemyId].OwnedPoms[pomId2].Fed);
+        Assert.Equal(3, state.Enemies[enemyId].OwnedPoms[pomId2].X);
     }
 }
