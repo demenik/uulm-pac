@@ -11,7 +11,8 @@ namespace PomomonAI.Network;
 public class ServerConnectionService
 {
     private readonly AIConfig _config;
-    private readonly ClientWebSocket _clientWebSocket;
+    private ClientWebSocket? _clientWebSocket;
+    private bool _forceRetry;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ServerConnectionService"/> class.
@@ -20,15 +21,23 @@ public class ServerConnectionService
     public ServerConnectionService(AIConfig config)
     {
         _config = config;
-        _clientWebSocket = new ClientWebSocket();
     }
 
     /// <summary>
     /// Executes the connection logic.
     /// </summary>
+    /// <param name="onConnected">Callback invoked when the connection is established.</param>
+    /// <param name="onMessageReceived">Callback invoked when a message is received.</param>
     /// <param name="stoppingToken">A token that signals when the service should be stopped.</param>
-    public async Task RunAsync(CancellationToken stoppingToken)
+    public async Task RunAsync(
+        Func<Task> onConnected,
+        Func<MessageType, object, Task> onMessageReceived,
+        CancellationToken stoppingToken
+    )
     {
+        _clientWebSocket = new ClientWebSocket();
+        _forceRetry = false;
+
         var serverUri = new Uri(_config.ServerUrl);
         Log.Info(
             $"[Network] Initiating WebSocket connection to {serverUri} as '{_config.Name}'..."
@@ -39,8 +48,10 @@ public class ServerConnectionService
             await _clientWebSocket.ConnectAsync(serverUri, stoppingToken);
             Log.Info("[Network] Successfully connected to the server!");
 
+            await onConnected();
+
             var buffer = new byte[1024 * 1024];
-            while (_clientWebSocket.State == WebSocketState.Open && !stoppingToken.IsCancellationRequested)
+            while (_clientWebSocket.State == WebSocketState.Open && !stoppingToken.IsCancellationRequested && !_forceRetry)
             {
                 using var ms = new MemoryStream();
                 WebSocketReceiveResult result;
@@ -53,7 +64,7 @@ public class ServerConnectionService
                     {
                         await _clientWebSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closing", stoppingToken);
                         Log.Info("[Network] Server closed the connection.");
-                        return;
+                        break;
                     }
 
                     ms.Write(buffer, 0, result.Count);
@@ -68,7 +79,7 @@ public class ServerConnectionService
                         var (type, payload) = json.ParseMessage();
                         Log.Info($"[Network] Received message of type: {type}");
 
-                        // TODO: Handle message
+                        await onMessageReceived(type, payload);
                     }
                     catch (System.Text.Json.JsonException ex)
                     {
@@ -92,6 +103,7 @@ public class ServerConnectionService
         finally
         {
             _clientWebSocket.Dispose();
+            _clientWebSocket = null;
         }
     }
 
@@ -103,7 +115,7 @@ public class ServerConnectionService
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     public async Task SendMessageAsync<T>(T payload, CancellationToken cancellationToken = default)
     {
-        if (_clientWebSocket.State != WebSocketState.Open)
+        if (_clientWebSocket?.State != WebSocketState.Open)
         {
             Log.Error("[Network] Cannot send message: WebSocket is not open.");
             return;
@@ -127,6 +139,28 @@ public class ServerConnectionService
         catch (Exception ex)
         {
             Log.Error($"[Network] Error sending message: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Forces the network service to disconnect the current WebSocket and enter the retry loop.
+    /// </summary>
+    public async Task ForceDisconnectAndRetryAsync()
+    {
+        if (_clientWebSocket != null && _clientWebSocket.State == WebSocketState.Open)
+        {
+            Log.Info("[Network] Forcefully disconnecting to trigger a retry...");
+            _forceRetry = true;
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+                await _clientWebSocket.CloseOutputAsync(
+                    WebSocketCloseStatus.NormalClosure,
+                    "Client reconnecting",
+                    cts.Token
+                );
+            }
+            catch { }
         }
     }
 }
