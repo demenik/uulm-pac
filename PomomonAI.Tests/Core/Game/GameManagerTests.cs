@@ -15,7 +15,7 @@ public class GameManagerTests
         var manager = new GameManager(state);
 
         state.AiPlayerState.OwnedBerries = 15;
-        state.AiPlayerState.Poms[Guid.NewGuid()] = new Pom
+        state.AiPlayerState.OwnedPoms[Guid.NewGuid()] = new Pom
         {
             PomId = Guid.NewGuid(),
             OwnerId = Guid.NewGuid(),
@@ -32,7 +32,7 @@ public class GameManagerTests
 
         // Assert
         Assert.NotNull(state.AiPlayerState);
-        Assert.Empty(state.AiPlayerState.Poms);
+        Assert.Empty(state.AiPlayerState.OwnedPoms);
         Assert.Equal(0, state.AiPlayerState.OwnedBerries);
     }
 
@@ -74,8 +74,8 @@ public class GameManagerTests
         var pomId1 = Guid.NewGuid();
         var pomId2 = Guid.NewGuid();
 
-        state.AiPlayerState.Poms[pomId1] = new Pom { PomId = pomId1, OwnerId = myPlayerId, Type = PomType.WATER, X = 1, Y = 2, Fed = false };
-        state.AiPlayerState.Poms[pomId2] = new Pom { PomId = pomId2, OwnerId = Guid.NewGuid(), Type = PomType.FIRE, X = 3, Y = 4, Fed = false };
+        state.AiPlayerState.OwnedPoms[pomId1] = new Pom { PomId = pomId1, OwnerId = myPlayerId, Type = PomType.WATER, X = 1, Y = 2, Fed = false };
+        state.AiPlayerState.OwnedPoms[pomId2] = new Pom { PomId = pomId2, OwnerId = Guid.NewGuid(), Type = PomType.FIRE, X = 3, Y = 4, Fed = false };
 
         var supplyUpdate = new SupplyUpdateData
         {
@@ -94,16 +94,16 @@ public class GameManagerTests
         await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
 
         // Assert
-        Assert.Equal(2, state.AiPlayerState.Poms.Count);
+        Assert.Equal(2, state.AiPlayerState.OwnedPoms.Count);
 
-        Assert.True(state.AiPlayerState.Poms.ContainsKey(pomId1));
-        Assert.Equal(PomType.WATER, state.AiPlayerState.Poms[pomId1].Type);
-        Assert.True(state.AiPlayerState.Poms[pomId1].Fed);
-        Assert.Equal(1, state.AiPlayerState.Poms[pomId1].X);
+        Assert.True(state.AiPlayerState.OwnedPoms.ContainsKey(pomId1));
+        Assert.Equal(PomType.WATER, state.AiPlayerState.OwnedPoms[pomId1].Type);
+        Assert.True(state.AiPlayerState.OwnedPoms[pomId1].Fed);
+        Assert.Equal(1, state.AiPlayerState.OwnedPoms[pomId1].X);
 
-        Assert.True(state.AiPlayerState.Poms.ContainsKey(pomId2));
-        Assert.Equal(PomType.FIRE, state.AiPlayerState.Poms[pomId2].Type);
-        Assert.False(state.AiPlayerState.Poms[pomId2].Fed);
-        Assert.Equal(3, state.AiPlayerState.Poms[pomId2].X);
+        Assert.True(state.AiPlayerState.OwnedPoms.ContainsKey(pomId2));
+        Assert.Equal(PomType.FIRE, state.AiPlayerState.OwnedPoms[pomId2].Type);
+        Assert.False(state.AiPlayerState.OwnedPoms[pomId2].Fed);
+        Assert.Equal(3, state.AiPlayerState.OwnedPoms[pomId2].X);
     }
 }

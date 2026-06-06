@@ -1,4 +1,6 @@
-using PomomonAI.Core.Game;
+using PomomonAI.Core.Data;
+using PomomonShared.Models;
+
 namespace PomomonAI.Core;
 
 /// <summary>

@@ -1,5 +1,5 @@
 ﻿using PomomonShared.Models;
-namespace PomomonAI.Core.Game;
+namespace PomomonAI.Core.Data;
 
 /// <summary>
 /// Represents the current state of the game as known to the client.
@@ -10,17 +10,15 @@ public class AIPlayerState // TODO: maybe include AIs player state into whole bo
     public int OwnedBerries { get; set; } = 0;
 
     /// <summary>  </summary>
-    public Dictionary<Guid, Pom> Poms = new(); // TODO: delete if not needed
+    public Dictionary<Guid, Pom> OwnedPoms { get; set; } = new(); // TODO: delete if not needed
 
     /// <summary> Resets PlayerStates of the AI</summary>
     public void Reset()
     {
         OwnedBerries = 0;
-        Poms.Clear();
+        OwnedPoms.Clear();
     }
 
-    /// <summary>
-    /// Checks wether an amount of berries can be spent.
-    /// </summary>
+    /// <summary> Checks whether an amount of berries can be spent. </summary>
     public bool CanAfford(int cost) => OwnedBerries >= cost;
 }

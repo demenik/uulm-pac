@@ -48,7 +48,7 @@ public class GameManager
 
         foreach (var p in supplyUpdate.Poms)
         {
-            _state.AiPlayerState.Poms.FirstOrDefault(kv => kv.Key == p.PomId).Value.Fed = p.Fed;
+            _state.AiPlayerState.OwnedPoms.FirstOrDefault(kv => kv.Key == p.PomId).Value.Fed = p.Fed;
         }
     }
 
