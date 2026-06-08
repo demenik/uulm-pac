@@ -16,6 +16,21 @@ public class BoardState
     public readonly ConcurrentDictionary<(int X, int Y), TerritoryState> Territories = new();
 
     /// <summary>
+    /// Gets or sets whether Team-Z is currently active in the match.
+    /// </summary>
+    public bool IsTeamZActive { get; set; } = false;
+
+    /// <summary>
+    /// Gets or sets the current coordinate of Team-Z on the board.
+    /// </summary>
+    public Coordinate? TeamZPosition { get; set; } = null;
+
+    /// <summary>
+    /// Gets or sets the coordinates of the territories visited by Team-Z during the last movement phase.
+    /// </summary>
+    public List<Coordinate> LastTeamZRoute { get; set; } = new();
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="BoardState"/> class.
     /// Optionally populates the board with an initial list of Poms.
     /// </summary>

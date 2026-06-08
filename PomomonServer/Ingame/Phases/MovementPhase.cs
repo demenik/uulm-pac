@@ -16,6 +16,7 @@ public class MovementPhase : IngamePhase
     private readonly ConcurrentDictionary<Guid, List<(Pom Pom, Coordinate From, Coordinate To)>> _pendingMovements = new();
     private readonly ConcurrentDictionary<Guid, int> _pendingTolls = new();
     private readonly ConcurrentDictionary<Guid, HashSet<((int, int), (int, int))>> _pendingPaidRoutes = new();
+    private readonly Random _random = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MovementPhase"/> class.
@@ -193,6 +194,8 @@ public class MovementPhase : IngamePhase
             }
         }
 
+        ExecuteTeamZMovement();
+
         await Session.BroadcastMessage(new MoveUpdateData
         {
             Poms = Ingame.Poms,
@@ -204,5 +207,153 @@ public class MovementPhase : IngamePhase
                 Total = p.Berries
             }).ToList()
         });
+    }
+
+    /// <summary>
+    /// Gets a random water coordinate from the session's board configuration.
+    /// If no water routes are configured, falls back to a random land tile.
+    /// </summary>
+    /// <param name="session">The game session.</param>
+    /// <param name="random">The random number generator.</param>
+    /// <returns>A random water coordinate, or a random land coordinate if no water routes exist.</returns>
+    public static Coordinate GetRandomWaterPosition(Session session, Random random)
+    {
+        var waterCoords = session.BoardConfig.WaterRoutes.SelectMany(route => route).ToList();
+        if (waterCoords.Count > 0)
+        {
+            var randomWater = waterCoords[random.Next(waterCoords.Count)];
+            return new Coordinate { X = randomWater.X, Y = randomWater.Y };
+        }
+
+        // Fallback: Pick a random land coordinate from the board tiles to avoid invalid out-of-bounds (0,0)
+        if (session.BoardConfig.Tiles != null && session.BoardConfig.Tiles.Count > 0)
+        {
+            var randomTile = session.BoardConfig.Tiles[random.Next(session.BoardConfig.Tiles.Count)];
+            return new Coordinate { X = randomTile.X, Y = randomTile.Y };
+        }
+
+        return new Coordinate { X = 0, Y = 0 };
+    }
+
+    /// <summary>
+    /// Checks and updates the Team-Z activation status based on the current round.
+    /// </summary>
+    /// <param name="ingame">The ingame orchestrator.</param>
+    /// <param name="session">The game session.</param>
+    /// <param name="random">The random number generator.</param>
+    public static void CheckTeamZActivation(IngameClass ingame, Session session, Random random)
+    {
+        int startRound = session.MatchConfig.BlastOffRound;
+        if (startRound > 0 && ingame.CurrentRound >= startRound)
+        {
+            if (!ingame.Board.IsTeamZActive)
+            {
+                ingame.Board.IsTeamZActive = true;
+                ingame.Board.TeamZPosition = GetRandomWaterPosition(session, random);
+            }
+        }
+        else
+        {
+            ingame.Board.IsTeamZActive = false;
+        }
+    }
+
+    /// <summary>
+    /// Executes the Team-Z movement logic at the end of the movement phase.
+    /// Identifies territories with the most Poms, shuffles them if tied,
+    /// sequentially "visits" them, and then escapes to a random water field.
+    /// </summary>
+    private void ExecuteTeamZMovement()
+    {
+        Ingame.Board.LastTeamZRoute = new List<Coordinate>();
+
+        if (!Ingame.Board.IsTeamZActive)
+            return;
+
+        int maxPoms = 0;
+        var targetTiles = new List<Tile>();
+
+        foreach (var tile in Session.BoardConfig.Tiles)
+        {
+            int count = Ingame.Board.GetTotalPomsAt(tile.X, tile.Y);
+
+            if (count > maxPoms)
+            {
+                maxPoms = count;
+                targetTiles.Clear();
+                targetTiles.Add(tile);
+            }
+            else if (count == maxPoms && count > 0)
+            {
+                targetTiles.Add(tile);
+            }
+        }
+
+        if (maxPoms <= 0)
+            return;
+
+        // Shuffle tied territories for a random visiting order
+        var visitedTiles = targetTiles.OrderBy(_ => _random.Next()).ToList();
+
+        foreach (var tile in visitedTiles)
+        {
+            var coord = new Coordinate { X = tile.X, Y = tile.Y };
+            Ingame.Board.TeamZPosition = coord;
+            Ingame.Board.LastTeamZRoute.Add(coord);
+
+            // Execute theft for this territory
+            if (Ingame.Board.Territories.TryGetValue((tile.X, tile.Y), out var territoryState))
+            {
+                if (territoryState.OwnerPlayerId != null)
+                {
+                    // Controlled territory: only the owner player loses poms
+                    ExecuteTheft(territoryState, territoryState.OwnerPlayerId.Value);
+                }
+                else
+                {
+                    // Neutral territory: all trainers present in this territory lose poms
+                    var playerIds = territoryState.Teams.Keys.ToList();
+                    foreach (var playerId in playerIds)
+                    {
+                        ExecuteTheft(territoryState, playerId);
+                    }
+                }
+            }
+        }
+
+        // Escape back to a random water field after the visits
+        Ingame.Board.TeamZPosition = GetRandomWaterPosition(Session, _random);
+    }
+
+    /// <summary>
+    /// Executes the Pom theft for a single player's team in the specified territory.
+    /// Deducts a percentage of Poms from each PomType (FIRE, WATER, PLANT) and rounds down.
+    /// </summary>
+    private void ExecuteTheft(States.TerritoryState territory, Guid playerId)
+    {
+        if (territory.Teams.TryGetValue(playerId, out var team))
+        {
+            float stealPercentage = Session.MatchConfig.KidnappingFactor;
+
+            var pomsByType = new Dictionary<PomType, List<Pom>>();
+            foreach (PomType type in Enum.GetValues<PomType>())
+            {
+                pomsByType[type] = team.Poms.Values.Where(p => p.Type == type).ToList();
+            }
+
+            foreach (var kvp in pomsByType)
+            {
+                PomType type = kvp.Key;
+                List<Pom> pomsOfThisType = kvp.Value;
+                int count = pomsOfThisType.Count;
+
+                int stealCount = (int)Math.Floor((decimal)count * (decimal)stealPercentage);
+
+                for (int i = 0; i < stealCount && i < pomsOfThisType.Count; i++)
+                {
+                    Ingame.Board.RemovePom(pomsOfThisType[i]);
+                }
+            }
+        }
     }
 }

@@ -638,6 +638,92 @@ public class IngameClassTests
         Assert.Null(ingame.CurrentPhase);
     }
 
+    [Fact]
+    public void TeamZ_CorrectlyReadFromConfig()
+    {
+        // Arrange
+        var json = @"{
+            ""blastOffRound"": 6,
+            ""kidnappingFactor"": 0.42,
+            ""match"": {
+                ""maxRounds"": 20,
+                ""maxStrikes"": 3,
+                ""pomFleeChance"": 0.25,
+                ""arenaExtraHunger"": 2,
+                ""pomsToCaptureTile"": {
+                    ""NORMAL"": 5,
+                    ""BERRYFARM"": 7,
+                    ""ARENA"": 7
+                },
+                ""maxPoms"": {
+                    ""NORMAL"": 6,
+                    ""BERRYFARM"": 8,
+                    ""ARENA"": 8
+                }
+            },
+            ""durations"": {
+                ""lobby"": 30000,
+                ""supply"": 60000,
+                ""supplyAnimation"": 20000,
+                ""place"": 90000,
+                ""placeAnimation"": 30000,
+                ""move"": 60000,
+                ""moveAnimation"": 20000,
+                ""fighting"": 60000,
+                ""fightingAnimation"": 20000,
+                ""end"": 60000,
+                ""endAnimation"": 20000
+            },
+            ""economy"": {
+                ""start"": {
+                    ""berries"": 50,
+                    ""poms"": {
+                        ""WATER"": 2,
+                        ""PLANT"": 2,
+                        ""FIRE"": 2
+                    }
+                },
+                ""income"": {
+                    ""tile"": 10,
+                    ""farmBonus"": 5
+                },
+                ""cost"": {
+                    ""waterRoutes"": 5
+                }
+            },
+            ""poms"": {
+                ""WATER"": { ""cost"": 2, ""hunger"": 1, ""energy"": 4, ""strength"": 5 },
+                ""PLANT"": { ""cost"": 3, ""hunger"": 2, ""energy"": 5, ""strength"": 6 },
+                ""FIRE"": { ""cost"": 4, ""hunger"": 3, ""energy"": 6, ""strength"": 7 }
+            },
+            ""battles"": {
+                ""calculationConstants"": {
+                    ""efficiency"": {
+                        ""advantage"": 1.25,
+                        ""disadvantage"": 0.85
+                    },
+                    ""terrain"": {
+                        ""unique"": 1.3,
+                        ""shared"": 1.15
+                    },
+                    ""defenderBonus"": 1.1,
+                    ""dominanceFactor"": 0.7,
+                    ""winnerFactor"": 0.6,
+                    ""loserFactor"": 0.75,
+                    ""battleIntensity"": 0.9
+                }
+            }
+        }";
+
+        // Act
+        var config = PomomonServer.Services.MatchConfigValidator.ParseAndValidate(json);
+
+        // Assert
+        Assert.Equal(6, config.BlastOffRound);
+        Assert.Equal(0.42f, config.KidnappingFactor);
+    }
+
+
     private class TestableIngameClass : IngameClass
     {
         private readonly Session _session;
@@ -673,22 +759,5 @@ public class IngameClassTests
         }
 
         public override bool HasSubmittedAction(Guid playerId) => true;
-    }
-
-    private static void AddPoms(IngameClass ingame, Guid ownerId, int x, int y, int count)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            ingame.Board.AddPom(
-                new Pom
-                {
-                    PomId = Guid.NewGuid(),
-                    OwnerId = ownerId,
-                    Type = PomType.FIRE,
-                    X = x,
-                    Y = y,
-                }
-            );
-        }
     }
 }

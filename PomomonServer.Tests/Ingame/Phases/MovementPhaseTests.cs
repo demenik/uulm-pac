@@ -695,4 +695,408 @@ public class MovementPhaseTests
         var ex = await Assert.ThrowsAsync<ProtocolViolationException>(() => _phase.HandleMessageAsync(player, moveData));
         Assert.Equal(ErrorCode.TERRITORY_POM_CAP_EXCEEDED_MOVEMENT, ex.ErrorCode);
     }
+
+    [Fact]
+    public void TeamZ_RemainsInactive_BeforeStartRound()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.BlastOffRound = 3;
+
+        var session = new Session(Guid.NewGuid(), matchConfig, BoardConfig.Default, 10);
+        var ingame = new IngameClass(session);
+        ingame.Board.TeamZPosition = MovementPhase.GetRandomWaterPosition(session, new Random());
+
+        // Act & Assert
+        ingame.CurrentRound = 1;
+        MovementPhase.CheckTeamZActivation(ingame, session, new Random());
+        Assert.False(ingame.Board.IsTeamZActive);
+        Assert.NotNull(ingame.Board.TeamZPosition); // Should still have an initial water field position
+
+        ingame.CurrentRound = 2;
+        MovementPhase.CheckTeamZActivation(ingame, session, new Random());
+        Assert.False(ingame.Board.IsTeamZActive);
+    }
+
+    [Fact]
+    public void TeamZ_BecomesActive_AndPlacedOnWaterField_AtOrAfterStartRound()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.BlastOffRound = 3;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 0, Y = 0, Type = TileType.STARTFIELD, Terrain = TerrainType.SAVANNA },
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 },
+                    new Coordinate { X = 1, Y = 2 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+
+        // Act & Assert
+        ingame.CurrentRound = 3;
+        MovementPhase.CheckTeamZActivation(ingame, session, new Random());
+
+        Assert.True(ingame.Board.IsTeamZActive);
+        Assert.NotNull(ingame.Board.TeamZPosition);
+
+        // Assert that the placed position is indeed one of the water route coordinates
+        var expectedCoords = boardConfig.WaterRoutes[0];
+        Assert.Contains(expectedCoords, c => c.X == ingame.Board.TeamZPosition.X && c.Y == ingame.Board.TeamZPosition.Y);
+    }
+
+    [Fact]
+    public void TeamZ_Movement_IdentifiesMaximumPoms()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.BlastOffRound = 1;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 0, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER },
+                new Tile { X = 3, Y = 3, Type = TileType.NORMAL, Terrain = TerrainType.FOREST }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+        var phase = new MovementPhase(ingame, session);
+
+        // Put Poms on board: (0,0) has 2 Poms, (2,2) has 5 Poms, (3,3) has 1 Pom
+        var ownerId = Guid.NewGuid();
+        AddPoms(ingame, ownerId, 0, 0, 2);
+        AddPoms(ingame, ownerId, 2, 2, 5);
+        AddPoms(ingame, ownerId, 3, 3, 1);
+
+        ingame.CurrentRound = 1;
+        MovementPhase.CheckTeamZActivation(ingame, session, new Random()); // Team-Z becomes active
+
+        // Act
+        ExecuteTeamZMovement(phase);
+
+        // Assert
+        Assert.Single(ingame.Board.LastTeamZRoute);
+        Assert.Equal(2, ingame.Board.LastTeamZRoute[0].X);
+        Assert.Equal(2, ingame.Board.LastTeamZRoute[0].Y);
+
+        // Escalates/escapes to water field (1, 1)
+        Assert.NotNull(ingame.Board.TeamZPosition);
+        Assert.Equal(1, ingame.Board.TeamZPosition.X);
+        Assert.Equal(1, ingame.Board.TeamZPosition.Y);
+    }
+
+    [Fact]
+    public void TeamZ_Movement_TiedMaximum_VisitsAll()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.BlastOffRound = 1;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 0, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER },
+                new Tile { X = 3, Y = 3, Type = TileType.NORMAL, Terrain = TerrainType.FOREST }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+        var phase = new MovementPhase(ingame, session);
+
+        // Put Poms on board: (0,0) has 5 Poms, (2,2) has 5 Poms, (3,3) has 1 Pom (Tie between (0,0) and (2,2))
+        var ownerId = Guid.NewGuid();
+        AddPoms(ingame, ownerId, 0, 0, 5);
+        AddPoms(ingame, ownerId, 2, 2, 5);
+        AddPoms(ingame, ownerId, 3, 3, 1);
+
+        ingame.CurrentRound = 1;
+        MovementPhase.CheckTeamZActivation(ingame, session, new Random()); // Team-Z becomes active
+
+        // Act
+        ExecuteTeamZMovement(phase);
+
+        // Assert
+        Assert.Equal(2, ingame.Board.LastTeamZRoute.Count);
+        Assert.Contains(ingame.Board.LastTeamZRoute, c => c.X == 0 && c.Y == 0);
+        Assert.Contains(ingame.Board.LastTeamZRoute, c => c.X == 2 && c.Y == 2);
+
+        // Escalates/escapes to water field (1, 1)
+        Assert.NotNull(ingame.Board.TeamZPosition);
+        Assert.Equal(1, ingame.Board.TeamZPosition.X);
+        Assert.Equal(1, ingame.Board.TeamZPosition.Y);
+    }
+
+    [Fact]
+    public void TeamZ_Theft_ControlledTerritory_OnlyStealsFromOwner()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.BlastOffRound = 1;
+        matchConfig.KidnappingFactor = 0.42f;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+        var phase = new MovementPhase(ingame, session);
+
+        var ownerId = Guid.NewGuid();
+        var nonOwnerId = Guid.NewGuid();
+
+        // Control the territory
+        ingame.Board.GetOrCreateTerritory(2, 2).OwnerPlayerId = ownerId;
+
+        // Owner: 5 FIRE, 1 WATER, 4 PLANT
+        AddPomsByType(ingame, ownerId, 2, 2, PomType.FIRE, 5);
+        AddPomsByType(ingame, ownerId, 2, 2, PomType.WATER, 1);
+        AddPomsByType(ingame, ownerId, 2, 2, PomType.PLANT, 4);
+
+        // Non-Owner: 3 FIRE, 2 WATER, 1 PLANT
+        AddPomsByType(ingame, nonOwnerId, 2, 2, PomType.FIRE, 3);
+        AddPomsByType(ingame, nonOwnerId, 2, 2, PomType.WATER, 2);
+        AddPomsByType(ingame, nonOwnerId, 2, 2, PomType.PLANT, 1);
+
+        ingame.CurrentRound = 1;
+        MovementPhase.CheckTeamZActivation(ingame, session, new Random()); // Team-Z becomes active
+
+        // Act
+        ExecuteTeamZMovement(phase);
+
+        // Assert
+        // Owner should lose:
+        // FIRE: 5 * 0.42 = 2.1 -> Math.Floor = 2. Remaining = 3
+        // WATER: 1 * 0.42 = 0.42 -> Math.Floor = 0. Remaining = 1
+        // PLANT: 4 * 0.42 = 1.68 -> Math.Floor = 1. Remaining = 3
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, ownerId, PomType.FIRE));
+        Assert.Equal(1, ingame.Board.GetTeamByType(2, 2, ownerId, PomType.WATER));
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, ownerId, PomType.PLANT));
+
+        // Non-owner should lose 0 Poms (remains exactly: 3, 2, 1)
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, nonOwnerId, PomType.FIRE));
+        Assert.Equal(2, ingame.Board.GetTeamByType(2, 2, nonOwnerId, PomType.WATER));
+        Assert.Equal(1, ingame.Board.GetTeamByType(2, 2, nonOwnerId, PomType.PLANT));
+    }
+
+    [Fact]
+    public void TeamZ_Theft_NeutralTerritory_StealsFromAll()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.BlastOffRound = 1;
+        matchConfig.KidnappingFactor = 0.42f;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+        var phase = new MovementPhase(ingame, session);
+
+        var playerA = Guid.NewGuid();
+        var playerB = Guid.NewGuid();
+
+        // Neutral territory (OwnerPlayerId is null by default)
+
+        // Player A: 5 FIRE, 1 WATER, 4 PLANT
+        AddPomsByType(ingame, playerA, 2, 2, PomType.FIRE, 5);
+        AddPomsByType(ingame, playerA, 2, 2, PomType.WATER, 1);
+        AddPomsByType(ingame, playerA, 2, 2, PomType.PLANT, 4);
+
+        // Player B: 10 FIRE, 10 WATER, 10 PLANT
+        AddPomsByType(ingame, playerB, 2, 2, PomType.FIRE, 10);
+        AddPomsByType(ingame, playerB, 2, 2, PomType.WATER, 10);
+        AddPomsByType(ingame, playerB, 2, 2, PomType.PLANT, 10);
+
+        ingame.CurrentRound = 1;
+        MovementPhase.CheckTeamZActivation(ingame, session, new Random()); // Team-Z becomes active
+
+        // Act
+        ExecuteTeamZMovement(phase);
+
+        // Assert
+        // Player A should lose:
+        // FIRE: 5 * 0.42 = 2.1 -> Math.Floor = 2. Remaining = 3
+        // WATER: 1 * 0.42 = 0.42 -> Math.Floor = 0. Remaining = 1
+        // PLANT: 4 * 0.42 = 1.68 -> Math.Floor = 1. Remaining = 3
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, playerA, PomType.FIRE));
+        Assert.Equal(1, ingame.Board.GetTeamByType(2, 2, playerA, PomType.WATER));
+        Assert.Equal(3, ingame.Board.GetTeamByType(2, 2, playerA, PomType.PLANT));
+
+        // Player B should lose:
+        // FIRE: 10 * 0.42 = 4.2 -> Math.Floor = 4. Remaining = 6
+        // WATER: 10 * 0.42 = 4.2 -> Math.Floor = 4. Remaining = 6
+        // PLANT: 10 * 0.42 = 4.2 -> Math.Floor = 4. Remaining = 6
+        Assert.Equal(6, ingame.Board.GetTeamByType(2, 2, playerB, PomType.FIRE));
+        Assert.Equal(6, ingame.Board.GetTeamByType(2, 2, playerB, PomType.WATER));
+        Assert.Equal(6, ingame.Board.GetTeamByType(2, 2, playerB, PomType.PLANT));
+    }
+
+    [Fact]
+    public void TeamZ_Theft_PrecisionTest_ShouldNotLosePomsDueToFloatPrecision()
+    {
+        // Arrange
+        var matchConfig = MatchConfig.Default;
+        matchConfig.BlastOffRound = 1;
+        matchConfig.KidnappingFactor = 0.42f;
+
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 2, Y = 2, Type = TileType.NORMAL, Terrain = TerrainType.GLACIER }
+            },
+            WaterRoutes = new List<List<Coordinate>>
+            {
+                new List<Coordinate>
+                {
+                    new Coordinate { X = 1, Y = 1 }
+                }
+            }
+        };
+
+        var session = new Session(Guid.NewGuid(), matchConfig, boardConfig, 10);
+        var ingame = new IngameClass(session);
+        var phase = new MovementPhase(ingame, session);
+
+        var ownerId = Guid.NewGuid();
+
+        // Control the territory
+        ingame.Board.GetOrCreateTerritory(2, 2).OwnerPlayerId = ownerId;
+
+        // Owner: exactly 100 FIRE poms
+        AddPomsByType(ingame, ownerId, 2, 2, PomType.FIRE, 100);
+
+        ingame.CurrentRound = 1;
+        MovementPhase.CheckTeamZActivation(ingame, session, new Random()); // Team-Z becomes active
+
+        // Act
+        ExecuteTeamZMovement(phase);
+
+        // Assert
+        // With decimal precision: 100 * 0.42 = exactly 42. Remaining = 58
+        // Without decimal precision (float): 100 * 0.42f = 41.999998 -> Math.Floor = 41. Remaining = 59 (precision loss!)
+        Assert.Equal(58, ingame.Board.GetTeamByType(2, 2, ownerId, PomType.FIRE));
+    }
+
+    [Fact]
+    public void GetRandomWaterPosition_NoWaterRoutesConfigured_FallsBackToRandomLandTile()
+    {
+        // Arrange
+        var boardConfig = new BoardConfig
+        {
+            Tiles = new List<Tile>
+            {
+                new Tile { X = 5, Y = 5, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA }
+            },
+            WaterRoutes = new List<List<Coordinate>>()
+        };
+
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, boardConfig, 10);
+
+        // Act
+        var result = MovementPhase.GetRandomWaterPosition(session, new Random());
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal(5, result.X);
+        Assert.Equal(5, result.Y);
+    }
+
+    private static void ExecuteTeamZMovement(MovementPhase phase)
+    {
+        var method = typeof(MovementPhase).GetMethod("ExecuteTeamZMovement", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        method!.Invoke(phase, null);
+    }
+
+    private static void AddPoms(IngameClass ingame, Guid ownerId, int x, int y, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerId,
+                    Type = PomType.FIRE,
+                    X = x,
+                    Y = y,
+                }
+            );
+        }
+    }
+
+    private static void AddPomsByType(IngameClass ingame, Guid ownerId, int x, int y, PomType type, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            ingame.Board.AddPom(
+                new Pom
+                {
+                    PomId = Guid.NewGuid(),
+                    OwnerId = ownerId,
+                    Type = type,
+                    X = x,
+                    Y = y,
+                }
+            );
+        }
+    }
 }

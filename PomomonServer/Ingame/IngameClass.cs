@@ -100,6 +100,9 @@ public class IngameClass
         var assignments = DistributeStartTerritories();
         DistributeStartResources(assignments);
 
+        Board.TeamZPosition = MovementPhase.GetRandomWaterPosition(_session, _random);
+        MovementPhase.CheckTeamZActivation(this, _session, _random);
+
         await TransitionToPhase(PhaseType.SUPPLY_PHASE);
     }
 
@@ -282,6 +285,7 @@ public class IngameClass
             }
 
             CurrentRound++;
+            MovementPhase.CheckTeamZActivation(this, _session, _random);
         }
 
         await TransitionToPhase(nextPhase);
@@ -470,7 +474,7 @@ public class IngameClass
             var startingTile = acceptableStartTerritories[randomIndex];
             var coords = (startingTile.X, startingTile.Y);
 
-            // not sure if there is already initialization of the tiles/territories if so, not needed, we can just change the Owner
+            // no sure if there is already initialization of the tiles/territories if so, not needed, we can just change the Owner
             Board.Territories.AddOrUpdate(
                 coords,
                 new TerritoryState { OwnerPlayerId = player.Client.PlayerId },
