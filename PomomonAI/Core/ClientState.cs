@@ -35,7 +35,9 @@ public enum ClientStatus
 /// </summary>
 public class ClientState
 {
-    /// <inheritdoc />
+    /// <summary>
+    /// Gets or sets the current client status.
+    /// </summary>
     public ClientStatus Status { get; set; } = ClientStatus.Disconnected;
 
     /// <summary>

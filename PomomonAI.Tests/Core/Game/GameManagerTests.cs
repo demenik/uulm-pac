@@ -1,0 +1,125 @@
+using PomomonAI.Core;
+using PomomonAI.Core.Game;
+using PomomonShared.Models;
+
+namespace PomomonAI.Tests.Core.Game;
+
+[Collection("GameTests")]
+public class GameManagerTests
+{
+    [Fact]
+    public async Task HandleMessageAsync_SupplyUpdate_UpdatesOwnedBerriesCorrectly()
+    {
+        var myPlayerId = Guid.NewGuid();
+        var state = new ClientState { PlayerId = myPlayerId };
+        var manager = new GameManager(state);
+
+        var supplyUpdate = new SupplyUpdateData
+        {
+            Poms = new List<Pom>(),
+            BerriesAmount = new List<BerryInfo>
+            {
+                new BerryInfo { PlayerId = Guid.NewGuid(), Spent = 2, Gained = 5, Total = 12 },
+                new BerryInfo { PlayerId = myPlayerId, Spent = 1, Gained = 4, Total = 15 }
+            }
+        };
+
+        await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
+
+        Assert.Equal(15, manager.SimState.Player.OwnedBerries);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_SupplyUpdate_SynchronizesAllPoms()
+    {
+        var myPlayerId = Guid.NewGuid();
+        var state = new ClientState { PlayerId = myPlayerId };
+        var manager = new GameManager(state);
+
+        var pomId1 = Guid.NewGuid();
+        var pomId2 = Guid.NewGuid();
+
+        var supplyUpdate = new SupplyUpdateData
+        {
+            Poms = new List<Pom>
+            {
+                new Pom { PomId = pomId1, OwnerId = myPlayerId, Type = PomType.WATER, X = 1, Y = 2, Fed = true },
+                new Pom { PomId = pomId2, OwnerId = Guid.NewGuid(), Type = PomType.FIRE, X = 3, Y = 4, Fed = false }
+            },
+            BerriesAmount = new List<BerryInfo>
+            {
+                new BerryInfo { PlayerId = myPlayerId, Spent = 0, Gained = 0, Total = 10 }
+            }
+        };
+
+        await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
+
+        var myPoms = manager.SimState.Poms.AsSpan(0, manager.SimState.PomCount);
+        Assert.Equal(2, myPoms.Length);
+        Assert.Equal(pomId1, myPoms[0].PomId);
+        Assert.Equal(PomType.WATER, myPoms[0].Type);
+        Assert.True(myPoms[0].Fed);
+        Assert.Equal(1, myPoms[0].X);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_SupplyUpdate_UpdatesEnemyBerries()
+    {
+        var myPlayerId = Guid.NewGuid();
+        var enemyPlayerId = Guid.NewGuid();
+        var state = new ClientState { PlayerId = myPlayerId };
+        var manager = new GameManager(state);
+
+        var supplyUpdate = new SupplyUpdateData
+        {
+            Poms = new List<Pom>(),
+            BerriesAmount = new List<BerryInfo>
+            {
+                new BerryInfo { PlayerId = myPlayerId, Spent = 0, Gained = 0, Total = 10 },
+                new BerryInfo { PlayerId = enemyPlayerId, Spent = 3, Gained = 7, Total = 14 }
+            }
+        };
+
+        await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
+
+        Assert.Equal(1, manager.SimState.EnemyCount);
+        Assert.Equal(14, manager.SimState.Enemies[0].OwnedBerries);
+        Assert.Equal(3, manager.SimState.Enemies[0].SpentBerries);
+        Assert.Equal(7, manager.SimState.Enemies[0].GainedBerries);
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_SupplyUpdate_ClearsOldPoms()
+    {
+        var myPlayerId = Guid.NewGuid();
+        var state = new ClientState { PlayerId = myPlayerId };
+        var manager = new GameManager(state);
+
+        var newOwnPomId = Guid.NewGuid();
+        var supplyUpdate = new SupplyUpdateData
+        {
+            Poms = new List<Pom>
+            {
+                new Pom { PomId = newOwnPomId, OwnerId = myPlayerId, Type = PomType.PLANT, X = 3, Y = 3, Fed = true }
+            },
+            BerriesAmount = new List<BerryInfo>
+            {
+                new BerryInfo { PlayerId = myPlayerId, Spent = 0, Gained = 0, Total = 10 }
+            }
+        };
+
+        await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
+
+        Assert.Equal(1, manager.SimState.PomCount);
+        Assert.Equal(newOwnPomId, manager.SimState.Poms[0].PomId);
+        Assert.Equal(PomType.PLANT, manager.SimState.Poms[0].Type);
+    }
+
+    [Fact]
+    public void Reset_DoesNotThrow()
+    {
+        var state = new ClientState();
+        var manager = new GameManager(state);
+        manager.Reset();
+    }
+}

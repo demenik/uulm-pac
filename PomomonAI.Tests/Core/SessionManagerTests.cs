@@ -220,6 +220,52 @@ public class SessionManagerTests
         Assert.Equal(ClientStatus.InGame, env.SessionManager.State.Status);
     }
 
+    [Fact]
+    public async Task SessionManager_InGame_ReceivesSupplyUpdate_UpdatesAiPlayerState()
+    {
+        // Arrange
+        await using var env = await Helpers.SetupSessionManagerAsync();
+        var myPlayerId = Guid.NewGuid();
+
+        var buffer = new byte[8192];
+        await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+
+        var sessions = new List<SessionInfo> { new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 4, GameRunning = false, GameConfig = null, BoardConfig = null } };
+        var helloClient = new HelloClientData { Sessions = sessions };
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(helloClient.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None); // CONNECT
+
+        var connectedData = new ConnectedData { PlayerId = myPlayerId, ReconnectToken = Guid.NewGuid() };
+        bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(connectedData.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.Status == ClientStatus.InLobby);
+
+        var gameStartData = new GameStartData();
+        bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(gameStartData.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.Status == ClientStatus.InGame);
+
+        // Act
+        var supplyUpdate = new SupplyUpdateData
+        {
+            Poms = new List<Pom>(),
+            BerriesAmount = new List<BerryInfo>
+            {
+                new BerryInfo { PlayerId = myPlayerId, Spent = 1, Gained = 4, Total = 25 }
+            }
+        };
+        bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(supplyUpdate.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        // Assert
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.PlayerId.HasValue);
+        Assert.True(env.SessionManager.State.PlayerId.HasValue);
+    }
+
     [Theory]
     [InlineData(true)]  // Game started, should end up InGame
     [InlineData(false)] // Game not started, should end up InLobby
