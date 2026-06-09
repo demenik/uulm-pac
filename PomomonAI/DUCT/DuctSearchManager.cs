@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using PomomonAI.State;
 
 namespace PomomonAI.DUCT;
 
@@ -42,18 +43,20 @@ public class DuctSearchManager
     /// <summary>
     /// Executes the parallel DUCT search and ensures it stops strictly within the time limit.
     /// </summary>
+    /// <param name="state">The current game state to search from.</param>
     /// <returns>The best action found across all threads.</returns>
-    public Action Search(
-    /* TODO: State state */
-    )
+    public Action Search(ref SimGameState state)
     {
         long startTicks = Stopwatch.GetTimestamp();
         Task[] tasks = new Task[_trees.Length];
 
         for (int i = 0; i < _trees.Length; i++)
         {
-            int threadIndex = i; // Capture for closure
-            tasks[i] = Task.Run(() => RunSingleTreeSearch(_trees[threadIndex], startTicks));
+            int threadIndex = i;
+            SimGameState stateCopy = state;
+            tasks[i] = Task.Run(() =>
+                RunSingleTreeSearch(_trees[threadIndex], stateCopy, startTicks)
+            );
         }
 
         Task.WaitAll(tasks);
@@ -64,13 +67,12 @@ public class DuctSearchManager
         return new Action { ActionId = 0 };
     }
 
-    private void RunSingleTreeSearch(MctsTree tree, long startTicks)
+    private void RunSingleTreeSearch(MctsTree tree, SimGameState state, long startTicks)
     {
         tree.Reset();
         int iterations = 0;
 
-        // TODO: Initialize root node
-        // tree.AllocateNode(-1, -1);
+        int rootIdx = tree.AllocateNode(-1, -1);
 
         while (true)
         {
