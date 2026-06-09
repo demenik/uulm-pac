@@ -25,7 +25,7 @@ public class SessionManagerTests
         var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
 
         Assert.Contains("\"messageType\":\"HELLO_SERVER\"", json);
-        Assert.Equal(ClientState.FetchingLobbies, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.FetchingLobbies, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public class SessionManagerTests
 
         Assert.True(env.HasExited);
         Assert.Equal(1, env.ExitCode);
-        Assert.Equal(ClientState.Error, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.Error, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class SessionManagerTests
 
         Assert.Contains("\"messageType\":\"CONNECT\"", connectJson);
         Assert.Contains(explicitSessionId.ToString(), connectJson);
-        Assert.Equal(ClientState.JoiningLobby, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.JoiningLobby, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public class SessionManagerTests
         // Since it retries, the server socket will get a normal closure from the client
         var closeResult = await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
         Assert.Equal(WebSocketMessageType.Close, closeResult.MessageType);
-        Assert.Equal(ClientState.Disconnected, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.Disconnected, env.SessionManager.State.Status);
     }
 
     [Theory]
@@ -141,7 +141,7 @@ public class SessionManagerTests
         var connectJson = Encoding.UTF8.GetString(buffer, 0, result.Count);
 
         Assert.Contains(expectedWinnerId.ToString(), connectJson);
-        Assert.Equal(ClientState.JoiningLobby, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.JoiningLobby, env.SessionManager.State.Status);
     }
 
     [Theory]
@@ -163,7 +163,7 @@ public class SessionManagerTests
 
         var closeResult = await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
         Assert.Equal(WebSocketMessageType.Close, closeResult.MessageType);
-        Assert.Equal(ClientState.Disconnected, env.SessionManager.CurrentState);
+        Assert.Equal(ClientStatus.Disconnected, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -187,8 +187,8 @@ public class SessionManagerTests
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
 
         // State should transition to InLobby
-        await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InLobby);
-        Assert.Equal(ClientState.InLobby, env.SessionManager.CurrentState);
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.Status == ClientStatus.InLobby);
+        Assert.Equal(ClientStatus.InLobby, env.SessionManager.State.Status);
     }
 
     [Fact]
@@ -210,13 +210,125 @@ public class SessionManagerTests
         bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(connectedData.UncheckedToMessage()));
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
 
-        await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InLobby);
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.Status == ClientStatus.InLobby);
 
         var gameStartData = new GameStartData();
         bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(gameStartData.UncheckedToMessage()));
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
 
-        await Helpers.WaitForConditionAsync(() => env.SessionManager.CurrentState == ClientState.InGame);
-        Assert.Equal(ClientState.InGame, env.SessionManager.CurrentState);
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.Status == ClientStatus.InGame);
+        Assert.Equal(ClientStatus.InGame, env.SessionManager.State.Status);
+    }
+
+    [Theory]
+    [InlineData(true)]  // Game started, should end up InGame
+    [InlineData(false)] // Game not started, should end up InLobby
+    public async Task SessionManager_Reconnect_SuccessFlow(bool gameStarted)
+    {
+        var (httpUrl, wsUrl) = Helpers.GetUrls();
+        var listener = new System.Net.HttpListener();
+        listener.Prefixes.Add(httpUrl);
+        listener.Start();
+
+        var config = new AIConfig { ServerUrl = wsUrl, Name = "TestAI" };
+        var networkService = new PomomonAI.Network.ServerConnectionService(config);
+        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService);
+
+        // Simulate existing reconnect data
+        sessionManager.State.ReconnectToken = Guid.NewGuid();
+        sessionManager.State.PlayerId = Guid.NewGuid();
+        sessionManager.State.SessionId = Guid.NewGuid();
+
+        var cts = new CancellationTokenSource();
+        var runTask = sessionManager.RunAsync(cts.Token);
+
+        var context = await listener.GetContextAsync();
+        var wsContext = await context.AcceptWebSocketAsync(null);
+        var serverWs = wsContext.WebSocket;
+
+        var buffer = new byte[8192];
+        var result = await serverWs.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+        var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
+
+        // Verify client sent RECONNECT and is in Reconnecting state
+        Assert.Contains("\"messageType\":\"RECONNECT\"", json);
+        Assert.Equal(ClientStatus.Reconnecting, sessionManager.State.Status);
+
+        // Server acknowledges reconnect with CONNECTED
+        var connectedData = new ConnectedData { PlayerId = sessionManager.State.PlayerId.Value, ReconnectToken = sessionManager.State.ReconnectToken.Value };
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(connectedData.UncheckedToMessage()));
+        await serverWs.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        if (gameStarted)
+        {
+            var gameState = new GameStateData { Players = new(), Poms = new(), Territory = new() };
+            bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(gameState.UncheckedToMessage()));
+            await serverWs.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+            await Helpers.WaitForConditionAsync(() => sessionManager.State.Status == ClientStatus.InGame);
+            Assert.Equal(ClientStatus.InGame, sessionManager.State.Status);
+        }
+        else
+        {
+            await Helpers.WaitForConditionAsync(() => sessionManager.State.Status == ClientStatus.InLobby);
+            Assert.Equal(ClientStatus.InLobby, sessionManager.State.Status);
+        }
+
+        cts.Cancel();
+        try { await runTask; } catch { }
+        if (serverWs.State == WebSocketState.Open) { serverWs.Abort(); }
+        listener.Stop();
+    }
+
+    [Theory]
+    [InlineData(ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST)]
+    [InlineData(ErrorCode.PLAYER_DOESNT_EXIST)]
+    [InlineData(ErrorCode.SESSION_DOESNT_EXIST)]
+    [InlineData(ErrorCode.KICKED)]
+    public async Task SessionManager_Reconnect_ErrorFlow_FallsBackToCleanJoin(ErrorCode errorCode)
+    {
+        var (httpUrl, wsUrl) = Helpers.GetUrls();
+        var listener = new System.Net.HttpListener();
+        listener.Prefixes.Add(httpUrl);
+        listener.Start();
+
+        var config = new AIConfig { ServerUrl = wsUrl, Name = "TestAI" };
+        var networkService = new PomomonAI.Network.ServerConnectionService(config);
+        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService);
+
+        sessionManager.State.ReconnectToken = Guid.NewGuid();
+        sessionManager.State.PlayerId = Guid.NewGuid();
+        sessionManager.State.SessionId = Guid.NewGuid();
+
+        var cts = new CancellationTokenSource();
+        var runTask = sessionManager.RunAsync(cts.Token);
+
+        var context = await listener.GetContextAsync();
+        var wsContext = await context.AcceptWebSocketAsync(null);
+        var serverWs = wsContext.WebSocket;
+
+        var buffer = new byte[8192];
+        await serverWs.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None); // receive RECONNECT
+
+        Assert.Equal(ClientStatus.Reconnecting, sessionManager.State.Status);
+
+        // Server sends error rejecting reconnect
+        var errorData = new ErrorData { Code = errorCode, Reason = "Rejected" };
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(errorData.UncheckedToMessage()));
+        await serverWs.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        // Verify the client deletes the tokens and forces a retry (disconnects the websocket)
+        var closeResult = await serverWs.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+
+        Assert.Null(sessionManager.State.ReconnectToken);
+        Assert.Null(sessionManager.State.PlayerId);
+        Assert.Null(sessionManager.State.SessionId);
+        Assert.Equal(ClientStatus.Disconnected, sessionManager.State.Status);
+        Assert.Equal(WebSocketMessageType.Close, closeResult.MessageType);
+
+        cts.Cancel();
+        try { await runTask; } catch { }
+        if (serverWs.State == WebSocketState.Open) { serverWs.Abort(); }
+        listener.Stop();
     }
 }

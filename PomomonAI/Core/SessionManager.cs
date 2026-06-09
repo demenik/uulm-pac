@@ -21,7 +21,7 @@ public class SessionManager
     public Action<int> ExitHandler { get; set; } = Environment.Exit;
 
     /// <inheritdoc />
-    public ClientState CurrentState { get; private set; } = ClientState.Disconnected;
+    public ClientState State { get; private set; } = new ClientState();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SessionManager"/> class.
@@ -32,7 +32,7 @@ public class SessionManager
     {
         _config = config;
         _network = networkService;
-        _lobbyManager = new LobbyManager(_config, _network);
+        _lobbyManager = new LobbyManager(_config, _network, State);
     }
 
     /// <summary>
@@ -64,12 +64,26 @@ public class SessionManager
     /// </summary>
     private async Task OnConnectedAsync()
     {
-        CurrentState = ClientState.Connecting;
-        Log.Info("[State] Connected. Sending HELLO_SERVER to fetch lobbies...");
+        State.Status = ClientStatus.Connecting;
+        Log.Info("[State] Connected. Checking if a reconnect is possible...");
 
-        CurrentState = ClientState.FetchingLobbies;
-        if (_network != null)
+        if (State.ReconnectToken.HasValue && State.PlayerId.HasValue && State.SessionId.HasValue)
         {
+            State.Status = ClientStatus.Reconnecting;
+            Log.Info($"[State] Sending RECONNECT for session '{State.SessionId.Value}'...");
+            await _network.SendMessageAsync(
+                new ReconnectData
+                {
+                    PlayerId = State.PlayerId.Value,
+                    SessionId = State.SessionId.Value,
+                    ReconnectToken = State.ReconnectToken.Value,
+                }
+            );
+        }
+        else
+        {
+            State.Status = ClientStatus.FetchingLobbies;
+            Log.Info("[State] Sending HELLO_SERVER to fetch lobbies...");
             await _network.SendMessageAsync(new HelloServerData());
         }
     }
@@ -78,23 +92,30 @@ public class SessionManager
     {
         try
         {
-            if (CurrentState == ClientState.InLobby)
+            if (State.Status == ClientStatus.InLobby)
             {
                 if (type == MessageType.GAME_START)
                 {
-                    CurrentState = ClientState.InGame;
+                    State.Status = ClientStatus.InGame;
                     Log.Info("[State] Game started! Transitioning to InGame state.");
+                    return;
+                }
+
+                if (type == MessageType.GAMESTATE)
+                {
+                    State.Status = ClientStatus.InGame;
+                    Log.Info("[State] Received GAMESTATE while in lobby. Transitioning to InGame state.");
                     return;
                 }
 
                 await _lobbyManager.HandleMessageAsync(type, payload);
                 return;
             }
-            else if (CurrentState == ClientState.InGame)
+            else if (State.Status == ClientStatus.InGame)
             {
                 if (type == MessageType.VICTORY)
                 {
-                    CurrentState = ClientState.InLobby;
+                    State.Status = ClientStatus.InLobby;
                     Log.Info("[State] Match ended (VICTORY). Transitioning back to InLobby state.");
                     ResetState();
                     return;
@@ -117,6 +138,11 @@ public class SessionManager
                     if (payload is ErrorData errorData)
                         HandleError(errorData);
                     break;
+                case MessageType.GAMESTATE:
+                    State.Status = ClientStatus.InGame;
+                    Log.Info("[State] Received GAMESTATE. Transitioning to InGame state.");
+                    // TODO: Pass gamestate to ingame class
+                    break;
             }
         }
         catch (Exception ex)
@@ -127,7 +153,7 @@ public class SessionManager
 
     private async Task HandleHelloClientAsync(HelloClientData data)
     {
-        if (CurrentState != ClientState.FetchingLobbies)
+        if (State.Status != ClientStatus.FetchingLobbies)
             return;
 
         if (_config.SessionId.HasValue)
@@ -141,7 +167,7 @@ public class SessionManager
                 Log.Error(
                     $"[State] Fatal: Explicit Session ID '{_config.SessionId.Value}' was not found on the server. Exiting."
                 );
-                CurrentState = ClientState.Error;
+                State.Status = ClientStatus.Error;
                 ExitHandler(1);
                 return;
             }
@@ -181,7 +207,8 @@ public class SessionManager
 
     private async Task JoinSessionAsync(Guid sessionId)
     {
-        CurrentState = ClientState.JoiningLobby;
+        State.Status = ClientStatus.JoiningLobby;
+        State.SessionId = sessionId;
         Log.Info($"[State] Sending CONNECT for session '{sessionId}'...");
 
         if (_network != null)
@@ -199,18 +226,49 @@ public class SessionManager
 
     private void HandleConnected(ConnectedData data)
     {
-        if (CurrentState == ClientState.JoiningLobby)
+        bool wasReconnecting = State.Status == ClientStatus.Reconnecting;
+
+        if (State.Status == ClientStatus.JoiningLobby || State.Status == ClientStatus.Reconnecting)
         {
-            CurrentState = ClientState.InLobby;
-            _config.PlayerId = data.PlayerId;
+            State.Status = ClientStatus.InLobby;
+            State.PlayerId = data.PlayerId;
+            State.ReconnectToken = data.ReconnectToken;
             Log.Info($"[State] Successfully joined session! Assigned PlayerId: {data.PlayerId}");
-            ResetState();
+
+            if (!wasReconnecting)
+                ResetState();
         }
     }
 
     private void HandleError(ErrorData data)
     {
         Log.Error($"[State] Received server error: {data.Code} - {data.Reason}");
+
+        bool isReconnectError = data.Code switch
+        {
+            ErrorCode.RECONNECT_TOKEN_DOESNT_EXIST => true,
+            ErrorCode.PLAYER_DOESNT_EXIST => true,
+            ErrorCode.SESSION_DOESNT_EXIST => true,
+            ErrorCode.KICKED => true,
+            _ => false
+        };
+
+        if (State.Status == ClientStatus.Reconnecting && isReconnectError)
+        {
+            Log.Warning("[State] Reconnect failed or was rejected. Falling back to clean join.");
+            State.ReconnectToken = null;
+            State.PlayerId = null;
+            State.SessionId = null;
+
+            if (_config.SessionId.HasValue)
+            {
+                Log.Info("[State] Falling back to explicitly provided session...");
+                State.SessionId = _config.SessionId.Value;
+            }
+
+            _ = TriggerRetryAsync();
+            return;
+        }
 
         bool isLobbyJoinError = data.Code switch
         {
@@ -228,7 +286,7 @@ public class SessionManager
             if (_config.SessionId.HasValue)
             {
                 Log.Error("[State] Fatal error while connecting to explicitly provided session. Exiting.");
-                CurrentState = ClientState.Error;
+                State.Status = ClientStatus.Error;
                 ExitHandler(1);
             }
             else
@@ -241,7 +299,7 @@ public class SessionManager
 
     private async Task TriggerRetryAsync()
     {
-        CurrentState = ClientState.Disconnected;
+        State.Status = ClientStatus.Disconnected;
         await _network.ForceDisconnectAndRetryAsync();
     }
 
