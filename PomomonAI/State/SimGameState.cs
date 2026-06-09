@@ -56,6 +56,78 @@ public struct SimGameState
             Array.Copy(Poms, target.Poms, PomCount);
     }
 
+    /// <summary>
+    /// Computes a heuristic value for this state from the AI player's perspective.
+    /// Formula: (myScore - bestEnemyScore) where score = w1*arenas + w2*tiles + w3*farms + w4*poms + w5*berries.
+    /// Returns double.MaxValue if the AI has won, double.MinValue if eliminated.
+    /// Higher values are better for the AI.
+    /// </summary>
+    public readonly double ComputeValue()
+    {
+        const int wArenas = 100;
+        const int wTiles = 10;
+        const int wFarms = 50;
+        const int wPoms = 30;
+        const int wBerries = 1;
+
+        Guid aiPlayerId = Player.PlayerId;
+
+        // TODO: Track arena/tile/farm ownership in SimGameState
+        int myArenas = 0,
+            myTiles = 0,
+            myFarms = 0;
+        int myPoms = 0,
+            myBerries = Player.OwnedBerries;
+
+        for (int i = 0; i < PomCount; i++)
+        {
+            if (Poms[i].OwnerId == aiPlayerId)
+                myPoms++;
+        }
+
+        // TODO: Check if AI controls all arenas (AI won) -> return double.MaxValue
+
+        if (myPoms == 0 && myArenas == 0 && myTiles == 0 && myFarms == 0)
+            return double.MinValue;
+
+        int myScore =
+            wArenas * myArenas
+            + wTiles * myTiles
+            + wFarms * myFarms
+            + wPoms * myPoms
+            + wBerries * myBerries;
+
+        int bestEnemyScore = 0;
+
+        for (int e = 0; e < EnemyCount; e++)
+        {
+            // TODO: Track enemy arena/tile/farm counts
+            int enemyArenas = 0,
+                enemyTiles = 0,
+                enemyFarms = 0;
+            int enemyPoms = 0,
+                enemyBerries = Enemies[e].OwnedBerries;
+
+            for (int i = 0; i < PomCount; i++)
+            {
+                if (Poms[i].OwnerId == Enemies[e].PlayerId)
+                    enemyPoms++;
+            }
+
+            int enemyScore =
+                wArenas * enemyArenas
+                + wTiles * enemyTiles
+                + wFarms * enemyFarms
+                + wPoms * enemyPoms
+                + wBerries * enemyBerries;
+
+            if (enemyScore > bestEnemyScore)
+                bestEnemyScore = enemyScore;
+        }
+
+        return myScore - bestEnemyScore;
+    }
+
     /// <summary> Applies a SUPPLY_UPDATE message to update this state. </summary>
     /// <param name="supply">The supply update data from the server.</param>
     /// <param name="playerId">The AI's own player ID to identify its berry info.</param>
