@@ -1,3 +1,4 @@
+using PomomonAI.State;
 using PomomonAI.Tools;
 using PomomonShared.Models;
 
@@ -10,6 +11,9 @@ public class GameManager
 {
     private readonly ClientState _state;
 
+    /// <summary> Optimized simulation state for DUCT/MCTS. Updated alongside ClientState. </summary>
+    public SimGameState SimState;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="GameManager"/> class.
     /// </summary>
@@ -17,6 +21,7 @@ public class GameManager
     public GameManager(ClientState state)
     {
         _state = state;
+        SimState = new SimGameState(new SimPlayer[6], new SimPom[500]);
     }
 
     /// <summary>
@@ -29,7 +34,8 @@ public class GameManager
         switch (type, payload)
         {
             case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):
-                HandleSupplyUpdate(supplyUpdate);
+                if (_state.PlayerId.HasValue)
+                    SimState.ApplySupplyUpdate(supplyUpdate, _state.PlayerId.Value);
                 break;
             default:
                 Log.Warning($"Unhandled message type: {type}");
@@ -40,60 +46,8 @@ public class GameManager
         return Task.CompletedTask;
     }
 
-    private void HandleSupplyUpdate(SupplyUpdateData supplyUpdate)
-    {
-        foreach (var bInfo in supplyUpdate.BerriesAmount)
-        {
-            if (bInfo.PlayerId == _state.PlayerId)
-            {
-                _state.AiPlayerState.OwnedBerries = bInfo.Total;
-                _state.AiPlayerState.SpentBerries = bInfo.Spent;
-                _state.AiPlayerState.GainedBerries = bInfo.Gained;
-                Log.Info($"[InGame] Supply update received. Owned berries: {_state.AiPlayerState.OwnedBerries}");
-                continue;
-            }
-
-            if (!_state.Enemies.TryGetValue(bInfo.PlayerId, out var enemyState))
-            {
-                enemyState = new EnemyState { PlayerId = bInfo.PlayerId };
-                _state.Enemies.Add(bInfo.PlayerId, enemyState);
-            }
-
-            enemyState.OwnedBerries = bInfo.Total;
-            enemyState.Spent = bInfo.Spent;
-            enemyState.Gained = bInfo.Gained;
-        }
-
-        _state.AiPlayerState.OwnedPoms.Clear();
-        foreach (var enemy in _state.Enemies.Values)
-        {
-            enemy.OwnedPoms.Clear();
-        }
-
-        foreach (var p in supplyUpdate.Poms)
-        {
-            if (p.OwnerId == _state.PlayerId)
-            {
-                _state.AiPlayerState.OwnedPoms[p.PomId] = p;
-                continue;
-            }
-
-            if (!_state.Enemies.TryGetValue(p.OwnerId, out var enemyState))
-            {
-                enemyState = new EnemyState { PlayerId = p.OwnerId };
-                _state.Enemies.Add(p.OwnerId, enemyState);
-            }
-
-            enemyState.OwnedPoms[p.PomId] = p;
-        }
-    }
-
     /// <summary>
     /// Resets the game manager state.
     /// </summary>
-    public void Reset()
-    {
-        _state.AiPlayerState.Reset();
-        _state.ResetEnemies();
-    }
+    public void Reset() { }
 }

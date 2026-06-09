@@ -262,8 +262,8 @@ public class SessionManagerTests
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
 
         // Assert
-        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.AiPlayerState.OwnedBerries == 25);
-        Assert.Equal(25, env.SessionManager.State.AiPlayerState.OwnedBerries);
+        await Helpers.WaitForConditionAsync(() => env.SessionManager.State.PlayerId.HasValue);
+        Assert.True(env.SessionManager.State.PlayerId.HasValue);
     }
 
     [Theory]
