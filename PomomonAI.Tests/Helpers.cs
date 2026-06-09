@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Net.WebSockets;
 using PomomonAI.Configuration;
 using PomomonAI.Network;
+using PomomonAI.State;
 
 namespace PomomonAI.Tests;
 
@@ -97,6 +98,49 @@ public static class Helpers
             await Task.Delay(10);
         }
         return condition();
+    }
+
+    /// <summary>
+    /// Creates a new SimGameState based on the arguments.
+    /// </summary>
+    public static SimGameState CreateState(
+        Guid aiPlayerId,
+        int aiBerries,
+        (Guid playerId, int berries, int pomCount)[] enemies,
+        (Guid ownerId, int count)[] pomsByOwner
+    )
+    {
+        var enemiesArr = new SimPlayer[Math.Max(enemies.Length, 1)];
+        var pomsArr = new SimPom[16];
+        var state = new SimGameState(enemiesArr, pomsArr);
+
+        state.Player = new SimPlayer
+        {
+            PlayerId = aiPlayerId,
+            OwnedBerries = aiBerries,
+        };
+
+        for (int e = 0; e < enemies.Length; e++)
+        {
+            enemiesArr[e] = new SimPlayer
+            {
+                PlayerId = enemies[e].playerId,
+                OwnedBerries = enemies[e].berries,
+            };
+        }
+        state.EnemyCount = enemies.Length;
+
+        int pomIdx = 0;
+        foreach (var (ownerId, count) in pomsByOwner)
+        {
+            for (int i = 0; i < count && pomIdx < pomsArr.Length; i++)
+            {
+                pomsArr[pomIdx++] = new SimPom { OwnerId = ownerId };
+            }
+        }
+        state.PomCount = pomIdx;
+
+        return state;
     }
 }
 
