@@ -1,3 +1,4 @@
+using PomomonAI.DUCT;
 using PomomonShared.Models;
 
 namespace PomomonAI.State;
@@ -193,6 +194,152 @@ public struct SimGameState
                 break;
 
             Poms[PomCount++] = SimPom.FromPom(p);
+        }
+    }
+
+    /// <summary> Applies a PLACE_UPDATE message to update this state. </summary>
+    /// <param name="placeUpdate">The place update data from the server.</param>
+    /// <param name="playerId">The AI's own player ID to identify its berry info.</param>
+    public void ApplyPlaceUpdate(PlaceUpdateData placeUpdate, Guid playerId)
+    {
+        foreach (var b in placeUpdate.BerriesAmount)
+        {
+            if (b.PlayerId == playerId)
+            {
+                Player = new SimPlayer
+                {
+                    PlayerId = b.PlayerId,
+                    OwnedBerries = b.Total,
+                    SpentBerries = b.Spent,
+                    GainedBerries = b.Gained,
+                };
+            }
+            else
+            {
+                int foundIdx = -1;
+                for (int i = 0; i < EnemyCount; i++)
+                {
+                    if (Enemies[i].PlayerId == b.PlayerId)
+                    {
+                        foundIdx = i;
+                        break;
+                    }
+                }
+
+                if (foundIdx != -1)
+                {
+                    Enemies[foundIdx] = new SimPlayer
+                    {
+                        PlayerId = b.PlayerId,
+                        OwnedBerries = b.Total,
+                        SpentBerries = b.Spent,
+                        GainedBerries = b.Gained,
+                    };
+                }
+                else if (EnemyCount < Enemies.Length)
+                {
+                    Enemies[EnemyCount++] = new SimPlayer
+                    {
+                        PlayerId = b.PlayerId,
+                        OwnedBerries = b.Total,
+                        SpentBerries = b.Spent,
+                        GainedBerries = b.Gained,
+                    };
+                }
+            }
+        }
+
+        foreach (var p in placeUpdate.Poms)
+        {
+            if (PomCount >= Poms.Length)
+                break;
+
+            Poms[PomCount++] = SimPom.FromPom(p);
+        }
+    }
+
+    /// <summary> Applies a simulated DUCT action to update this state. </summary>
+    /// <param name="playerId">The ID of the player performing the action.</param>
+    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="config">The match configuration to query Pom costs.</param>
+    public void ApplyPlacementAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    {
+        if (action.Type != ActionType.Placement)
+            return;
+
+        int costWater = config.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
+        int costPlant = config.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
+        int costFire = config.Poms.TryGetValue(PomType.FIRE, out var fStats) ? fStats.Cost : 4;
+
+        if (costWater <= 0) costWater = 2;
+        if (costPlant <= 0) costPlant = 3;
+        if (costFire <= 0) costFire = 4;
+
+        int totalCost = (action.PlaceWaterCount * costWater) +
+                        (action.PlacePlantCount * costPlant) +
+                        (action.PlaceFireCount * costFire);
+
+        if (Player.PlayerId == playerId)
+        {
+            if (totalCost > Player.OwnedBerries)
+                return;
+
+            Player.OwnedBerries -= totalCost;
+            Player.SpentBerries += totalCost;
+        }
+        else
+        {
+            for (int i = 0; i < EnemyCount; i++)
+            {
+                if (Enemies[i].PlayerId == playerId)
+                {
+                    if (totalCost > Enemies[i].OwnedBerries)
+                        return;
+
+                    Enemies[i].OwnedBerries -= totalCost;
+                    Enemies[i].SpentBerries += totalCost;
+                    break;
+                }
+            }
+        }
+
+        for (int i = 0; i < action.PlaceWaterCount && PomCount < Poms.Length; i++)
+        {
+            Poms[PomCount++] = new SimPom
+            {
+                PomId = Guid.NewGuid(),
+                OwnerId = playerId,
+                Type = PomType.WATER,
+                X = action.PlaceX,
+                Y = action.PlaceY,
+                Fed = true
+            };
+        }
+
+        for (int i = 0; i < action.PlacePlantCount && PomCount < Poms.Length; i++)
+        {
+            Poms[PomCount++] = new SimPom
+            {
+                PomId = Guid.NewGuid(),
+                OwnerId = playerId,
+                Type = PomType.PLANT,
+                X = action.PlaceX,
+                Y = action.PlaceY,
+                Fed = true
+            };
+        }
+
+        for (int i = 0; i < action.PlaceFireCount && PomCount < Poms.Length; i++)
+        {
+            Poms[PomCount++] = new SimPom
+            {
+                PomId = Guid.NewGuid(),
+                OwnerId = playerId,
+                Type = PomType.FIRE,
+                X = action.PlaceX,
+                Y = action.PlaceY,
+                Fed = true
+            };
         }
     }
 }
