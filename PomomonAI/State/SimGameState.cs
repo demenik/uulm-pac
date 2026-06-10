@@ -69,6 +69,7 @@ public struct SimGameState
         const int wFarms = 50;
         const int wPoms = 30;
         const int wBerries = 1;
+        const double k = 500;
 
         Guid aiPlayerId = Player.PlayerId;
 
@@ -85,10 +86,10 @@ public struct SimGameState
                 myPoms++;
         }
 
-        // TODO: Check if AI controls all arenas (AI won) -> return double.MaxValue
+        // TODO: Check if AI controls all arenas (AI won) -> return 1
 
         if (myPoms == 0 && myArenas == 0 && myTiles == 0 && myFarms == 0)
-            return double.MinValue;
+            return -1;
 
         int myScore =
             wArenas * myArenas
@@ -125,7 +126,8 @@ public struct SimGameState
                 bestEnemyScore = enemyScore;
         }
 
-        return myScore - bestEnemyScore;
+        double scoreDifference = myScore - bestEnemyScore;
+        return scoreDifference / (k + Math.Abs(scoreDifference));
     }
 
     /// <summary> Applies a SUPPLY_UPDATE message to update this state. </summary>
