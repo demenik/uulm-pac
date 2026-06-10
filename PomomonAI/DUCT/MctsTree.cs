@@ -34,9 +34,7 @@ public class MctsTree
     public int AllocateNode(int parentIndex, int moveIndex)
     {
         if (_allocatedNodes >= _nodes.Length)
-        {
-            throw new InvalidOperationException("Maximum node capacity reached.");
-        }
+            return -1;
 
         int index = _allocatedNodes++;
         _nodes[index] = new MctsNode

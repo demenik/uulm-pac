@@ -26,14 +26,14 @@ public class MctsTreeTests
     }
 
     [Fact]
-    public void AllocateNode_ThrowsException_WhenCapacityReached()
+    public void AllocateNode_ReturnsMinusOne_WhenCapacityReached()
     {
         var tree = new MctsTree(2);
         tree.AllocateNode(-1, -1);
         tree.AllocateNode(0, 1);
 
-        var exception = Assert.Throws<InvalidOperationException>(() => tree.AllocateNode(0, 2));
-        Assert.Equal("Maximum node capacity reached.", exception.Message);
+        int index = tree.AllocateNode(0, 2);
+        Assert.Equal(-1, index);
     }
 
     [Fact]
