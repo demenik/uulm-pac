@@ -27,7 +27,7 @@ public class GameManager
     public GameManager(ClientState state)
     {
         _state = state;
-        SimState = new SimGameState(new SimPlayer[6], new SimPom[500]);
+        SimState = new SimGameState(new SimPlayer[6], new SimPom[500], new SimTerritory[100]); //TODO: maybe adjust values
     }
 
     /// <summary>

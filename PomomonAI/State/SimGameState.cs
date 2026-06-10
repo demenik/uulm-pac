@@ -17,11 +17,17 @@ public struct SimGameState
     /// <summary> Pre-allocated array of all Poms on the board. Sized by caller after receiving config. </summary>
     public SimPom[] Poms;
 
+    /// <summary> Pre-allocated array of all territories. Sized by caller after receiving config. </summary>
+    public SimTerritory[] Territories;
+
     /// <summary> Number of valid entries in Enemies. </summary>
     public int EnemyCount;
 
     /// <summary> Number of valid entries in Poms. </summary>
     public int PomCount;
+
+    /// <summary> Number of valid entries in Territories. </summary>
+    public int TerritoryCount;
 
     /// <summary> Current game phase. </summary>
     public PhaseType CurrentPhase;
@@ -32,12 +38,15 @@ public struct SimGameState
     /// </summary>
     /// <param name="enemies">Pre-allocated array for enemy berry states (max capacity).</param>
     /// <param name="poms">Pre-allocated array for all Poms (max capacity).</param>
-    public SimGameState(SimPlayer[] enemies, SimPom[] poms)
+    /// <param name="territories">Pre-allocated array for all territories (max capacity).</param>
+    public SimGameState(SimPlayer[] enemies, SimPom[] poms, SimTerritory[] territories)
     {
         Enemies = enemies;
         Poms = poms;
+        Territories = territories;
         EnemyCount = 0;
         PomCount = 0;
+        TerritoryCount = 0;
         CurrentPhase = PhaseType.SUPPLY_PHASE;
         Player = default;
     }
@@ -49,11 +58,14 @@ public struct SimGameState
         target.Player = Player;
         target.EnemyCount = EnemyCount;
         target.PomCount = PomCount;
+        target.TerritoryCount = TerritoryCount;
         target.CurrentPhase = CurrentPhase;
         if (target.Enemies.Length >= EnemyCount)
             Array.Copy(Enemies, target.Enemies, EnemyCount);
         if (target.Poms.Length >= PomCount)
             Array.Copy(Poms, target.Poms, PomCount);
+        if (target.Territories.Length >= TerritoryCount)
+            Array.Copy(Territories, target.Territories, TerritoryCount);
     }
 
     /// <summary>
