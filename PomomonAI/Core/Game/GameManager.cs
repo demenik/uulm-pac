@@ -43,6 +43,10 @@ public class GameManager
                 if (_state.PlayerId.HasValue)
                     SimState.ApplySupplyUpdate(supplyUpdate, _state.PlayerId.Value);
                 break;
+            case (MessageType.PLACE_UPDATE, PlaceUpdateData placeUpdate):
+                if (_state.PlayerId.HasValue)
+                    SimState.ApplyPlaceUpdate(placeUpdate, _state.PlayerId.Value);
+                break;
             default:
                 Log.Warning($"Unhandled message type: {type}");
                 break;
