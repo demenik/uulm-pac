@@ -177,6 +177,9 @@ public class SessionManager
                 return;
             }
 
+            _gameManager.MatchConfig = targetSession.GameConfig ?? MatchConfig.Default;
+            _gameManager.BoardConfig = targetSession.BoardConfig ?? BoardConfig.Default;
+
             await JoinSessionAsync(targetSession.SessionId);
         }
         else
@@ -206,6 +209,10 @@ public class SessionManager
             Log.Info(
                 $"[State] Algorithm selected lobby '{bestSession.SessionId}' ({bestSession.ConnectedPlayers}/{bestSession.MaxPlayers} players)."
             );
+
+            _gameManager.MatchConfig = bestSession.GameConfig ?? MatchConfig.Default;
+            _gameManager.BoardConfig = bestSession.BoardConfig ?? BoardConfig.Default;
+
             await JoinSessionAsync(bestSession.SessionId);
         }
     }
