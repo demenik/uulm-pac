@@ -73,11 +73,15 @@ public struct SimGameState
 
         Guid aiPlayerId = Player.PlayerId;
 
+        int totalBerries = Player.OwnedBerries;
+        for (int e = 0; e < EnemyCount; e++)
+            totalBerries += Enemies[e].OwnedBerries;
+
         // TODO: Track arena/tile/farm ownership in SimGameState
         int myArenas = 0,
             myTiles = 0,
-            myFarms = 0;
-        int myPoms = 0,
+            myFarms = 0,
+            myPoms = 0,
             myBerries = Player.OwnedBerries;
 
         for (int i = 0; i < PomCount; i++)
@@ -91,22 +95,25 @@ public struct SimGameState
         if (myPoms == 0 && myArenas == 0 && myTiles == 0 && myFarms == 0)
             return -1;
 
-        int myScore =
+        double myPomRatio = PomCount > 0 ? (double)myPoms / PomCount : 0.0;
+        double myBerryRatio = (double)myBerries / (totalBerries + 1.0);
+
+        double myScore =
             wArenas * myArenas
             + wTiles * myTiles
             + wFarms * myFarms
-            + wPoms * myPoms
-            + wBerries * myBerries;
+            + wPoms * myPomRatio
+            + wBerries * myBerryRatio;
 
-        int bestEnemyScore = 0;
+        double bestEnemyScore = 0.0;
 
         for (int e = 0; e < EnemyCount; e++)
         {
             // TODO: Track enemy arena/tile/farm counts
             int enemyArenas = 0,
                 enemyTiles = 0,
-                enemyFarms = 0;
-            int enemyPoms = 0,
+                enemyFarms = 0,
+                enemyPoms = 0,
                 enemyBerries = Enemies[e].OwnedBerries;
 
             for (int i = 0; i < PomCount; i++)
@@ -115,12 +122,15 @@ public struct SimGameState
                     enemyPoms++;
             }
 
-            int enemyScore =
+            double enemyPomRatio = PomCount > 0 ? (double)enemyPoms / PomCount : 0.0;
+            double enemyBerryRatio = (double)enemyBerries / (totalBerries + 1.0);
+
+            double enemyScore =
                 wArenas * enemyArenas
                 + wTiles * enemyTiles
                 + wFarms * enemyFarms
-                + wPoms * enemyPoms
-                + wBerries * enemyBerries;
+                + wPoms * enemyPomRatio
+                + wBerries * enemyBerryRatio;
 
             if (enemyScore > bestEnemyScore)
                 bestEnemyScore = enemyScore;
