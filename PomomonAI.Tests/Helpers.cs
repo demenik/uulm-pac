@@ -112,7 +112,7 @@ public static class Helpers
     {
         var enemiesArr = new SimPlayer[Math.Max(enemies.Length, 1)];
         var pomsArr = new SimPom[16];
-        var state = new SimGameState(enemiesArr, pomsArr);
+        var state = new SimGameState(enemiesArr, pomsArr, new SimTerritory[32]);
 
         state.Player = new SimPlayer
         {
