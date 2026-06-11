@@ -33,7 +33,6 @@ public class GameManager
     {
         _state = state;
         _network = networkService;
-        SimState = new SimGameState(new SimPlayer[6], new SimPom[500], new SimTerritory[100]); //TODO: maybe adjust values
         SimState = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
     }
 
