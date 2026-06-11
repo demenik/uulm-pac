@@ -35,6 +35,9 @@ public struct SimGameState
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
     public static TileType[,] TileTypeMap = new TileType[0, 0];
 
+    /// <summary> Total number of arenas on the board. Configured at session join. </summary>
+    public static int TotalArenas = 0;
+
     /// <summary>
     /// Creates a new state with externally pre-allocated arrays.
     /// Caller must size the arrays based on MatchConfig and BoardConfig received from the server.
@@ -82,11 +85,7 @@ public struct SimGameState
         {
             if (p.PlayerId == playerId)
             {
-                Player = new SimPlayer
-                {
-                    PlayerId = p.PlayerId,
-                    OwnedBerries = p.Berries
-                };
+                Player = new SimPlayer { PlayerId = p.PlayerId, OwnedBerries = p.Berries };
             }
             else
             {
@@ -95,7 +94,7 @@ public struct SimGameState
                     Enemies[EnemyCount++] = new SimPlayer
                     {
                         PlayerId = p.PlayerId,
-                        OwnedBerries = p.Berries
+                        OwnedBerries = p.Berries,
                     };
                 }
             }
@@ -141,23 +140,86 @@ public struct SimGameState
         for (int e = 0; e < EnemyCount; e++)
             totalBerries += Enemies[e].OwnedBerries;
 
-        // TODO: Track arena/tile/farm ownership in SimGameState
+        int[] enemyArenas = new int[EnemyCount];
+        int[] enemyTiles = new int[EnemyCount];
+        int[] enemyFarms = new int[EnemyCount];
+        int[] enemyPoms = new int[EnemyCount];
+
         int myArenas = 0,
             myTiles = 0,
             myFarms = 0,
             myPoms = 0,
             myBerries = Player.OwnedBerries;
 
+        for (int i = 0; i < TerritoryCount; i++)
+        {
+            ref var t = ref Territories[i];
+            if (!t.OwnerId.HasValue)
+                continue;
+
+            var type = TileTypeMap[t.X, t.Y];
+            if (t.OwnerId.Value == aiPlayerId)
+            {
+                switch (type)
+                {
+                    case TileType.ARENA:
+                        myArenas++;
+                        break;
+                    case TileType.BERRYFARM:
+                        myFarms++;
+                        break;
+                    case TileType.NORMAL:
+                        myTiles++;
+                        break;
+                }
+            }
+            else
+            {
+                for (int e = 0; e < EnemyCount; e++)
+                {
+                    if (Enemies[e].PlayerId == t.OwnerId.Value)
+                    {
+                        switch (type)
+                        {
+                            case TileType.ARENA:
+                                enemyArenas[e]++;
+                                break;
+                            case TileType.BERRYFARM:
+                                enemyFarms[e]++;
+                                break;
+                            case TileType.NORMAL:
+                                enemyTiles[e]++;
+                                break;
+                        }
+                    }
+                }
+            }
+        }
+
         for (int i = 0; i < PomCount; i++)
         {
             if (Poms[i].OwnerId == aiPlayerId)
+            {
                 myPoms++;
+            }
+            else
+            {
+                for (int e = 0; e < EnemyCount; e++)
+                {
+                    if (Poms[i].OwnerId == Enemies[e].PlayerId)
+                    {
+                        enemyPoms[e]++;
+                        break;
+                    }
+                }
+            }
         }
 
-        // TODO: Check if AI controls all arenas (AI won) -> return 1
+        if (TotalArenas > 0 && myArenas == TotalArenas)
+            return 1; // Victory
 
         if (myPoms == 0 && myArenas == 0 && myTiles == 0 && myFarms == 0)
-            return -1;
+            return -1; // Eliminated
 
         double myPomRatio = PomCount > 0 ? (double)myPoms / PomCount : 0.0;
         double myBerryRatio = (double)myBerries / (totalBerries + 1.0);
@@ -173,26 +235,13 @@ public struct SimGameState
 
         for (int e = 0; e < EnemyCount; e++)
         {
-            // TODO: Track enemy arena/tile/farm counts
-            int enemyArenas = 0,
-                enemyTiles = 0,
-                enemyFarms = 0,
-                enemyPoms = 0,
-                enemyBerries = Enemies[e].OwnedBerries;
-
-            for (int i = 0; i < PomCount; i++)
-            {
-                if (Poms[i].OwnerId == Enemies[e].PlayerId)
-                    enemyPoms++;
-            }
-
-            double enemyPomRatio = PomCount > 0 ? (double)enemyPoms / PomCount : 0.0;
-            double enemyBerryRatio = (double)enemyBerries / (totalBerries + 1.0);
+            double enemyPomRatio = PomCount > 0 ? (double)enemyPoms[e] / PomCount : 0.0;
+            double enemyBerryRatio = (double)Enemies[e].OwnedBerries / (totalBerries + 1.0);
 
             double enemyScore =
-                wArenas * enemyArenas
-                + wTiles * enemyTiles
-                + wFarms * enemyFarms
+                wArenas * enemyArenas[e]
+                + wTiles * enemyTiles[e]
+                + wFarms * enemyFarms[e]
                 + wPoms * enemyPomRatio
                 + wBerries * enemyBerryRatio;
 
