@@ -8,7 +8,7 @@ public class DuctSearchManagerTests
 {
     private static SimGameState CreateDummyState()
     {
-        var state = new SimGameState(new SimPlayer[1], new SimPom[4], new SimTerritory[1]);
+        var state = new SimGameState(new SimPlayer[1], new SimPom[4], new SimTerritory[0]);
         state.Player = new SimPlayer { PlayerId = Guid.NewGuid(), OwnedBerries = 10 };
         return state;
     }

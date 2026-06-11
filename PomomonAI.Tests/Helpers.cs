@@ -4,6 +4,7 @@ using System.Net.WebSockets;
 using PomomonAI.Configuration;
 using PomomonAI.Network;
 using PomomonAI.State;
+using PomomonShared.Models;
 
 namespace PomomonAI.Tests;
 
@@ -107,12 +108,32 @@ public static class Helpers
         Guid aiPlayerId,
         int aiBerries,
         (Guid playerId, int berries, int pomCount)[] enemies,
-        (Guid ownerId, int count)[] pomsByOwner
+        (Guid ownerId, int count)[] pomsByOwner,
+        (Guid? ownerId, TileType type)[]? territories = null
     )
     {
         var enemiesArr = new SimPlayer[Math.Max(enemies.Length, 1)];
         var pomsArr = new SimPom[16];
-        var state = new SimGameState(enemiesArr, pomsArr, new SimTerritory[32]);
+
+        int terrCount = territories?.Length ?? 0;
+        var territoriesArr = new SimTerritory[Math.Max(terrCount, 1)];
+
+        var state = new SimGameState(enemiesArr, pomsArr, territoriesArr);
+
+        if (terrCount > 0)
+        {
+            SimGameState.TileTypeMap = new TileType[terrCount, 1];
+            for (int i = 0; i < terrCount; i++)
+            {
+                territoriesArr[i] = new SimTerritory { OwnerId = territories![i].ownerId, X = i, Y = 0 };
+                SimGameState.TileTypeMap[i, 0] = territories[i].type;
+            }
+            state.TerritoryCount = terrCount;
+        }
+        else
+        {
+            SimGameState.TileTypeMap = new TileType[1, 1];
+        }
 
         state.Player = new SimPlayer
         {

@@ -177,10 +177,7 @@ public class SessionManager
                 return;
             }
 
-            _gameManager.MatchConfig = targetSession.GameConfig ?? MatchConfig.Default;
-            _gameManager.BoardConfig = targetSession.BoardConfig ?? BoardConfig.Default;
-
-            await JoinSessionAsync(targetSession.SessionId);
+            await JoinSessionAsync(targetSession);
         }
         else
         {
@@ -210,18 +207,17 @@ public class SessionManager
                 $"[State] Algorithm selected lobby '{bestSession.SessionId}' ({bestSession.ConnectedPlayers}/{bestSession.MaxPlayers} players)."
             );
 
-            _gameManager.MatchConfig = bestSession.GameConfig ?? MatchConfig.Default;
-            _gameManager.BoardConfig = bestSession.BoardConfig ?? BoardConfig.Default;
-
-            await JoinSessionAsync(bestSession.SessionId);
+            await JoinSessionAsync(bestSession);
         }
     }
 
-    private async Task JoinSessionAsync(Guid sessionId)
+    private async Task JoinSessionAsync(SessionInfo sessionInfo)
     {
         State.Status = ClientStatus.JoiningLobby;
-        State.SessionId = sessionId;
-        Log.Info($"[State] Sending CONNECT for session '{sessionId}'...");
+        State.SessionId = sessionInfo.SessionId;
+        State.BoardConfig = sessionInfo.BoardConfig;
+        State.MatchConfig = sessionInfo.GameConfig;
+        Log.Info($"[State] Sending CONNECT for session '{sessionInfo.SessionId}'...");
 
         if (_network != null)
         {
@@ -230,7 +226,7 @@ public class SessionManager
                 {
                     Name = _config.Name,
                     Role = PlayerRole.AI,
-                    SessionId = sessionId,
+                    SessionId = sessionInfo.SessionId,
                 }
             );
         }

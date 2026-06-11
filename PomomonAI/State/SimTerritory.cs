@@ -1,25 +1,26 @@
-using System;
 using PomomonShared.Models;
 
 namespace PomomonAI.State;
 
-/// <summary>
-/// Lightweight struct representing a territory on the board.
-/// </summary>
+/// <summary> Struct representing a territory on the board. </summary>
 public struct SimTerritory
 {
-    /// <summary> X-coordinate of the territory. </summary>
-    public int X;
-
-    /// <summary> Y-coordinate of the territory. </summary>
-    public int Y;
-
-    /// <summary> The player ID controlling this territory. Null if neutral. </summary>
+    /// <summary> ID of the owning player. Is null if unclaimed. </summary>
     public Guid? OwnerId;
 
-    /// <summary> The type of the tile (e.g., NORMAL, ARENA, BERRYFARM). </summary>
-    public TileType Type;
+    /// <summary> X-coordinate on the board. </summary>
+    public int X;
 
-    /// <summary> The terrain type of the tile (e.g., FOREST, VULCANO, GLACIER). </summary>
-    public TerrainType Terrain;
+    /// <summary> Y-coordinate on the board. </summary>
+    public int Y;
+
+    /// <summary> Converts a PomomonShared Territory class to a SimTerritory struct. </summary>
+    /// <param name="territory">The source Territory instance from PomomonShared.</param>
+    public static SimTerritory FromTerritory(Territory territory) =>
+        new()
+        {
+            OwnerId = territory.OwnerId,
+            X = territory.X,
+            Y = territory.Y,
+        };
 }

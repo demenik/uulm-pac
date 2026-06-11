@@ -1,5 +1,6 @@
-using PomomonAI.DUCT;
 using PomomonShared.Models;
+using System;
+using PomomonAI.DUCT;
 
 namespace PomomonAI.State;
 
@@ -7,7 +8,7 @@ namespace PomomonAI.State;
 /// Zero-allocation game snapshot using only value types and pre-allocated arrays.
 /// Serves as the source of truth inside the AI during search.
 /// </summary>
-public struct SimGameState
+public partial struct SimGameState
 {
     /// <summary> AI player's berry state. </summary>
     public SimPlayer Player;
@@ -18,7 +19,7 @@ public struct SimGameState
     /// <summary> Pre-allocated array of all Poms on the board. Sized by caller after receiving config. </summary>
     public SimPom[] Poms;
 
-    /// <summary> Pre-allocated array of all territories. Sized by caller after receiving config. </summary>
+    /// <summary> Pre-allocated array of all territories. Sized by caller. </summary>
     public SimTerritory[] Territories;
 
     /// <summary> Number of valid entries in Enemies. </summary>
@@ -33,13 +34,19 @@ public struct SimGameState
     /// <summary> Current game phase. </summary>
     public PhaseType CurrentPhase;
 
+    /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
+    public static TileType[,] TileTypeMap = new TileType[0, 0];
+
+    /// <summary> Total number of arenas on the board. Configured at session join. </summary>
+    public static int TotalArenas = 0;
+
     /// <summary>
     /// Creates a new state with externally pre-allocated arrays.
     /// Caller must size the arrays based on MatchConfig and BoardConfig received from the server.
     /// </summary>
     /// <param name="enemies">Pre-allocated array for enemy berry states (max capacity).</param>
     /// <param name="poms">Pre-allocated array for all Poms (max capacity).</param>
-    /// <param name="territories">Pre-allocated array for all territories (max capacity).</param>
+    /// <param name="territories">Pre-allocated array for territories (max capacity).</param>
     public SimGameState(SimPlayer[] enemies, SimPom[] poms, SimTerritory[] territories)
     {
         Enemies = enemies;
@@ -90,23 +97,86 @@ public struct SimGameState
         for (int e = 0; e < EnemyCount; e++)
             totalBerries += Enemies[e].OwnedBerries;
 
-        // TODO: Track arena/tile/farm ownership in SimGameState
+        int[] enemyArenas = new int[EnemyCount];
+        int[] enemyTiles = new int[EnemyCount];
+        int[] enemyFarms = new int[EnemyCount];
+        int[] enemyPoms = new int[EnemyCount];
+
         int myArenas = 0,
             myTiles = 0,
             myFarms = 0,
             myPoms = 0,
             myBerries = Player.OwnedBerries;
 
+        for (int i = 0; i < TerritoryCount; i++)
+        {
+            ref var t = ref Territories[i];
+            if (!t.OwnerId.HasValue)
+                continue;
+
+            var type = TileTypeMap[t.X, t.Y];
+            if (t.OwnerId.Value == aiPlayerId)
+            {
+                switch (type)
+                {
+                    case TileType.ARENA:
+                        myArenas++;
+                        break;
+                    case TileType.BERRYFARM:
+                        myFarms++;
+                        break;
+                    case TileType.NORMAL:
+                        myTiles++;
+                        break;
+                }
+            }
+            else
+            {
+                for (int e = 0; e < EnemyCount; e++)
+                {
+                    if (Enemies[e].PlayerId == t.OwnerId.Value)
+                    {
+                        switch (type)
+                        {
+                            case TileType.ARENA:
+                                enemyArenas[e]++;
+                                break;
+                            case TileType.BERRYFARM:
+                                enemyFarms[e]++;
+                                break;
+                            case TileType.NORMAL:
+                                enemyTiles[e]++;
+                                break;
+                        }
+                    }
+                }
+            }
+        }
+
         for (int i = 0; i < PomCount; i++)
         {
             if (Poms[i].OwnerId == aiPlayerId)
+            {
                 myPoms++;
+            }
+            else
+            {
+                for (int e = 0; e < EnemyCount; e++)
+                {
+                    if (Poms[i].OwnerId == Enemies[e].PlayerId)
+                    {
+                        enemyPoms[e]++;
+                        break;
+                    }
+                }
+            }
         }
 
-        // TODO: Check if AI controls all arenas (AI won) -> return 1
+        if (TotalArenas > 0 && myArenas == TotalArenas)
+            return 1; // Victory
 
         if (myPoms == 0 && myArenas == 0 && myTiles == 0 && myFarms == 0)
-            return -1;
+            return -1; // Eliminated
 
         double myPomRatio = PomCount > 0 ? (double)myPoms / PomCount : 0.0;
         double myBerryRatio = (double)myBerries / (totalBerries + 1.0);
@@ -122,26 +192,13 @@ public struct SimGameState
 
         for (int e = 0; e < EnemyCount; e++)
         {
-            // TODO: Track enemy arena/tile/farm counts
-            int enemyArenas = 0,
-                enemyTiles = 0,
-                enemyFarms = 0,
-                enemyPoms = 0,
-                enemyBerries = Enemies[e].OwnedBerries;
-
-            for (int i = 0; i < PomCount; i++)
-            {
-                if (Poms[i].OwnerId == Enemies[e].PlayerId)
-                    enemyPoms++;
-            }
-
-            double enemyPomRatio = PomCount > 0 ? (double)enemyPoms / PomCount : 0.0;
-            double enemyBerryRatio = (double)enemyBerries / (totalBerries + 1.0);
+            double enemyPomRatio = PomCount > 0 ? (double)enemyPoms[e] / PomCount : 0.0;
+            double enemyBerryRatio = (double)Enemies[e].OwnedBerries / (totalBerries + 1.0);
 
             double enemyScore =
-                wArenas * enemyArenas
-                + wTiles * enemyTiles
-                + wFarms * enemyFarms
+                wArenas * enemyArenas[e]
+                + wTiles * enemyTiles[e]
+                + wFarms * enemyFarms[e]
                 + wPoms * enemyPomRatio
                 + wBerries * enemyBerryRatio;
 
@@ -151,111 +208,6 @@ public struct SimGameState
 
         double scoreDifference = myScore - bestEnemyScore;
         return scoreDifference / (k + Math.Abs(scoreDifference));
-    }
-
-    /// <summary> Applies a SUPPLY_UPDATE message to update this state. </summary>
-    /// <param name="supply">The supply update data from the server.</param>
-    /// <param name="playerId">The AI's own player ID to identify its berry info.</param>
-    public void ApplySupplyUpdate(SupplyUpdateData supply, Guid playerId)
-    {
-        EnemyCount = 0;
-        PomCount = 0;
-
-        foreach (var b in supply.BerriesAmount)
-        {
-            if (b.PlayerId == playerId)
-            {
-                Player = new SimPlayer
-                {
-                    PlayerId = b.PlayerId,
-                    OwnedBerries = b.Total,
-                    SpentBerries = b.Spent,
-                    GainedBerries = b.Gained,
-                };
-            }
-            else
-            {
-                if (EnemyCount >= Enemies.Length)
-                    continue;
-
-                Enemies[EnemyCount++] = new SimPlayer
-                {
-                    PlayerId = b.PlayerId,
-                    OwnedBerries = b.Total,
-                    SpentBerries = b.Spent,
-                    GainedBerries = b.Gained,
-                };
-            }
-        }
-
-        foreach (var p in supply.Poms)
-        {
-            if (PomCount >= Poms.Length)
-                break;
-
-            Poms[PomCount++] = SimPom.FromPom(p);
-        }
-    }
-
-    /// <summary> Applies a PLACE_UPDATE message to update this state. </summary>
-    /// <param name="placeUpdate">The place update data from the server.</param>
-    /// <param name="playerId">The AI's own player ID to identify its berry info.</param>
-    public void ApplyPlaceUpdate(PlaceUpdateData placeUpdate, Guid playerId)
-    {
-        foreach (var b in placeUpdate.BerriesAmount)
-        {
-            if (b.PlayerId == playerId)
-            {
-                Player = new SimPlayer
-                {
-                    PlayerId = b.PlayerId,
-                    OwnedBerries = b.Total,
-                    SpentBerries = b.Spent,
-                    GainedBerries = b.Gained,
-                };
-            }
-            else
-            {
-                int foundIdx = -1;
-                for (int i = 0; i < EnemyCount; i++)
-                {
-                    if (Enemies[i].PlayerId == b.PlayerId)
-                    {
-                        foundIdx = i;
-                        break;
-                    }
-                }
-
-                if (foundIdx != -1)
-                {
-                    Enemies[foundIdx] = new SimPlayer
-                    {
-                        PlayerId = b.PlayerId,
-                        OwnedBerries = b.Total,
-                        SpentBerries = b.Spent,
-                        GainedBerries = b.Gained,
-                    };
-                }
-                else if (EnemyCount < Enemies.Length)
-                {
-                    Enemies[EnemyCount++] = new SimPlayer
-                    {
-                        PlayerId = b.PlayerId,
-                        OwnedBerries = b.Total,
-                        SpentBerries = b.Spent,
-                        GainedBerries = b.Gained,
-                    };
-                }
-            }
-        }
-
-        foreach (var p in placeUpdate.Poms)
-        {
-            if (PomCount >= Poms.Length)
-                break;
-
-            Poms[PomCount++] = SimPom.FromPom(p);
-        }
     }
 
     /// <summary> Applies a simulated DUCT action to update this state. </summary>
