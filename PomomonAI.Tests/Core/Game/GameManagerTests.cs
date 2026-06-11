@@ -1,5 +1,7 @@
+using PomomonAI.Configuration;
 using PomomonAI.Core;
 using PomomonAI.Core.Game;
+using PomomonAI.Network;
 using PomomonShared.Models;
 
 namespace PomomonAI.Tests.Core.Game;
@@ -7,12 +9,19 @@ namespace PomomonAI.Tests.Core.Game;
 [Collection("GameTests")]
 public class GameManagerTests
 {
+    private GameManager CreateGameManager(ClientState state)
+    {
+        var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test" };
+        var network = new ServerConnectionService(config);
+        return new GameManager(state, network);
+    }
+
     [Fact]
     public async Task HandleMessageAsync_SupplyUpdate_UpdatesOwnedBerriesCorrectly()
     {
         var myPlayerId = Guid.NewGuid();
         var state = new ClientState { PlayerId = myPlayerId };
-        var manager = new GameManager(state);
+        var manager = CreateGameManager(state);
 
         var supplyUpdate = new SupplyUpdateData
         {
@@ -34,7 +43,7 @@ public class GameManagerTests
     {
         var myPlayerId = Guid.NewGuid();
         var state = new ClientState { PlayerId = myPlayerId };
-        var manager = new GameManager(state);
+        var manager = CreateGameManager(state);
 
         var pomId1 = Guid.NewGuid();
         var pomId2 = Guid.NewGuid();
@@ -68,7 +77,7 @@ public class GameManagerTests
         var myPlayerId = Guid.NewGuid();
         var enemyPlayerId = Guid.NewGuid();
         var state = new ClientState { PlayerId = myPlayerId };
-        var manager = new GameManager(state);
+        var manager = CreateGameManager(state);
 
         var supplyUpdate = new SupplyUpdateData
         {
@@ -93,7 +102,7 @@ public class GameManagerTests
     {
         var myPlayerId = Guid.NewGuid();
         var state = new ClientState { PlayerId = myPlayerId };
-        var manager = new GameManager(state);
+        var manager = CreateGameManager(state);
 
         var newOwnPomId = Guid.NewGuid();
         var supplyUpdate = new SupplyUpdateData
@@ -119,7 +128,27 @@ public class GameManagerTests
     public void Reset_DoesNotThrow()
     {
         var state = new ClientState();
-        var manager = new GameManager(state);
+        var manager = CreateGameManager(state);
         manager.Reset();
+    }
+
+    [Fact]
+    public async Task HandleMessageAsync_PhaseStart_PlacementPhase_Disconnected_DoesNotThrow()
+    {
+        var state = new ClientState();
+        var manager = CreateGameManager(state);
+
+        var phaseStart = new PhaseStartData
+        {
+            Phase = PhaseType.PLACEMENT_PHASE,
+            ActionEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 1000,
+            PhaseEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 2000,
+            Round = 1
+        };
+
+        var exception = await Record.ExceptionAsync(() =>
+            manager.HandleMessageAsync(MessageType.PHASE_START, phaseStart));
+
+        Assert.Null(exception);
     }
 }
