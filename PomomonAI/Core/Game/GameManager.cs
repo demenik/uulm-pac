@@ -15,6 +15,11 @@ public class GameManager
     public SimGameState SimState;
 
     /// <summary>
+    /// Gets a value indicating whether the game is currently paused.
+    /// </summary>
+    public bool IsPaused { get; private set; }
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="GameManager"/> class.
     /// </summary>
     /// <param name="state">The client state.</param>
@@ -37,6 +42,13 @@ public class GameManager
                 if (_state.PlayerId.HasValue)
                     SimState.ApplySupplyUpdate(supplyUpdate, _state.PlayerId.Value);
                 break;
+            case (MessageType.PAUSED, PausedData pausedData):
+                IsPaused = pausedData.Paused;
+                if (IsPaused)
+                    Log.Info("[Game] Game paused.");
+                else
+                    Log.Info("[Game] Game resumed.");
+                break;
             default:
                 Log.Warning($"Unhandled message type: {type}");
                 break;
@@ -49,5 +61,9 @@ public class GameManager
     /// <summary>
     /// Resets the game manager state.
     /// </summary>
-    public void Reset() { }
+    public void Reset()
+    {
+        SimState = new SimGameState(new SimPlayer[6], new SimPom[500]);
+        IsPaused = false;
+    }
 }
