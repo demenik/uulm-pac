@@ -17,14 +17,23 @@ public struct SimGameState
     /// <summary> Pre-allocated array of all Poms on the board. Sized by caller after receiving config. </summary>
     public SimPom[] Poms;
 
+    /// <summary> Pre-allocated array of all territories. Sized by caller. </summary>
+    public SimTerritory[] Territories;
+
     /// <summary> Number of valid entries in Enemies. </summary>
     public int EnemyCount;
 
     /// <summary> Number of valid entries in Poms. </summary>
     public int PomCount;
 
+    /// <summary> Number of valid entries in Territories. </summary>
+    public int TerritoryCount;
+
     /// <summary> Current game phase. </summary>
     public PhaseType CurrentPhase;
+
+    /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
+    public static TileType[,] TileTypeMap = new TileType[0, 0];
 
     /// <summary>
     /// Creates a new state with externally pre-allocated arrays.
@@ -32,12 +41,15 @@ public struct SimGameState
     /// </summary>
     /// <param name="enemies">Pre-allocated array for enemy berry states (max capacity).</param>
     /// <param name="poms">Pre-allocated array for all Poms (max capacity).</param>
-    public SimGameState(SimPlayer[] enemies, SimPom[] poms)
+    /// <param name="territories">Pre-allocated array for territories (max capacity).</param>
+    public SimGameState(SimPlayer[] enemies, SimPom[] poms, SimTerritory[] territories)
     {
         Enemies = enemies;
         Poms = poms;
+        Territories = territories;
         EnemyCount = 0;
         PomCount = 0;
+        TerritoryCount = 0;
         CurrentPhase = PhaseType.SUPPLY_PHASE;
         Player = default;
     }
@@ -49,11 +61,63 @@ public struct SimGameState
         target.Player = Player;
         target.EnemyCount = EnemyCount;
         target.PomCount = PomCount;
+        target.TerritoryCount = TerritoryCount;
         target.CurrentPhase = CurrentPhase;
         if (target.Enemies.Length >= EnemyCount)
             Array.Copy(Enemies, target.Enemies, EnemyCount);
         if (target.Poms.Length >= PomCount)
             Array.Copy(Poms, target.Poms, PomCount);
+        if (target.Territories.Length >= TerritoryCount)
+            Array.Copy(Territories, target.Territories, TerritoryCount);
+    }
+
+    /// <summary> Applies a GAMESTATE message. </summary>
+    public void ApplyGameState(GameStateData gameState, Guid playerId)
+    {
+        EnemyCount = 0;
+        PomCount = 0;
+        TerritoryCount = 0;
+
+        foreach (var p in gameState.Players)
+        {
+            if (p.PlayerId == playerId)
+            {
+                Player = new SimPlayer
+                {
+                    PlayerId = p.PlayerId,
+                    OwnedBerries = p.Berries
+                };
+            }
+            else
+            {
+                if (EnemyCount < Enemies.Length)
+                {
+                    Enemies[EnemyCount++] = new SimPlayer
+                    {
+                        PlayerId = p.PlayerId,
+                        OwnedBerries = p.Berries
+                    };
+                }
+            }
+        }
+
+        foreach (var p in gameState.Poms)
+        {
+            if (PomCount < Poms.Length)
+                Poms[PomCount++] = SimPom.FromPom(p);
+        }
+
+        foreach (var t in gameState.Territory)
+        {
+            if (TerritoryCount < Territories.Length)
+                Territories[TerritoryCount++] = SimTerritory.FromTerritory(t);
+        }
+    }
+
+    /// <summary> Applies a PHASE_START message. </summary>
+    public void ApplyPhaseStart(PhaseStartData phaseStart)
+    {
+        CurrentPhase = phaseStart.Phase;
     }
 
     /// <summary>
@@ -182,5 +246,166 @@ public struct SimGameState
 
             Poms[PomCount++] = SimPom.FromPom(p);
         }
+    }
+
+    /// <summary> Applies a PLACE_UPDATE message. </summary>
+    public void ApplyPlaceUpdate(PlaceUpdateData placeUpdate, Guid playerId)
+    {
+        foreach (var b in placeUpdate.BerriesAmount)
+        {
+            if (b.PlayerId == playerId)
+            {
+                Player.OwnedBerries = b.Total;
+                Player.SpentBerries = b.Spent;
+                Player.GainedBerries = b.Gained;
+            }
+            else
+            {
+                for (int i = 0; i < EnemyCount; i++)
+                {
+                    if (Enemies[i].PlayerId == b.PlayerId)
+                    {
+                        Enemies[i].OwnedBerries = b.Total;
+                        Enemies[i].SpentBerries = b.Spent;
+                        Enemies[i].GainedBerries = b.Gained;
+                        break;
+                    }
+                }
+            }
+        }
+
+        foreach (var p in placeUpdate.Poms)
+        {
+            if (PomCount < Poms.Length)
+                Poms[PomCount++] = SimPom.FromPom(p);
+        }
+    }
+
+    /// <summary> Applies a MOVE_UPDATE message. </summary>
+    public void ApplyMoveUpdate(MoveUpdateData moveUpdate, Guid playerId)
+    {
+        foreach (var b in moveUpdate.BerriesAmount)
+        {
+            if (b.PlayerId == playerId)
+            {
+                Player.OwnedBerries = b.Total;
+                Player.SpentBerries = b.Spent;
+                Player.GainedBerries = b.Gained;
+            }
+            else
+            {
+                for (int i = 0; i < EnemyCount; i++)
+                {
+                    if (Enemies[i].PlayerId == b.PlayerId)
+                    {
+                        Enemies[i].OwnedBerries = b.Total;
+                        Enemies[i].SpentBerries = b.Spent;
+                        Enemies[i].GainedBerries = b.Gained;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Apply moved poms
+        foreach (var p in moveUpdate.Poms)
+        {
+            for (int i = 0; i < PomCount; i++)
+            {
+                if (Poms[i].PomId == p.PomId)
+                {
+                    Poms[i] = SimPom.FromPom(p);
+                    break;
+                }
+            }
+        }
+
+        // Apply lost poms
+        if (moveUpdate.LostPoms != null)
+        {
+            foreach (var lostPom in moveUpdate.LostPoms)
+            {
+                RemovePom(lostPom.PomId);
+            }
+        }
+    }
+
+    /// <summary> Applies a FIGHT_UPDATE message. </summary>
+    public void ApplyFightUpdate(FightUpdateData fightUpdate)
+    {
+        foreach (var attack in fightUpdate.Attacks)
+        {
+            for (int i = PomCount - 1; i >= 0; i--)
+            {
+                if (Poms[i].X == attack.X && Poms[i].Y == attack.Y)
+                {
+                    if (Poms[i].OwnerId == attack.Attacker || Poms[i].OwnerId == attack.Target)
+                    {
+                        if (!attack.Poms.Contains(Poms[i].PomId))
+                        {
+                            RemovePomAt(i);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary> Applies an END_MESSAGE. </summary>
+    public void ApplyEndMessage(EndMessageData endMessage)
+    {
+        foreach (var p in endMessage.Poms)
+        {
+            RemovePom(p.PomId);
+        }
+
+        foreach (var t in endMessage.Territory)
+        {
+            bool found = false;
+            for (int i = 0; i < TerritoryCount; i++)
+            {
+                if (Territories[i].X == t.X && Territories[i].Y == t.Y)
+                {
+                    Territories[i].OwnerId = t.OwnerId;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found && TerritoryCount < Territories.Length)
+            {
+                Territories[TerritoryCount++] = SimTerritory.FromTerritory(t);
+            }
+        }
+
+        // Eliminate players
+        foreach (var elim in endMessage.EliminatedPlayers)
+        {
+            for (int i = EnemyCount - 1; i >= 0; i--)
+            {
+                if (Enemies[i].PlayerId == elim)
+                {
+                    Enemies[i] = Enemies[--EnemyCount];
+                    Enemies[EnemyCount] = default;
+                }
+            }
+        }
+    }
+
+    private void RemovePom(Guid pomId)
+    {
+        for (int i = 0; i < PomCount; i++)
+        {
+            if (Poms[i].PomId == pomId)
+            {
+                RemovePomAt(i);
+                break;
+            }
+        }
+    }
+
+    private void RemovePomAt(int index)
+    {
+        Poms[index] = Poms[--PomCount];
+        Poms[PomCount] = default;
     }
 }
