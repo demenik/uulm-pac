@@ -1,3 +1,4 @@
+using PomomonAI.Network;
 using PomomonAI.State;
 using PomomonAI.Tools;
 using PomomonShared.Models;
@@ -10,6 +11,7 @@ namespace PomomonAI.Core.Game;
 public class GameManager
 {
     private readonly ClientState _state;
+    private readonly ServerConnectionService _network;
 
     /// <summary> Optimized simulation state for DUCT/MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
@@ -24,9 +26,11 @@ public class GameManager
     /// Initializes a new instance of the <see cref="GameManager"/> class.
     /// </summary>
     /// <param name="state">The client state.</param>
-    public GameManager(ClientState state)
+    /// <param name="networkService">The network service.</param>
+    public GameManager(ClientState state, ServerConnectionService networkService)
     {
         _state = state;
+        _network = networkService;
         SimState = new SimGameState(new SimPlayer[6], new SimPom[500], new SimTerritory[100]); //TODO: maybe adjust values
     }
 
@@ -35,7 +39,7 @@ public class GameManager
     /// </summary>
     /// <param name="type">The received message type.</param>
     /// <param name="payload">The message payload.</param>
-    public Task HandleMessageAsync(MessageType type, object payload)
+    public async Task HandleMessageAsync(MessageType type, object payload)
     {
         switch (type, payload)
         {
@@ -47,13 +51,32 @@ public class GameManager
                 if (_state.PlayerId.HasValue)
                     SimState.ApplyPlaceUpdate(placeUpdate, _state.PlayerId.Value);
                 break;
+            case (MessageType.PHASE_START, PhaseStartData phaseStart):
+                switch (phaseStart.Phase)
+                {
+                    case PhaseType.PLACEMENT_PHASE:
+                        Log.Info("[Game] Placement Phase started. Preparing pom placement...");
+
+                        // TODO: calculation here
+                        var placementData = new PomPlacementData
+                        {
+                            Placements = new List<PlacementEntry>()
+                        };
+
+                        Log.Info("[Game] Sending POM_PLACEMENT message...");
+                        await _network.SendMessageAsync(placementData);
+                        break;
+                    default:
+                        Log.Warning($"[Game] Unhandled phase type: {phaseStart.Phase}");
+                        break;
+                }
+                break;
             default:
                 Log.Warning($"Unhandled message type: {type}");
                 break;
         }
 
-        // TODO: Handle PhaseStart and GameState and rest
-        return Task.CompletedTask;
+        // TODO: Handle GameState and rest
     }
 
     /// <summary>
