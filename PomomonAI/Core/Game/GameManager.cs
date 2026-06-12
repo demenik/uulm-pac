@@ -77,6 +77,58 @@ public class GameManager
             if (tile.Type == TileType.ARENA)
                 SimGameState.TotalArenas++;
         }
+
+        // Build GraphEdges on the BoardConfig itself
+        _state.BoardConfig.TileMap.Clear();
+        foreach (var tile in _state.BoardConfig.Tiles)
+        {
+            _state.BoardConfig.TileMap[(tile.X, tile.Y)] = tile;
+        }
+
+        _state.BoardConfig.GraphEdges.Clear();
+        var directions = new (int dx, int dy)[]
+        {
+            (1, 0),
+            (1, -1),
+            (0, -1),
+            (-1, 0),
+            (-1, 1),
+            (0, 1),
+        };
+
+        foreach (var coord in _state.BoardConfig.TileMap.Keys)
+        {
+            _state.BoardConfig.GraphEdges[coord] = new List<(int x, int y)>();
+            foreach (var dir in directions)
+            {
+                var neighbor = (coord.x + dir.dx, coord.y + dir.dy);
+                if (_state.BoardConfig.TileMap.ContainsKey(neighbor))
+                {
+                    _state.BoardConfig.GraphEdges[coord].Add(neighbor);
+                }
+            }
+        }
+
+        foreach (var route in _state.BoardConfig.WaterRoutes)
+        {
+            if (route.Count < 2) continue;
+            var start = route[0];
+            var end = route[^1];
+            var startCord = (start.X, start.Y);
+            var endCord = (end.X, end.Y);
+
+            if (_state.BoardConfig.TileMap.ContainsKey(startCord) && _state.BoardConfig.TileMap.ContainsKey(endCord))
+            {
+                if (!_state.BoardConfig.GraphEdges.ContainsKey(startCord))
+                    _state.BoardConfig.GraphEdges[startCord] = new List<(int x, int y)>();
+                if (!_state.BoardConfig.GraphEdges.ContainsKey(endCord))
+                    _state.BoardConfig.GraphEdges[endCord] = new List<(int x, int y)>();
+
+                _state.BoardConfig.GraphEdges[startCord].Add(endCord);
+                _state.BoardConfig.GraphEdges[endCord].Add(startCord);
+            }
+        }
+
         _isInitialized = true;
     }
 
@@ -131,6 +183,26 @@ public class GameManager
 
                     Log.Info($"[Game] Sending POM_PLACEMENT message with {placementData.Placements.Count} placements...");
                     await _network.SendMessageAsync(placementData);
+                }
+                else if (phaseStart.Phase == PhaseType.MOVEMENT_PHASE)
+                {
+                    Log.Info("[Game] Movement Phase started. Preparing pom movement...");
+
+                    var random = new Random();
+                    var moves = SimState.GenerateRandomMovementActions(
+                        _state.PlayerId ?? Guid.Empty,
+                        _state.MatchConfig ?? MatchConfig.Default,
+                        _state.BoardConfig ?? BoardConfig.Default,
+                        random
+                    );
+
+                    var movementData = new PomMovementData
+                    {
+                        Moves = moves
+                    };
+
+                    Log.Info($"[Game] Sending POM_MOVEMENT message with {movementData.Moves.Count} moves...");
+                    await _network.SendMessageAsync(movementData);
                 }
                 break;
             case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):
