@@ -29,13 +29,13 @@ public struct Action
 
     // Placement
     /// <summary> X coordinate for placement. </summary>
-    [FieldOffset(2)] public int PlaceX;
+    [FieldOffset(4)] public int PlaceX;
     /// <summary> Y coordinate for placement. </summary>
-    [FieldOffset(6)] public int PlaceY;
+    [FieldOffset(8)] public int PlaceY;
     /// <summary> Number of water Poms to place. </summary>
-    [FieldOffset(10)] public int PlaceWaterCount;
+    [FieldOffset(12)] public int PlaceWaterCount;
     /// <summary> Number of plant Poms to place. </summary>
-    [FieldOffset(14)] public int PlacePlantCount;
+    [FieldOffset(16)] public int PlacePlantCount;
     /// <summary> Number of fire Poms to place. </summary>
-    [FieldOffset(18)] public int PlaceFireCount;
+    [FieldOffset(20)] public int PlaceFireCount;
 }
