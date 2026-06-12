@@ -204,6 +204,24 @@ public class GameManager
                     Log.Info($"[Game] Sending POM_MOVEMENT message with {movementData.Moves.Count} moves...");
                     await _network.SendMessageAsync(movementData);
                 }
+                else if (phaseStart.Phase == PhaseType.FIGHT_PHASE)
+                {
+                    Log.Info("[Game] Fight Phase started. Preparing pom fight attacks...");
+
+                    var random = new Random();
+                    var attacks = SimState.GenerateRandomFightActions(
+                        _state.PlayerId ?? Guid.Empty,
+                        random
+                    );
+
+                    var fightData = new PomFightData
+                    {
+                        Attacks = attacks
+                    };
+
+                    Log.Info($"[Game] Sending POM_FIGHT message with {fightData.Attacks.Count} attacks...");
+                    await _network.SendMessageAsync(fightData);
+                }
                 break;
             case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):
                 if (_state.PlayerId.HasValue)
