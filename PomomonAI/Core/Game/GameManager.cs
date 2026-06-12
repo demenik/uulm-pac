@@ -50,6 +50,7 @@ public class GameManager
                 "[GameManager] Initialize called but configs are missing. Falling back to defaults."
             );
             SimState = new SimGameState(new SimPlayer[6], new SimPom[500], new SimTerritory[1000]);
+            _isInitialized = true;
             return;
         }
 
