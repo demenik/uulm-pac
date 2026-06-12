@@ -16,13 +16,7 @@ public class GameManager
     /// <summary> Optimized simulation state for DUCT/MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
 
-    private bool _isInitialized = false;
-
-    /// <summary> Gets or sets the match configuration used in the current game session. </summary>
-    public MatchConfig MatchConfig { get; set; } = MatchConfig.Default;
-
-    /// <summary> Gets or sets the board configuration used in the current game session. </summary>
-    public BoardConfig BoardConfig { get; set; } = BoardConfig.Default;
+    private bool _isInitialized;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GameManager"/> class.
@@ -103,7 +97,7 @@ public class GameManager
                     // TODO: calculation here
                     var placementData = new PomPlacementData
                     {
-                        Placements = new List<PlacementEntry>()
+                        Placements = []
                     };
 
                     Log.Info("[Game] Sending POM_PLACEMENT message...");
