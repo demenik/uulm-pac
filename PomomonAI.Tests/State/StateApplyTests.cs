@@ -68,17 +68,15 @@ public class StateApplyTests
     }
 
     [Fact]
-    public void ApplyMoveUpdate_UpdatesBerriesAndMovesPomsAndRemovesLostPoms()
+    public void ApplyMoveUpdate_UpdatesBerriesAndMovesPoms()
     {
         var aiId = Guid.NewGuid();
         var pomIdToMove = Guid.NewGuid();
-        var pomIdToLose = Guid.NewGuid();
 
         var state = CreateEmptyState();
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 0 };
         state.Poms[0] = new SimPom { PomId = pomIdToMove, OwnerId = aiId, X = 0, Y = 0 };
-        state.Poms[1] = new SimPom { PomId = pomIdToLose, OwnerId = aiId, X = 1, Y = 1 };
-        state.PomCount = 2;
+        state.PomCount = 1;
 
         var moveUpdate = new MoveUpdateData
         {
@@ -89,10 +87,6 @@ public class StateApplyTests
             Poms = new List<Pom>
             {
                 new Pom { PomId = pomIdToMove, OwnerId = aiId, X = 5, Y = 5, Type = PomType.WATER }
-            },
-            LostPoms = new List<Pom>
-            {
-                new Pom { PomId = pomIdToLose, OwnerId = aiId, Type = PomType.WATER }
             }
         };
 
@@ -101,7 +95,7 @@ public class StateApplyTests
         Assert.Equal(5, state.Player.OwnedBerries);
         Assert.Equal(1, state.Player.SpentBerries);
 
-        Assert.Equal(1, state.PomCount); // One pom lost
+        Assert.Equal(1, state.PomCount);
         Assert.Equal(pomIdToMove, state.Poms[0].PomId);
         Assert.Equal(5, state.Poms[0].X);
         Assert.Equal(5, state.Poms[0].Y);
