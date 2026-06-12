@@ -50,10 +50,16 @@ public struct SimGameState
         target.EnemyCount = EnemyCount;
         target.PomCount = PomCount;
         target.CurrentPhase = CurrentPhase;
+
         if (target.Enemies.Length >= EnemyCount)
             Array.Copy(Enemies, target.Enemies, EnemyCount);
+        else
+            throw new ArgumentException("Target Enemies array is too small.");
+
         if (target.Poms.Length >= PomCount)
             Array.Copy(Poms, target.Poms, PomCount);
+        else
+            throw new ArgumentException("Target Poms array is too small.");
     }
 
     /// <summary>
