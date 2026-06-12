@@ -37,6 +37,9 @@ public partial struct SimGameState
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
     public static TileType[,] TileTypeMap = new TileType[0, 0];
 
+    /// <summary> Global static terrain map configured at session join. Zero-allocation fast lookup for terrain types. </summary>
+    public static TerrainType[,] TerrainTypeMap = new TerrainType[0, 0];
+
     /// <summary> Total number of arenas on the board. Configured at session join. </summary>
     public static int TotalArenas = 0;
 
