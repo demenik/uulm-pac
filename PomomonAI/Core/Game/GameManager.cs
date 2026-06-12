@@ -50,6 +50,7 @@ public class GameManager
                 "[GameManager] Initialize called but configs are missing. Falling back to defaults."
             );
             SimState = new SimGameState(new SimPlayer[6], new SimPom[500], new SimTerritory[1000]);
+            _isInitialized = true;
             return;
         }
 
@@ -66,11 +67,13 @@ public class GameManager
         int maxX = _state.BoardConfig.Tiles.Max(t => t.X) + 1;
         int maxY = _state.BoardConfig.Tiles.Max(t => t.Y) + 1;
         SimGameState.TileTypeMap = new TileType[maxX, maxY];
+        SimGameState.TerrainTypeMap = new TerrainType[maxX, maxY];
         SimGameState.TotalArenas = 0;
 
         foreach (var tile in _state.BoardConfig.Tiles)
         {
             SimGameState.TileTypeMap[tile.X, tile.Y] = tile.Type;
+            SimGameState.TerrainTypeMap[tile.X, tile.Y] = tile.Terrain;
             if (tile.Type == TileType.ARENA)
                 SimGameState.TotalArenas++;
         }
@@ -99,13 +102,34 @@ public class GameManager
                 {
                     Log.Info("[Game] Placement Phase started. Preparing pom placement...");
 
-                    // TODO: calculation here
+                    var random = new Random();
+                    var actions = SimState.GenerateRandomPlacementActions(
+                        _state.PlayerId ?? Guid.Empty,
+                        _state.MatchConfig ?? MatchConfig.Default,
+                        random
+                    );
+
                     var placementData = new PomPlacementData
                     {
                         Placements = new List<PlacementEntry>()
                     };
 
-                    Log.Info("[Game] Sending POM_PLACEMENT message...");
+                    foreach (var action in actions)
+                    {
+                        placementData.Placements.Add(new PlacementEntry
+                        {
+                            X = action.PlaceX,
+                            Y = action.PlaceY,
+                            Amount = new PomAmount
+                            {
+                                Water = action.PlaceWaterCount,
+                                Plant = action.PlacePlantCount,
+                                Fire = action.PlaceFireCount
+                            }
+                        });
+                    }
+
+                    Log.Info($"[Game] Sending POM_PLACEMENT message with {placementData.Placements.Count} placements...");
                     await _network.SendMessageAsync(placementData);
                 }
                 break;
