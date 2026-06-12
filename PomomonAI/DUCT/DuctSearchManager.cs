@@ -15,6 +15,7 @@ public class DuctSearchManager
 
     private SimGameState[]? _threadRootStates;
     private SimGameState[]? _threadScratchStates;
+    private readonly object _searchLock = new object();
 
     /// <summary>
     /// Initializes a new instance of the DuctSearchManager, pre-allocating MCTS trees for each thread.
@@ -50,8 +51,10 @@ public class DuctSearchManager
     /// <returns>The best action found across all threads.</returns>
     public Action Search(ref SimGameState state)
     {
-        long startTicks = Stopwatch.GetTimestamp();
-        Task[] tasks = new Task[_trees.Length];
+        lock (_searchLock)
+        {
+            long startTicks = Stopwatch.GetTimestamp();
+            Task[] tasks = new Task[_trees.Length];
 
         if (
             _threadRootStates == null
@@ -76,34 +79,66 @@ public class DuctSearchManager
                 );
             }
         }
+            if (
+                _threadRootStates == null
+                || _threadRootStates[0].Enemies.Length < state.Enemies.Length
+                || _threadRootStates[0].Poms.Length < state.Poms.Length
+            )
+            {
+                _threadRootStates = new SimGameState[_trees.Length];
+                _threadScratchStates = new SimGameState[_trees.Length];
+                for (int i = 0; i < _trees.Length; i++)
+                {
+                    _threadRootStates[i] = new SimGameState(
+                        new SimPlayer[state.Enemies.Length],
+                        new SimPom[state.Poms.Length]
+                    );
+                    _threadScratchStates[i] = new SimGameState(
+                        new SimPlayer[state.Enemies.Length],
+                        new SimPom[state.Poms.Length]
+                    );
+                }
+            }
 
-        var threadRootStates = _threadRootStates!;
-        var threadScratchStates = _threadScratchStates!;
+            var threadRootStates = _threadRootStates!;
+            var threadScratchStates = _threadScratchStates!;
 
-        for (int i = 0; i < _trees.Length; i++)
-        {
-            int threadIndex = i;
-            state.DeepCloneTo(ref threadRootStates[threadIndex]);
-            tasks[i] = Task.Run(() =>
-                RunSingleTreeSearch(_trees[threadIndex], threadRootStates[threadIndex], threadScratchStates[threadIndex], startTicks)
-            );
+            for (int i = 0; i < _trees.Length; i++)
+            {
+                int threadIndex = i;
+                state.DeepCloneTo(ref threadRootStates[threadIndex]);
+                tasks[i] = Task.Run(() =>
+                    RunSingleTreeSearch(
+                        _trees[threadIndex],
+                        threadRootStates[threadIndex],
+                        threadScratchStates[threadIndex],
+                        startTicks
+                    )
+                );
+            }
+
+            Task.WaitAll(tasks);
+
+            // TODO: Aggregate visits from the root nodes of all trees to find the best MoveIndex.
+            // Then, map the best MoveIndex to the actual Action.
+
+            return new Action { ActionId = 0 };
         }
-
-        Task.WaitAll(tasks);
-
-        // TODO: Aggregate visits from the root nodes of all trees to find the best MoveIndex.
-        // Then, map the best MoveIndex to the actual Action.
-
-        return new Action { ActionId = 0 };
     }
 
-    private void RunSingleTreeSearch(MctsTree tree, SimGameState rootState, SimGameState scratchState, long startTicks)
+    private void RunSingleTreeSearch(
+        MctsTree tree,
+        SimGameState rootState,
+        SimGameState scratchState,
+        long startTicks
+    )
     {
         tree.Reset();
         int iterations = 0;
 
         int rootIdx = tree.AllocateNode(-1, -1);
-        if (rootIdx == -1) return;
+        if (rootIdx == -1)
+            return;
 
         while (true)
         {
