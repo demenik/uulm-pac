@@ -3,6 +3,7 @@ using PomomonShared.Models;
 
 namespace PomomonAI.Tests.State;
 
+[Collection("StateTests")]
 public class StateApplyTests
 {
     private SimGameState CreateEmptyState() =>

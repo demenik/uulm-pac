@@ -7,6 +7,7 @@ using Xunit;
 
 namespace PomomonAI.Tests.State;
 
+[Collection("StateTests")]
 public class PlacementStrategyTests
 {
     private static MatchConfig CreateConfig(int maxPomsOnNormal = 5)
