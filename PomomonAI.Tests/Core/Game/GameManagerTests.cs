@@ -1,6 +1,5 @@
 using PomomonAI.Configuration;
 using PomomonAI.Core;
-using PomomonAI.Core.Game;
 using PomomonAI.Network;
 using PomomonShared.Models;
 

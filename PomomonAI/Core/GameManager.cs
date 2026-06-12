@@ -3,7 +3,7 @@ using PomomonAI.State;
 using PomomonAI.Tools;
 using PomomonShared.Models;
 
-namespace PomomonAI.Core.Game;
+namespace PomomonAI.Core;
 
 /// <summary>
 /// A manager that handles the game state and logic after the match has started.
