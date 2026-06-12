@@ -56,29 +56,29 @@ public class DuctSearchManager
             long startTicks = Stopwatch.GetTimestamp();
             Task[] tasks = new Task[_trees.Length];
 
-        if (
-            _threadRootStates == null
-            || _threadRootStates[0].Enemies.Length < state.Enemies.Length
-            || _threadRootStates[0].Poms.Length < state.Poms.Length
-            || _threadRootStates[0].Territories.Length < state.Territories.Length
-        )
-        {
-            _threadRootStates = new SimGameState[_trees.Length];
-            _threadScratchStates = new SimGameState[_trees.Length];
-            for (int i = 0; i < _trees.Length; i++)
+            if (
+                _threadRootStates == null
+                || _threadRootStates[0].Enemies.Length < state.Enemies.Length
+                || _threadRootStates[0].Poms.Length < state.Poms.Length
+                || _threadRootStates[0].Territories.Length < state.Territories.Length
+            )
             {
-                _threadRootStates[i] = new SimGameState(
-                    new SimPlayer[state.Enemies.Length],
-                    new SimPom[state.Poms.Length],
-                    new SimTerritory[state.Territories.Length]
-                );
-                _threadScratchStates[i] = new SimGameState(
-                    new SimPlayer[state.Enemies.Length],
-                    new SimPom[state.Poms.Length],
-                    new SimTerritory[state.Territories.Length]
-                );
+                _threadRootStates = new SimGameState[_trees.Length];
+                _threadScratchStates = new SimGameState[_trees.Length];
+                for (int i = 0; i < _trees.Length; i++)
+                {
+                    _threadRootStates[i] = new SimGameState(
+                        new SimPlayer[state.Enemies.Length],
+                        new SimPom[state.Poms.Length],
+                        new SimTerritory[state.Territories.Length]
+                    );
+                    _threadScratchStates[i] = new SimGameState(
+                        new SimPlayer[state.Enemies.Length],
+                        new SimPom[state.Poms.Length],
+                        new SimTerritory[state.Territories.Length]
+                    );
+                }
             }
-        }
             if (
                 _threadRootStates == null
                 || _threadRootStates[0].Enemies.Length < state.Enemies.Length
@@ -91,11 +91,13 @@ public class DuctSearchManager
                 {
                     _threadRootStates[i] = new SimGameState(
                         new SimPlayer[state.Enemies.Length],
-                        new SimPom[state.Poms.Length]
+                        new SimPom[state.Poms.Length],
+                        new SimTerritory[state.Territories.Length]
                     );
                     _threadScratchStates[i] = new SimGameState(
                         new SimPlayer[state.Enemies.Length],
-                        new SimPom[state.Poms.Length]
+                        new SimPom[state.Poms.Length],
+                        new SimTerritory[state.Territories.Length]
                     );
                 }
             }
