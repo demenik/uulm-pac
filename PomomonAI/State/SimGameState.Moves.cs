@@ -65,22 +65,26 @@ public partial struct SimGameState
 
         int minCost = Math.Min(costWater, Math.Min(costPlant, costFire));
 
-        // 4. Track placements by coordinate (X, Y) -> (water, plant, fire)
-        var placements = new Dictionary<(int X, int Y), (int water, int plant, int fire)>();
+        if (remainingBerries < minCost)
+            return actions;
 
-        // Pre-calculate initial Poms per territory owned by player
-        var currentPomsCount = new Dictionary<(int X, int Y), int>();
-        foreach (var t in ownedTerritories)
+        // Get map dimensions for 2D arrays
+        int maxX = TileTypeMap.GetLength(0);
+        int maxY = TileTypeMap.GetLength(1);
+
+        // 4. Track placements by coordinate using 2D arrays (O(1) lookups, zero dictionary overhead)
+        int[,] placedWater = new int[maxX, maxY];
+        int[,] placedPlant = new int[maxX, maxY];
+        int[,] placedFire = new int[maxX, maxY];
+
+        // Pre-calculate initial Poms per territory owned by player (O(P) instead of O(T*P))
+        int[,] currentPomsCount = new int[maxX, maxY];
+        for (int i = 0; i < PomCount; i++)
         {
-            int count = 0;
-            for (int i = 0; i < PomCount; i++)
+            if (Poms[i].OwnerId == playerId)
             {
-                if (Poms[i].X == t.X && Poms[i].Y == t.Y && Poms[i].OwnerId == playerId)
-                {
-                    count++;
-                }
+                currentPomsCount[Poms[i].X, Poms[i].Y]++;
             }
-            currentPomsCount[(t.X, t.Y)] = count;
         }
 
         // 5. Build list of active territories (those that are not at their maximum capacity limit)
@@ -91,7 +95,6 @@ public partial struct SimGameState
             // Pick a random territory
             int idx = random.Next(activeTerritories.Count);
             var t = activeTerritories[idx];
-            var coord = (t.X, t.Y);
 
             // Get max capacity limit for this tile type
             var tileType = TileTypeMap[t.X, t.Y];
@@ -101,13 +104,15 @@ public partial struct SimGameState
                 maxPoms = limit;
             }
 
-            int current = currentPomsCount[coord];
-            placements.TryGetValue(coord, out var placed);
-            int total = current + placed.water + placed.plant + placed.fire;
+            int current = currentPomsCount[t.X, t.Y];
+            int total = current + placedWater[t.X, t.Y] + placedPlant[t.X, t.Y] + placedFire[t.X, t.Y];
 
             if (total >= maxPoms)
             {
-                activeTerritories.RemoveAt(idx);
+                // Swap-and-Pop to remove in O(1)
+                int lastIdx = activeTerritories.Count - 1;
+                activeTerritories[idx] = activeTerritories[lastIdx];
+                activeTerritories.RemoveAt(lastIdx);
                 continue;
             }
 
@@ -186,8 +191,10 @@ public partial struct SimGameState
 
             if (!chosen)
             {
-                // Can't afford anything on this territory anymore
-                activeTerritories.RemoveAt(idx);
+                // Can't afford anything on this territory anymore. Swap-and-Pop in O(1)
+                int lastIdx = activeTerritories.Count - 1;
+                activeTerritories[idx] = activeTerritories[lastIdx];
+                activeTerritories.RemoveAt(lastIdx);
                 continue;
             }
 
@@ -195,29 +202,28 @@ public partial struct SimGameState
             int finalCost = GetCost(chosenType, costWater, costPlant, costFire);
             remainingBerries -= finalCost;
 
-            if (chosenType == PomType.WATER) placed.water++;
-            else if (chosenType == PomType.PLANT) placed.plant++;
-            else if (chosenType == PomType.FIRE) placed.fire++;
-
-            placements[coord] = placed;
+            if (chosenType == PomType.WATER) placedWater[t.X, t.Y]++;
+            else if (chosenType == PomType.PLANT) placedPlant[t.X, t.Y]++;
+            else if (chosenType == PomType.FIRE) placedFire[t.X, t.Y]++;
         }
 
-        // 6. Convert placements dictionary to Action list
-        foreach (var kvp in placements)
+        // 6. Convert placements from 2D arrays to Action list (O(T) instead of dictionary iteration)
+        foreach (var t in ownedTerritories)
         {
-            var coord = kvp.Key;
-            var counts = kvp.Value;
+            int w = placedWater[t.X, t.Y];
+            int p = placedPlant[t.X, t.Y];
+            int f = placedFire[t.X, t.Y];
 
-            if (counts.water > 0 || counts.plant > 0 || counts.fire > 0)
+            if (w > 0 || p > 0 || f > 0)
             {
                 actions.Add(new DUCT.Action
                 {
                     Type = ActionType.Placement,
-                    PlaceX = coord.X,
-                    PlaceY = coord.Y,
-                    PlaceWaterCount = counts.water,
-                    PlacePlantCount = counts.plant,
-                    PlaceFireCount = counts.fire
+                    PlaceX = t.X,
+                    PlaceY = t.Y,
+                    PlaceWaterCount = w,
+                    PlacePlantCount = p,
+                    PlaceFireCount = f
                 });
             }
         }
