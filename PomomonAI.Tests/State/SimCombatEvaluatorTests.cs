@@ -57,13 +57,13 @@ public class SimCombatEvaluatorTests
         var state = new SimGameState(new SimPlayer[2], new SimPom[20], new SimTerritory[10]);
 
         // Attacker has 10 Fire poms
-        for(int i=0; i<10; i++)
+        for (int i = 0; i < 10; i++)
         {
             state.Poms[state.PomCount++] = new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 1, Y = 1 };
         }
 
         // Defender has 10 Plant poms
-        for(int i=0; i<10; i++)
+        for (int i = 0; i < 10; i++)
         {
             state.Poms[state.PomCount++] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 1, Y = 1 };
         }
@@ -86,7 +86,7 @@ public class SimCombatEvaluatorTests
         Assert.True(state.PomCount < initialTotal, "Poms should be removed after combat");
 
         int attRemaining = 0, defRemaining = 0;
-        for(int i=0; i<state.PomCount; i++)
+        for (int i = 0; i < state.PomCount; i++)
         {
             if (state.Poms[i].OwnerId == attackerId) attRemaining++;
             else if (state.Poms[i].OwnerId == defenderId) defRemaining++;
@@ -144,7 +144,7 @@ public class SimCombatEvaluatorTests
         SimCombatEvaluator.ResolveCombat(ref state, attackerId, ref action, customConfig);
 
         int attRemaining = 0, defRemaining = 0;
-        for(int i=0; i<state.PomCount; i++)
+        for (int i = 0; i < state.PomCount; i++)
         {
             if (state.Poms[i].OwnerId == attackerId) attRemaining++;
             else if (state.Poms[i].OwnerId == defenderId) defRemaining++;
@@ -173,7 +173,7 @@ public class SimCombatEvaluatorTests
 
         // Defender Pom should be gone
         int defRemaining = 0;
-        for(int i=0; i<state.PomCount; i++)
+        for (int i = 0; i < state.PomCount; i++)
             if (state.Poms[i].OwnerId == defenderId) defRemaining++;
 
         Assert.Equal(0, defRemaining);
