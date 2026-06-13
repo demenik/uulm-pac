@@ -1,3 +1,5 @@
+using PomomonAI.Configuration;
+using PomomonAI.DUCT;
 using PomomonAI.Network;
 using PomomonAI.State;
 using PomomonAI.Tools;
@@ -12,6 +14,8 @@ public class GameManager
 {
     private readonly ClientState _state;
     private readonly ServerConnectionService _network;
+    private readonly AIConfig _config;
+    private readonly DuctSearchManager _searchManager;
 
     /// <summary> Optimized simulation state for DUCT/MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
@@ -23,11 +27,17 @@ public class GameManager
     /// </summary>
     /// <param name="state">The client state.</param>
     /// <param name="networkService">The network service.</param>
-    public GameManager(ClientState state, ServerConnectionService networkService)
+    /// <param name="config">The AI configuration.</param>
+    public GameManager(ClientState state, ServerConnectionService networkService, AIConfig config)
     {
         _state = state;
         _network = networkService;
+        _config = config;
         SimState = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
+
+        // Base time limit is 950ms. Scale it with ComplexityFactor (1 to 10).
+        int timeLimitMs = _config.ComplexityFactor * 95;
+        _searchManager = new DuctSearchManager(timeLimitMs);
     }
 
     /// <summary>
@@ -148,19 +158,10 @@ public class GameManager
                 {
                     Log.Info("[Game] Placement Phase started. Preparing pom placement...");
 
-                    var random = new Random();
-                    var actions = SimState.GenerateRandomPlacementActions(
-                        _state.PlayerId ?? Guid.Empty,
-                        _state.MatchConfig ?? MatchConfig.Default,
-                        random
-                    );
+                    var action = _searchManager.Search(ref SimState);
+                    var placementData = new PomPlacementData { Placements = [] };
 
-                    var placementData = new PomPlacementData
-                    {
-                        Placements = []
-                    };
-
-                    foreach (var action in actions)
+                    if (action.Type == ActionType.Placement)
                     {
                         placementData.Placements.Add(new PlacementEntry
                         {
@@ -182,18 +183,19 @@ public class GameManager
                 {
                     Log.Info("[Game] Movement Phase started. Preparing pom movement...");
 
-                    var random = new Random();
-                    var moves = SimState.GenerateRandomMovementActions(
-                        _state.PlayerId ?? Guid.Empty,
-                        _state.MatchConfig ?? MatchConfig.Default,
-                        _state.BoardConfig ?? BoardConfig.Default,
-                        random
-                    );
+                    var action = _searchManager.Search(ref SimState);
+                    var movementData = new PomMovementData { Moves = [] };
 
-                    var movementData = new PomMovementData
+                    if (action.Type == ActionType.Movement)
                     {
-                        Moves = moves
-                    };
+                        movementData.Moves.Add(new MoveEntry
+                        {
+                            PomId = action.MovePomId,
+                            From = new Coordinate { X = action.MoveFromX, Y = action.MoveFromY },
+                            To = new Coordinate { X = action.MoveToX, Y = action.MoveToY },
+                            WaterRoute = action.MoveWaterRoute
+                        });
+                    }
 
                     Log.Info($"[Game] Sending POM_MOVEMENT message with {movementData.Moves.Count} moves...");
                     await _network.SendMessageAsync(movementData);
@@ -202,16 +204,18 @@ public class GameManager
                 {
                     Log.Info("[Game] Fight Phase started. Preparing pom fight attacks...");
 
-                    var random = new Random();
-                    var attacks = SimState.GenerateRandomFightActions(
-                        _state.PlayerId ?? Guid.Empty,
-                        random
-                    );
+                    var action = _searchManager.Search(ref SimState);
+                    var fightData = new PomFightData { Attacks = [] };
 
-                    var fightData = new PomFightData
+                    if (action.Type == ActionType.Fight)
                     {
-                        Attacks = attacks
-                    };
+                        fightData.Attacks.Add(new FightRequestEntry
+                        {
+                            Target = action.FightTargetId,
+                            X = action.FightX,
+                            Y = action.FightY
+                        });
+                    }
 
                     Log.Info($"[Game] Sending POM_FIGHT message with {fightData.Attacks.Count} attacks...");
                     await _network.SendMessageAsync(fightData);
