@@ -10,7 +10,11 @@ public enum ActionType : byte
     /// <summary> No action. </summary>
     None,
     /// <summary> Placing new Poms. </summary>
-    Placement
+    Placement,
+    /// <summary> Moving a Pom. </summary>
+    Movement,
+    /// <summary> Declaring a fight. </summary>
+    Fight
 }
 
 /// <summary>
@@ -38,4 +42,26 @@ public struct Action
     [FieldOffset(16)] public int PlacePlantCount;
     /// <summary> Number of fire Poms to place. </summary>
     [FieldOffset(20)] public int PlaceFireCount;
+
+    // Movement
+    /// <summary> ID of the Pom being moved. </summary>
+    [FieldOffset(4)] public Guid MovePomId;
+    /// <summary> Source X coordinate for movement. </summary>
+    [FieldOffset(20)] public int MoveFromX;
+    /// <summary> Source Y coordinate for movement. </summary>
+    [FieldOffset(24)] public int MoveFromY;
+    /// <summary> Destination X coordinate for movement. </summary>
+    [FieldOffset(28)] public int MoveToX;
+    /// <summary> Destination Y coordinate for movement. </summary>
+    [FieldOffset(32)] public int MoveToY;
+    /// <summary> Whether this move is a water route. </summary>
+    [FieldOffset(36)] public bool MoveWaterRoute;
+
+    // Fight
+    /// <summary> Target player ID for the fight. </summary>
+    [FieldOffset(4)] public Guid FightTargetId;
+    /// <summary> X coordinate of the combat territory. </summary>
+    [FieldOffset(20)] public int FightX;
+    /// <summary> Y coordinate of the combat territory. </summary>
+    [FieldOffset(24)] public int FightY;
 }
