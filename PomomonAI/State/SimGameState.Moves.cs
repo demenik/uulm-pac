@@ -19,7 +19,7 @@ public partial struct SimGameState
     )
     {
         config ??= MatchConfig.Default;
-        random ??= new Random();
+        random ??= Random.Shared;
 
         var actions = new List<DUCT.Action>();
 
@@ -238,7 +238,7 @@ public partial struct SimGameState
     {
         config ??= MatchConfig.Default;
         boardConfig ??= BoardConfig.Default;
-        random ??= new Random();
+        random ??= Random.Shared;
 
         var moves = new List<MoveEntry>();
 
@@ -393,7 +393,7 @@ public partial struct SimGameState
         Random random
     )
     {
-        random ??= new Random();
+        random ??= Random.Shared;
         var attacks = new List<FightRequestEntry>();
 
         if (PomCount == 0)
