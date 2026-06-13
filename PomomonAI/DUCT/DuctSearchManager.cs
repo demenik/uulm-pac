@@ -79,28 +79,6 @@ public class DuctSearchManager
                     );
                 }
             }
-            if (
-                _threadRootStates == null
-                || _threadRootStates[0].Enemies.Length < state.Enemies.Length
-                || _threadRootStates[0].Poms.Length < state.Poms.Length
-            )
-            {
-                _threadRootStates = new SimGameState[_trees.Length];
-                _threadScratchStates = new SimGameState[_trees.Length];
-                for (int i = 0; i < _trees.Length; i++)
-                {
-                    _threadRootStates[i] = new SimGameState(
-                        new SimPlayer[state.Enemies.Length],
-                        new SimPom[state.Poms.Length],
-                        new SimTerritory[state.Territories.Length]
-                    );
-                    _threadScratchStates[i] = new SimGameState(
-                        new SimPlayer[state.Enemies.Length],
-                        new SimPom[state.Poms.Length],
-                        new SimTerritory[state.Territories.Length]
-                    );
-                }
-            }
 
             var threadRootStates = _threadRootStates!;
             var threadScratchStates = _threadScratchStates!;

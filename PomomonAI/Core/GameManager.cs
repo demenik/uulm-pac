@@ -3,7 +3,7 @@ using PomomonAI.State;
 using PomomonAI.Tools;
 using PomomonShared.Models;
 
-namespace PomomonAI.Core.Game;
+namespace PomomonAI.Core;
 
 /// <summary>
 /// A manager that handles the game state and logic after the match has started.
@@ -16,9 +16,7 @@ public class GameManager
     /// <summary> Optimized simulation state for DUCT/MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
 
-    private bool _isInitialized = false;
-
-
+    private bool _isInitialized;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GameManager"/> class.
@@ -159,7 +157,7 @@ public class GameManager
 
                     var placementData = new PomPlacementData
                     {
-                        Placements = new List<PlacementEntry>()
+                        Placements = []
                     };
 
                     foreach (var action in actions)

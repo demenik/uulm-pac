@@ -1,6 +1,5 @@
-using PomomonShared.Models;
-using System;
 using PomomonAI.DUCT;
+using PomomonShared.Models;
 
 namespace PomomonAI.State;
 
@@ -83,6 +82,8 @@ public partial struct SimGameState
             throw new ArgumentException("Target Poms array is too small.");
         if (target.Territories.Length >= TerritoryCount)
             Array.Copy(Territories, target.Territories, TerritoryCount);
+        else
+            throw new ArgumentException("Target Territories array is too small.");
     }
 
     /// <summary>
@@ -232,13 +233,17 @@ public partial struct SimGameState
         int costPlant = config.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
         int costFire = config.Poms.TryGetValue(PomType.FIRE, out var fStats) ? fStats.Cost : 4;
 
-        if (costWater <= 0) costWater = 2;
-        if (costPlant <= 0) costPlant = 3;
-        if (costFire <= 0) costFire = 4;
+        if (costWater <= 0)
+            costWater = 2;
+        if (costPlant <= 0)
+            costPlant = 3;
+        if (costFire <= 0)
+            costFire = 4;
 
-        int totalCost = (action.PlaceWaterCount * costWater) +
-                        (action.PlacePlantCount * costPlant) +
-                        (action.PlaceFireCount * costFire);
+        int totalCost =
+            (action.PlaceWaterCount * costWater)
+            + (action.PlacePlantCount * costPlant)
+            + (action.PlaceFireCount * costFire);
 
         if (Player.PlayerId == playerId)
         {
@@ -273,7 +278,7 @@ public partial struct SimGameState
                 Type = PomType.WATER,
                 X = action.PlaceX,
                 Y = action.PlaceY,
-                Fed = true
+                Fed = true,
             };
         }
 
@@ -286,7 +291,7 @@ public partial struct SimGameState
                 Type = PomType.PLANT,
                 X = action.PlaceX,
                 Y = action.PlaceY,
-                Fed = true
+                Fed = true,
             };
         }
 
@@ -299,7 +304,7 @@ public partial struct SimGameState
                 Type = PomType.FIRE,
                 X = action.PlaceX,
                 Y = action.PlaceY,
-                Fed = true
+                Fed = true,
             };
         }
     }
