@@ -12,7 +12,7 @@ public class GameManagerTests
     {
         var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test" };
         var network = new ServerConnectionService(config);
-        return new GameManager(state, network);
+        return new GameManager(state, network, config);
     }
 
     [Fact]
