@@ -17,6 +17,9 @@ public class FightStrategyTests
         var enemyId = Guid.NewGuid();
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
+        state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
+        state.EnemyCount = 1;
+        SimGameState.TileTypeMap = new TileType[5, 5];
 
         // Enemy has a Pom, AI has none
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyId, X = 0, Y = 0, Type = PomType.WATER };
@@ -35,6 +38,7 @@ public class FightStrategyTests
         var aiId = Guid.NewGuid();
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
+        SimGameState.TileTypeMap = new TileType[5, 5];
 
         // AI has a Pom, no enemy Poms
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
@@ -48,14 +52,17 @@ public class FightStrategyTests
     }
 
     [Fact]
-    public void GenerateRandomFightActions_UnderLimit_ReturnsEmpty()
+    public void GenerateRandomFightActions_EvenMatch_DeclaresAttack()
     {
         var aiId = Guid.NewGuid();
         var enemyId = Guid.NewGuid();
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
+        state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
+        state.EnemyCount = 1;
+        SimGameState.TileTypeMap = new TileType[5, 5];
 
-        // AI has 1 Pom, Enemy has 1 Pom on (0, 0) -> Ratio 1:1, which is < 2:1
+        // AI has 1 Pom, Enemy has 1 Pom on (0, 0)
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
         state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyId, X = 0, Y = 0, Type = PomType.WATER };
         state.PomCount = 2;
@@ -64,7 +71,11 @@ public class FightStrategyTests
 
         var attacks = state.GenerateRandomFightActions(aiId, random);
 
-        Assert.Empty(attacks);
+        Assert.Single(attacks);
+        var attack = attacks[0];
+        Assert.Equal(enemyId, attack.Target);
+        Assert.Equal(0, attack.X);
+        Assert.Equal(0, attack.Y);
     }
 
     [Fact]
@@ -74,8 +85,11 @@ public class FightStrategyTests
         var enemyId = Guid.NewGuid();
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
+        state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
+        state.EnemyCount = 1;
+        SimGameState.TileTypeMap = new TileType[5, 5];
 
-        // AI has 2 Poms, Enemy has 1 Pom on (0, 0) -> Ratio 2:1, which is >= 2:1
+        // AI has 2 Poms, Enemy has 1 Pom on (0, 0)
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
         state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
         state.Poms[2] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyId, X = 0, Y = 0, Type = PomType.WATER };
@@ -100,15 +114,19 @@ public class FightStrategyTests
         var enemyStrongId = Guid.NewGuid();
         var state = new SimGameState(new SimPlayer[3], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
+        state.Enemies[0] = new SimPlayer { PlayerId = enemyWeakId };
+        state.Enemies[1] = new SimPlayer { PlayerId = enemyStrongId };
+        state.EnemyCount = 2;
+        SimGameState.TileTypeMap = new TileType[5, 5];
 
         // AI has 2 Poms on (0, 0)
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
         state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
 
-        // Enemy Weak has 1 Pom on (0, 0) -> AI vs Weak is 2:1 (Affordable / Attackable candidate)
+        // Enemy Weak has 1 Pom on (0, 0)
         state.Poms[2] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyWeakId, X = 0, Y = 0, Type = PomType.WATER };
 
-        // Enemy Strong has 2 Poms on (0, 0) -> AI vs Strong is 2:2 (Not attackable)
+        // Enemy Strong has 2 Poms on (0, 0)
         state.Poms[3] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyStrongId, X = 0, Y = 0, Type = PomType.WATER };
         state.Poms[4] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyStrongId, X = 0, Y = 0, Type = PomType.WATER };
 
@@ -120,7 +138,7 @@ public class FightStrategyTests
 
         Assert.Single(attacks);
         var attack = attacks[0];
-        Assert.Equal(enemyWeakId, attack.Target); // Should attack the weak enemy only
+        Assert.Contains(attack.Target, new[] { enemyWeakId, enemyStrongId }); // Both are now valid candidates
         Assert.Equal(0, attack.X);
         Assert.Equal(0, attack.Y);
     }

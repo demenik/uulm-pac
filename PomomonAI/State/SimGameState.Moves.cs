@@ -428,7 +428,7 @@ public partial struct SimGameState
 
     /// <summary>
     /// Generates a list of fight actions for the player.
-    /// Initiates attacks on enemy players on specific tiles only if we have at least a 2:1 superiority in Pom count on that tile.
+    /// Initiates attacks on enemy players on tiles where we have at least one Pom and the enemy has at least one Pom.
     /// </summary>
     public readonly List<FightRequestEntry> GenerateRandomFightActions(
         Guid playerId,
@@ -441,77 +441,77 @@ public partial struct SimGameState
         if (PomCount == 0)
             return attacks;
 
-        // 1. Group Poms by their coordinate (X, Y)
-        var pomsByTerritory = new Dictionary<(int X, int Y), List<SimPom>>();
-        for (int i = 0; i < PomCount; i++)
+        int maxX = TileTypeMap.GetLength(0);
+        int maxY = TileTypeMap.GetLength(1);
+
+        if (maxX == 0 || maxY == 0)
+            return attacks;
+
+        var enemies = Enemies;
+        int enemyCount = EnemyCount;
+        int numPlayers = 1 + enemyCount;
+        int matrixSize = maxX * maxY * numPlayers;
+
+        Span<int> playerPomCounts = matrixSize <= 16384 ? stackalloc int[matrixSize] : new int[matrixSize];
+        playerPomCounts.Clear();
+
+        int GetPlayerIndex(Guid id)
         {
-            var coord = (Poms[i].X, Poms[i].Y);
-            if (!pomsByTerritory.TryGetValue(coord, out var list))
+            if (id == playerId) return 0;
+            for (int i = 0; i < enemyCount; i++)
             {
-                list = new List<SimPom>();
-                pomsByTerritory[coord] = list;
+                if (enemies[i].PlayerId == id) return i + 1;
             }
-            list.Add(Poms[i]);
+            return -1;
         }
 
-        // 2. Iterate through each territory to see if we can declare an attack
-        foreach (var kvp in pomsByTerritory)
+        // 1. Populate counts of Poms per territory for each player
+        for (int i = 0; i < PomCount; i++)
         {
-            var coord = kvp.Key;
-            var pomsOnTile = kvp.Value;
+            var pom = Poms[i];
+            int pIdx = GetPlayerIndex(pom.OwnerId);
+            if (pIdx == -1) continue;
 
-            // Count player's own Poms on this tile
-            int myCount = 0;
-            foreach (var pom in pomsOnTile)
+            if (pom.X >= 0 && pom.X < maxX && pom.Y >= 0 && pom.Y < maxY)
             {
-                if (pom.OwnerId == playerId)
-                {
-                    myCount++;
-                }
+                playerPomCounts[(pom.Y * maxX + pom.X) * numPlayers + pIdx]++;
             }
+        }
 
-            if (myCount == 0)
-                continue; // We have no troops here to attack with
+        Span<Guid> candidates = stackalloc Guid[enemyCount];
 
-            // Count each enemy player's Poms on this tile
-            var enemyCounts = new Dictionary<Guid, int>();
-            foreach (var pom in pomsOnTile)
+        // 2. Iterate through each territory to see if we can declare an attack
+        for (int y = 0; y < maxY; y++)
+        {
+            for (int x = 0; x < maxX; x++)
             {
-                if (pom.OwnerId != playerId)
+                int baseIdx = (y * maxX + x) * numPlayers;
+                int myCount = playerPomCounts[baseIdx];
+                if (myCount == 0)
+                    continue; // We have no troops here to attack with
+
+                int candidatesCount = 0;
+                for (int e = 0; e < enemyCount; e++)
                 {
-                    enemyCounts.TryGetValue(pom.OwnerId, out int count);
-                    enemyCounts[pom.OwnerId] = count + 1;
+                    int enemyCountVal = playerPomCounts[baseIdx + e + 1];
+                    if (enemyCountVal > 0)
+                    {
+                        candidates[candidatesCount++] = enemies[e].PlayerId;
+                    }
                 }
-            }
 
-            if (enemyCounts.Count == 0)
-                continue; // No enemies on this tile to attack
-
-            // Find all enemy candidates we can attack (where we have >= 2:1 superiority)
-            var candidates = new List<Guid>();
-            foreach (var ekvp in enemyCounts)
-            {
-                Guid enemyId = ekvp.Key;
-                int enemyCount = ekvp.Value;
-
-                // 2:1 superiority
-                if (myCount >= 2 * enemyCount)
+                if (candidatesCount > 0)
                 {
-                    candidates.Add(enemyId);
+                    // Select a random candidate to attack
+                    Guid chosenEnemy = candidates[random.Next(candidatesCount)];
+
+                    attacks.Add(new FightRequestEntry
+                    {
+                        Target = chosenEnemy,
+                        X = x,
+                        Y = y
+                    });
                 }
-            }
-
-            if (candidates.Count > 0)
-            {
-                // Select a random candidate to attack
-                Guid chosenEnemy = candidates[random.Next(candidates.Count)];
-
-                attacks.Add(new FightRequestEntry
-                {
-                    Target = chosenEnemy,
-                    X = coord.X,
-                    Y = coord.Y
-                });
             }
         }
 
