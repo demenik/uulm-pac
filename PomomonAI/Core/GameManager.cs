@@ -61,11 +61,13 @@ public class GameManager
         int maxX = _state.BoardConfig.Tiles.Max(t => t.X) + 1;
         int maxY = _state.BoardConfig.Tiles.Max(t => t.Y) + 1;
         SimGameState.TileTypeMap = new TileType[maxX, maxY];
+        SimGameState.TerrainTypeMap = new TerrainType[maxX, maxY];
         SimGameState.TotalArenas = 0;
 
         foreach (var tile in _state.BoardConfig.Tiles)
         {
             SimGameState.TileTypeMap[tile.X, tile.Y] = tile.Type;
+            SimGameState.TerrainTypeMap[tile.X, tile.Y] = tile.Terrain;
             if (tile.Type == TileType.ARENA)
                 SimGameState.TotalArenas++;
         }

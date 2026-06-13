@@ -36,6 +36,9 @@ public partial struct SimGameState
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
     public static TileType[,] TileTypeMap = new TileType[0, 0];
 
+    /// <summary> Global static terrain map configured at session join. Zero-allocation fast lookup for terrain types. </summary>
+    public static TerrainType[,] TerrainTypeMap = new TerrainType[0, 0];
+
     /// <summary> Total number of arenas on the board. Configured at session join. </summary>
     public static int TotalArenas = 0;
 
@@ -222,6 +225,26 @@ public partial struct SimGameState
     /// <param name="playerId">The ID of the player performing the action.</param>
     /// <param name="action">The DUCT action to execute.</param>
     /// <param name="config">The match configuration to query Pom costs.</param>
+    public void ApplyAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    {
+        switch (action.Type)
+        {
+            case ActionType.Placement:
+                ApplyPlacementAction(playerId, ref action, config);
+                break;
+            case ActionType.Movement:
+                ApplyMovementAction(playerId, ref action);
+                break;
+            case ActionType.Fighting:
+                ApplyFightingAction(playerId, ref action, config);
+                break;
+        }
+    }
+
+    /// <summary> Applies a simulated placement action to update this state. </summary>
+    /// <param name="playerId">The ID of the player performing the action.</param>
+    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="config">The match configuration to query Pom costs.</param>
     public void ApplyPlacementAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
     {
         if (action.Type != ActionType.Placement)
@@ -305,5 +328,36 @@ public partial struct SimGameState
                 Fed = true,
             };
         }
+    }
+
+    /// <summary> Applies a simulated movement action to update this state. </summary>
+    /// <param name="playerId">The ID of the player performing the action.</param>
+    /// <param name="action">The DUCT action to execute.</param>
+    public void ApplyMovementAction(Guid playerId, ref DUCT.Action action)
+    {
+        if (action.Type != ActionType.Movement)
+            return;
+
+        for (int i = 0; i < PomCount; i++)
+        {
+            if (Poms[i].PomId == action.MovePomId && Poms[i].OwnerId == playerId)
+            {
+                Poms[i].X = action.MoveToX;
+                Poms[i].Y = action.MoveToY;
+                break;
+            }
+        }
+    }
+
+    /// <summary> Applies a simulated fighting action to update this state. </summary>
+    /// <param name="playerId">The ID of the player performing the action.</param>
+    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="config">The match configuration.</param>
+    public void ApplyFightingAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    {
+        if (action.Type != ActionType.Fighting)
+            return;
+
+        SimCombatEvaluator.ResolveCombat(ref this, playerId, ref action, config);
     }
 }
