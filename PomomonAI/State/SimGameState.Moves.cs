@@ -248,17 +248,31 @@ public partial struct SimGameState
 
         var moves = new List<MoveEntry>();
 
-        // 1. Find player's owned Poms
-        var myPoms = new List<SimPom>();
+        int maxX = TileTypeMap.GetLength(0);
+        int maxY = TileTypeMap.GetLength(1);
+
+        if (maxX == 0 || maxY == 0)
+            return moves;
+
+        // 1. Check if the player owns any Poms and calculate max neighbors (O(P) scan, no heap allocation)
+        bool hasPoms = false;
+        int maxNeighbors = 16;
         for (int i = 0; i < PomCount; i++)
         {
             if (Poms[i].OwnerId == playerId)
             {
-                myPoms.Add(Poms[i]);
+                hasPoms = true;
+                if (boardConfig.GraphEdges.TryGetValue((Poms[i].X, Poms[i].Y), out var neighbors))
+                {
+                    if (neighbors.Count > maxNeighbors)
+                    {
+                        maxNeighbors = neighbors.Count;
+                    }
+                }
             }
         }
 
-        if (myPoms.Count == 0)
+        if (!hasPoms)
             return moves;
 
         // 2. Get player's berry count (for water tolls)
@@ -279,40 +293,60 @@ public partial struct SimGameState
             }
         }
 
-        // 3. Water route lookup (for fast toll checks)
-        var waterRoutes = new HashSet<((int, int), (int, int))>();
+        int numTiles = maxX * maxY;
+        int matrixSize = numTiles * numTiles;
+
+        // 3. Water route lookup (for fast toll checks) using a flat connectivity matrix on the stack/heap
+        Span<bool> isWaterRoute = matrixSize <= 16384 ? stackalloc bool[matrixSize] : new bool[matrixSize];
+        isWaterRoute.Clear();
+
         if (boardConfig.WaterRoutes != null)
         {
             foreach (var route in boardConfig.WaterRoutes)
             {
                 if (route.Count < 2) continue;
-                var start = (route[0].X, route[0].Y);
-                var end = (route[^1].X, route[^1].Y);
-                waterRoutes.Add((start, end));
-                waterRoutes.Add((end, start));
+                int startX = route[0].X;
+                int startY = route[0].Y;
+                int endX = route[^1].X;
+                int endY = route[^1].Y;
+
+                if (startX >= 0 && startX < maxX && startY >= 0 && startY < maxY &&
+                    endX >= 0 && endX < maxX && endY >= 0 && endY < maxY)
+                {
+                    int startIdx = startY * maxX + startX;
+                    int endIdx = endY * maxX + endX;
+                    isWaterRoute[startIdx * numTiles + endIdx] = true;
+                    isWaterRoute[endIdx * numTiles + startIdx] = true;
+                }
             }
         }
 
         int waterRouteToll = config.Economy.Cost.WaterRoutes;
 
-        // 4. Track paid water routes: (from, to)
-        var paidWaterRoutes = new HashSet<((int, int), (int, int))>();
+        // 4. Track paid water routes (fromIdx, toIdx) using a flat connectivity matrix on the stack/heap
+        Span<bool> paidWaterRoutes = matrixSize <= 16384 ? stackalloc bool[matrixSize] : new bool[matrixSize];
+        paidWaterRoutes.Clear();
 
-        // 5. Track current Poms per territory for the player
-        var territoryCounts = new Dictionary<(int, int), int>();
+        // 5. Track current Poms per territory for the player using a 2D array
+        int[,] territoryCounts = new int[maxX, maxY];
         for (int i = 0; i < PomCount; i++)
         {
             if (Poms[i].OwnerId == playerId)
             {
-                var coord = (Poms[i].X, Poms[i].Y);
-                territoryCounts.TryGetValue(coord, out int count);
-                territoryCounts[coord] = count + 1;
+                territoryCounts[Poms[i].X, Poms[i].Y]++;
             }
         }
 
+        // Buffer on stack for valid neighbors to avoid allocation inside the loop
+        Span<(int x, int y)> validNeighbors = stackalloc (int x, int y)[maxNeighbors];
+
         // 6. Iterate through player's Poms and randomly decide moves
-        foreach (var pom in myPoms)
+        for (int i = 0; i < PomCount; i++)
         {
+            var pom = Poms[i];
+            if (pom.OwnerId != playerId)
+                continue;
+
             // 50% chance to move
             if (random.NextDouble() >= 0.5)
                 continue;
@@ -323,8 +357,10 @@ public partial struct SimGameState
             if (!boardConfig.GraphEdges.TryGetValue(currentCoord, out var neighbors) || neighbors.Count == 0)
                 continue;
 
+            int currentIdx = pom.Y * maxX + pom.X;
+
             // Filter valid neighbors
-            var validNeighbors = new List<(int x, int y)>();
+            int validNeighborsCount = 0;
             foreach (var neighbor in neighbors)
             {
                 // Check limit in target territory
@@ -335,48 +371,48 @@ public partial struct SimGameState
                     maxPoms = limit;
                 }
 
-                territoryCounts.TryGetValue((neighbor.x, neighbor.y), out int targetCount);
+                int targetCount = territoryCounts[neighbor.x, neighbor.y];
                 if (targetCount >= maxPoms)
                     continue; // target is full
 
                 // Check water route toll
-                bool isWater = waterRoutes.Contains((currentCoord, (neighbor.x, neighbor.y)));
+                int neighborIdx = neighbor.y * maxX + neighbor.x;
+                bool isWater = isWaterRoute[currentIdx * numTiles + neighborIdx];
 
                 if (isWater)
                 {
-                    bool alreadyPaid = paidWaterRoutes.Contains((currentCoord, (neighbor.x, neighbor.y)));
+                    bool alreadyPaid = paidWaterRoutes[currentIdx * numTiles + neighborIdx];
                     if (!alreadyPaid && remainingBerries < waterRouteToll)
                     {
                         continue; // can't afford toll
                     }
                 }
 
-                validNeighbors.Add((neighbor.x, neighbor.y));
+                validNeighbors[validNeighborsCount++] = (neighbor.x, neighbor.y);
             }
 
-            if (validNeighbors.Count == 0)
+            if (validNeighborsCount == 0)
                 continue;
 
             // Choose a random neighbor
-            var chosenNeighbor = validNeighbors[random.Next(validNeighbors.Count)];
+            var chosenNeighbor = validNeighbors[random.Next(validNeighborsCount)];
+            int chosenIdx = chosenNeighbor.y * maxX + chosenNeighbor.x;
 
             // Pay toll if it's water route and not paid yet
-            bool chosenIsWater = waterRoutes.Contains((currentCoord, (chosenNeighbor.x, chosenNeighbor.y)));
+            bool chosenIsWater = isWaterRoute[currentIdx * numTiles + chosenIdx];
 
             if (chosenIsWater)
             {
-                var routeKey = (currentCoord, (chosenNeighbor.x, chosenNeighbor.y));
-                if (!paidWaterRoutes.Contains(routeKey))
+                if (!paidWaterRoutes[currentIdx * numTiles + chosenIdx])
                 {
                     remainingBerries -= waterRouteToll;
-                    paidWaterRoutes.Add(routeKey);
+                    paidWaterRoutes[currentIdx * numTiles + chosenIdx] = true;
                 }
             }
 
             // Apply move tracking
-            territoryCounts[currentCoord]--;
-            territoryCounts.TryGetValue((chosenNeighbor.x, chosenNeighbor.y), out int nextTargetCount);
-            territoryCounts[(chosenNeighbor.x, chosenNeighbor.y)] = nextTargetCount + 1;
+            territoryCounts[pom.X, pom.Y]--;
+            territoryCounts[chosenNeighbor.x, chosenNeighbor.y]++;
 
             moves.Add(new MoveEntry
             {
