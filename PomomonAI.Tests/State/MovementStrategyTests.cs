@@ -172,4 +172,39 @@ public class MovementStrategyTests
         Assert.Equal(3, moves[0].To.Y);
         Assert.True(moves[0].WaterRoute);
     }
+
+    [Fact]
+    public void GenerateRandomMovementActions_LargeMatrix_UsesHeapAllocationFallback()
+    {
+        var aiId = Guid.NewGuid();
+        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
+        state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
+        var pomId = Guid.NewGuid();
+        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
+        state.PomCount = 1;
+
+        var config = MatchConfig.Default;
+        var board = new BoardConfig
+        {
+            Tiles = new List<Tile>(),
+            WaterRoutes = new List<List<Coordinate>>()
+        };
+        board.GraphEdges[(0, 0)] = new List<(int, int)> { (1, 0) };
+
+        // maxX * maxY = 13 * 10 = 130 tiles. matrixSize = 130 * 130 = 16900 > 16384
+        SimGameState.TileTypeMap = new TileType[13, 10];
+        SimGameState.TileTypeMap[0, 0] = TileType.NORMAL;
+        SimGameState.TileTypeMap[1, 0] = TileType.NORMAL;
+
+        var random = new Random(1);
+        var moves = state.GenerateRandomMovementActions(aiId, config, board, random);
+
+        Assert.Single(moves);
+        Assert.Equal(pomId, moves[0].PomId);
+        Assert.Equal(0, moves[0].From.X);
+        Assert.Equal(0, moves[0].From.Y);
+        Assert.Equal(1, moves[0].To.X);
+        Assert.Equal(0, moves[0].To.Y);
+        Assert.False(moves[0].WaterRoute);
+    }
 }
