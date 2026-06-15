@@ -72,6 +72,7 @@ public class GameManager
         int maxY = _state.BoardConfig.Tiles.Max(t => t.Y) + 1;
         SimGameState.TileTypeMap = new TileType[maxX, maxY];
         SimGameState.TerrainTypeMap = new TerrainType[maxX, maxY];
+        SimGameState.InitializeWaterRoutes(maxX, maxY, _state.BoardConfig.WaterRoutes);
         SimGameState.TotalArenas = 0;
 
         foreach (var tile in _state.BoardConfig.Tiles)

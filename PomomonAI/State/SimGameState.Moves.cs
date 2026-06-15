@@ -266,29 +266,10 @@ public partial struct SimGameState
         int numTiles = maxX * maxY;
         int matrixSize = numTiles * numTiles;
 
-        // 3. Water route lookup (for fast toll checks) using a flat connectivity matrix on the stack/heap
-        Span<bool> isWaterRoute = matrixSize <= 16384 ? stackalloc bool[matrixSize] : new bool[matrixSize];
-        isWaterRoute.Clear();
-
-        if (boardConfig.WaterRoutes != null)
+        // 3. Water route lookup (uses static global map, falls back to dynamic setup if static map has not been initialized)
+        if (WaterRouteMap.GetLength(0) != numTiles)
         {
-            foreach (var route in boardConfig.WaterRoutes)
-            {
-                if (route.Count < 2) continue;
-                int startX = route[0].X;
-                int startY = route[0].Y;
-                int endX = route[^1].X;
-                int endY = route[^1].Y;
-
-                if (startX >= 0 && startX < maxX && startY >= 0 && startY < maxY &&
-                    endX >= 0 && endX < maxX && endY >= 0 && endY < maxY)
-                {
-                    int startIdx = startY * maxX + startX;
-                    int endIdx = endY * maxX + endX;
-                    isWaterRoute[startIdx * numTiles + endIdx] = true;
-                    isWaterRoute[endIdx * numTiles + startIdx] = true;
-                }
-            }
+            InitializeWaterRoutes(maxX, maxY, boardConfig.WaterRoutes);
         }
 
         int waterRouteToll = config.Economy.Cost.WaterRoutes;
@@ -347,7 +328,7 @@ public partial struct SimGameState
 
                 // Check water route toll
                 int neighborIdx = neighbor.y * maxX + neighbor.x;
-                bool isWater = isWaterRoute[currentIdx * numTiles + neighborIdx];
+                bool isWater = WaterRouteMap[currentIdx, neighborIdx];
 
                 if (isWater)
                 {
@@ -369,7 +350,7 @@ public partial struct SimGameState
             int chosenIdx = chosenNeighbor.y * maxX + chosenNeighbor.x;
 
             // Pay toll if it's water route and not paid yet
-            bool chosenIsWater = isWaterRoute[currentIdx * numTiles + chosenIdx];
+            bool chosenIsWater = WaterRouteMap[currentIdx, chosenIdx];
 
             if (chosenIsWater)
             {
