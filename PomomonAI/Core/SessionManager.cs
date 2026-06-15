@@ -145,7 +145,7 @@ public class SessionManager
                 case MessageType.GAMESTATE:
                     State.Status = ClientStatus.InGame;
                     Log.Info("[State] Received GAMESTATE. Transitioning to InGame state.");
-                    // TODO: Pass gamestate to ingame class
+                    await _gameManager.HandleMessageAsync(type, payload);
                     break;
             }
         }
