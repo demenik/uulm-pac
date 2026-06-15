@@ -1,9 +1,5 @@
 using PomomonAI.State;
 using PomomonShared.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Xunit;
 
 namespace PomomonAI.Tests.State;
 
@@ -92,12 +88,10 @@ public class MovementStrategyTests
 
         Assert.Single(moves);
         var move = moves[0];
-        Assert.Equal(pomId, move.PomId);
-        Assert.Equal(0, move.From.X);
-        Assert.Equal(0, move.From.Y);
-        Assert.Equal(1, move.To.X);
-        Assert.Equal(0, move.To.Y);
-        Assert.False(move.WaterRoute);
+        Assert.Equal(pomId, move.MovePomId);
+        Assert.Equal(1, move.MoveToX);
+        Assert.Equal(0, move.MoveToY);
+        Assert.False(move.MoveWaterRoute);
     }
 
     [Fact]
@@ -168,9 +162,9 @@ public class MovementStrategyTests
         moves = state.GenerateRandomMovementActions(aiId, config, board, random);
 
         Assert.Single(moves);
-        Assert.Equal(3, moves[0].To.X);
-        Assert.Equal(3, moves[0].To.Y);
-        Assert.True(moves[0].WaterRoute);
+        Assert.Equal(3, moves[0].MoveToX);
+        Assert.Equal(3, moves[0].MoveToY);
+        Assert.True(moves[0].MoveWaterRoute);
     }
 
     [Fact]
@@ -200,11 +194,9 @@ public class MovementStrategyTests
         var moves = state.GenerateRandomMovementActions(aiId, config, board, random);
 
         Assert.Single(moves);
-        Assert.Equal(pomId, moves[0].PomId);
-        Assert.Equal(0, moves[0].From.X);
-        Assert.Equal(0, moves[0].From.Y);
-        Assert.Equal(1, moves[0].To.X);
-        Assert.Equal(0, moves[0].To.Y);
-        Assert.False(moves[0].WaterRoute);
+        Assert.Equal(pomId, moves[0].MovePomId);
+        Assert.Equal(1, moves[0].MoveToX);
+        Assert.Equal(0, moves[0].MoveToY);
+        Assert.False(moves[0].MoveWaterRoute);
     }
 }

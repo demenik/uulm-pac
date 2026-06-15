@@ -1,8 +1,5 @@
 using PomomonAI.State;
 using PomomonShared.Models;
-using System;
-using System.Collections.Generic;
-using Xunit;
 
 namespace PomomonAI.Tests.State;
 
@@ -44,9 +41,9 @@ public class FightStrategyTests
         if (shouldAttack)
         {
             Assert.Single(attacks);
-            Assert.Equal(enemyId, attacks[0].Target);
-            Assert.Equal(1, attacks[0].X);
-            Assert.Equal(1, attacks[0].Y);
+            Assert.Equal(enemyId, attacks[0].FightTargetId);
+            Assert.Equal(1, attacks[0].FightX);
+            Assert.Equal(1, attacks[0].FightY);
         }
         else
         {
@@ -147,8 +144,8 @@ public class FightStrategyTests
         var attacks = state.GenerateRandomFightActions(aiId, random);
 
         Assert.Single(attacks);
-        Assert.Equal(10, attacks[0].X);
-        Assert.Equal(10, attacks[0].Y);
+        Assert.Equal(10, attacks[0].FightX);
+        Assert.Equal(10, attacks[0].FightY);
     }
 
     [Fact]
@@ -183,8 +180,8 @@ public class FightStrategyTests
 
         Assert.Single(attacks);
         var attack = attacks[0];
-        Assert.Contains(attack.Target, new[] { enemyWeakId, enemyStrongId });
-        Assert.Equal(0, attack.X);
-        Assert.Equal(0, attack.Y);
+        Assert.Contains(attack.FightTargetId, new[] { enemyWeakId, enemyStrongId });
+        Assert.Equal(0, attack.FightX);
+        Assert.Equal(0, attack.FightY);
     }
 }

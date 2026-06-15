@@ -1,6 +1,4 @@
 using PomomonShared.Models;
-using System;
-using System.Collections.Generic;
 using PomomonAI.DUCT;
 
 namespace PomomonAI.State;
@@ -201,7 +199,7 @@ public partial struct SimGameState
     /// Generates a random list of valid movement actions for the given player.
     /// Selects Poms randomly and moves them to neighboring territories, respecting limits and water route tolls.
     /// </summary>
-    public readonly List<MoveEntry> GenerateRandomMovementActions(
+    public readonly List<DUCT.Action> GenerateRandomMovementActions(
         Guid playerId,
         MatchConfig config,
         BoardConfig boardConfig,
@@ -212,7 +210,7 @@ public partial struct SimGameState
         boardConfig ??= BoardConfig.Default;
         random ??= Random.Shared;
 
-        var moves = new List<MoveEntry>();
+        var moves = new List<DUCT.Action>();
 
         int maxX = TileTypeMap.GetLength(0);
         int maxY = TileTypeMap.GetLength(1);
@@ -346,12 +344,13 @@ public partial struct SimGameState
             territoryCounts[pom.X, pom.Y]--;
             territoryCounts[chosenNeighbor.x, chosenNeighbor.y]++;
 
-            moves.Add(new MoveEntry
+            moves.Add(new DUCT.Action
             {
-                PomId = pom.PomId,
-                From = new Coordinate { X = pom.X, Y = pom.Y },
-                To = new Coordinate { X = chosenNeighbor.x, Y = chosenNeighbor.y },
-                WaterRoute = chosenIsWater
+                Type = ActionType.Movement,
+                MovePomId = pom.PomId,
+                MoveToX = chosenNeighbor.x,
+                MoveToY = chosenNeighbor.y,
+                MoveWaterRoute = chosenIsWater
             });
         }
 
@@ -362,13 +361,13 @@ public partial struct SimGameState
     /// Generates a list of fight actions for the player.
     /// Initiates attacks on enemy players on tiles where we have at least one Pom and the enemy has at least one Pom.
     /// </summary>
-    public readonly List<FightRequestEntry> GenerateRandomFightActions(
+    public readonly List<DUCT.Action> GenerateRandomFightActions(
         Guid playerId,
         Random random
     )
     {
         random ??= Random.Shared;
-        var attacks = new List<FightRequestEntry>();
+        var attacks = new List<DUCT.Action>();
 
         if (PomCount == 0)
             return attacks;
@@ -437,11 +436,12 @@ public partial struct SimGameState
                     // Select a random candidate to attack
                     Guid chosenEnemy = candidates[random.Next(candidatesCount)];
 
-                    attacks.Add(new FightRequestEntry
+                    attacks.Add(new DUCT.Action
                     {
-                        Target = chosenEnemy,
-                        X = x,
-                        Y = y
+                        Type = ActionType.Fighting,
+                        FightTargetId = chosenEnemy,
+                        FightX = x,
+                        FightY = y
                     });
                 }
             }
