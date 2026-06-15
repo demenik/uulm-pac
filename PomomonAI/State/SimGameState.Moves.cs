@@ -37,22 +37,7 @@ public partial struct SimGameState
             return actions;
 
         // 2. Get player's berry count
-        int remainingBerries = 0;
-        if (Player.PlayerId == playerId)
-        {
-            remainingBerries = Player.OwnedBerries;
-        }
-        else
-        {
-            for (int i = 0; i < EnemyCount; i++)
-            {
-                if (Enemies[i].PlayerId == playerId)
-                {
-                    remainingBerries = Enemies[i].OwnedBerries;
-                    break;
-                }
-            }
-        }
+        int remainingBerries = GetPlayerBerries(playerId);
 
         // 3. Get Pom costs
         int costWater = config.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
@@ -276,22 +261,7 @@ public partial struct SimGameState
             return moves;
 
         // 2. Get player's berry count (for water tolls)
-        int remainingBerries = 0;
-        if (Player.PlayerId == playerId)
-        {
-            remainingBerries = Player.OwnedBerries;
-        }
-        else
-        {
-            for (int i = 0; i < EnemyCount; i++)
-            {
-                if (Enemies[i].PlayerId == playerId)
-                {
-                    remainingBerries = Enemies[i].OwnedBerries;
-                    break;
-                }
-            }
-        }
+        int remainingBerries = GetPlayerBerries(playerId);
 
         int numTiles = maxX * maxY;
         int matrixSize = numTiles * numTiles;
@@ -527,5 +497,23 @@ public partial struct SimGameState
             PomType.FIRE => costFire,
             _ => costWater
         };
+    }
+
+    private readonly int GetPlayerBerries(Guid playerId)
+    {
+        if (Player.PlayerId == playerId)
+        {
+            return Player.OwnedBerries;
+        }
+
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            if (Enemies[i].PlayerId == playerId)
+            {
+                return Enemies[i].OwnedBerries;
+            }
+        }
+
+        return 0;
     }
 }
