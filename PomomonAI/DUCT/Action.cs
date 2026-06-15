@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using PomomonShared.Models;
 
 namespace PomomonAI.DUCT;
 
@@ -10,7 +13,11 @@ public enum ActionType : byte
     /// <summary> No action. </summary>
     None,
     /// <summary> Placing new Poms. </summary>
-    Placement
+    Placement,
+    /// <summary> Moving a Pom. </summary>
+    Movement,
+    /// <summary> Declaring a fight. </summary>
+    Fight
 }
 
 /// <summary>
@@ -38,4 +45,83 @@ public struct Action
     [FieldOffset(16)] public int PlacePlantCount;
     /// <summary> Number of fire Poms to place. </summary>
     [FieldOffset(20)] public int PlaceFireCount;
+
+    // Movement
+    /// <summary> ID of the Pom being moved. </summary>
+    [FieldOffset(4)] public Guid MovePomId;
+    /// <summary> Source X coordinate for movement. </summary>
+    [FieldOffset(20)] public int MoveFromX;
+    /// <summary> Source Y coordinate for movement. </summary>
+    [FieldOffset(24)] public int MoveFromY;
+    /// <summary> Destination X coordinate for movement. </summary>
+    [FieldOffset(28)] public int MoveToX;
+    /// <summary> Destination Y coordinate for movement. </summary>
+    [FieldOffset(32)] public int MoveToY;
+    /// <summary> Whether this move is a water route. </summary>
+    [FieldOffset(36)] public bool MoveWaterRoute;
+
+    // Fight
+    /// <summary> Target player ID for the fight. </summary>
+    [FieldOffset(4)] public Guid FightTargetId;
+    /// <summary> X coordinate of the combat territory. </summary>
+    [FieldOffset(20)] public int FightX;
+    /// <summary> Y coordinate of the combat territory. </summary>
+    [FieldOffset(24)] public int FightY;
+
+    /// <summary>
+    /// Converts the action to its corresponding data payload based on the phase.
+    /// </summary>
+    public readonly object? ToPayload(PhaseType phase)
+    {
+        switch (phase)
+        {
+            case PhaseType.PLACEMENT_PHASE:
+                var placementData = new PomPlacementData { Placements = new List<PlacementEntry>() };
+                if (Type == ActionType.Placement)
+                {
+                    placementData.Placements.Add(new PlacementEntry
+                    {
+                        X = PlaceX,
+                        Y = PlaceY,
+                        Amount = new PomAmount
+                        {
+                            Water = PlaceWaterCount,
+                            Plant = PlacePlantCount,
+                            Fire = PlaceFireCount
+                        }
+                    });
+                }
+                return placementData;
+
+            case PhaseType.MOVEMENT_PHASE:
+                var movementData = new PomMovementData { Moves = new List<MoveEntry>() };
+                if (Type == ActionType.Movement)
+                {
+                    movementData.Moves.Add(new MoveEntry
+                    {
+                        PomId = MovePomId,
+                        From = new Coordinate { X = MoveFromX, Y = MoveFromY },
+                        To = new Coordinate { X = MoveToX, Y = MoveToY },
+                        WaterRoute = MoveWaterRoute
+                    });
+                }
+                return movementData;
+
+            case PhaseType.FIGHT_PHASE:
+                var fightData = new PomFightData { Attacks = new List<FightRequestEntry>() };
+                if (Type == ActionType.Fight)
+                {
+                    fightData.Attacks.Add(new FightRequestEntry
+                    {
+                        Target = FightTargetId,
+                        X = FightX,
+                        Y = FightY
+                    });
+                }
+                return fightData;
+
+            default:
+                return null;
+        }
+    }
 }

@@ -12,7 +12,7 @@ public class GameManagerTests
     {
         var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test" };
         var network = new ServerConnectionService(config);
-        return new GameManager(state, network);
+        return new GameManager(state, network, config);
     }
 
     [Fact]
@@ -146,6 +146,7 @@ public class GameManagerTests
 
         await manager.HandleMessageAsync(MessageType.PAUSED, new PausedData { Paused = true });
         Assert.True(manager.IsPaused);
+
         manager.Reset();
 
         Assert.False(manager.IsPaused);

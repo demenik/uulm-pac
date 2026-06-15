@@ -166,15 +166,6 @@ public partial struct SimGameState
                 }
             }
         }
-
-        // Apply lost poms
-        if (moveUpdate.LostPoms != null)
-        {
-            foreach (var lostPom in moveUpdate.LostPoms)
-            {
-                RemovePom(lostPom.PomId);
-            }
-        }
     }
 
     /// <summary> Applies a FIGHT_UPDATE message. </summary>

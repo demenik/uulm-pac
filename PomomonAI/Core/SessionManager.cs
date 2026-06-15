@@ -34,7 +34,7 @@ public class SessionManager
         _config = config;
         _network = networkService;
         _lobbyManager = new LobbyManager(_config, _network, State);
-        _gameManager = new GameManager(State, _network);
+        _gameManager = new GameManager(State, _network, _config);
     }
 
     /// <summary>
