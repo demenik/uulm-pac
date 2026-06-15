@@ -103,41 +103,19 @@ public partial struct SimGameState
 
             // Determine preferred PomType based on terrain
             var terrain = TerrainTypeMap[t.X, t.Y];
-            var preferredTypes = new List<PomType>();
-            switch (terrain)
-            {
-                case TerrainType.SAVANNA:
-                    preferredTypes.Add(PomType.FIRE);
-                    break;
-                case TerrainType.GLACIER:
-                    preferredTypes.Add(PomType.WATER);
-                    break;
-                case TerrainType.FOREST:
-                    preferredTypes.Add(PomType.PLANT);
-                    break;
-                case TerrainType.CANYON:
-                    preferredTypes.Add(PomType.FIRE);
-                    preferredTypes.Add(PomType.WATER);
-                    break;
-                case TerrainType.VOLCANICSOIL:
-                    preferredTypes.Add(PomType.FIRE);
-                    preferredTypes.Add(PomType.PLANT);
-                    break;
-                case TerrainType.SWAMP:
-                    preferredTypes.Add(PomType.WATER);
-                    preferredTypes.Add(PomType.PLANT);
-                    break;
-            }
+            var preferredTypes = (int)terrain >= 0 && (int)terrain < TerrainPrefs.Length
+                ? TerrainPrefs[(int)terrain]
+                : Array.Empty<PomType>();
 
             // Choose PomType
             PomType chosenType = PomType.WATER;
             bool chosen = false;
 
             // 70% chance to choose a preferred type if available
-            if (preferredTypes.Count > 0 && random.NextDouble() < 0.70)
+            if (preferredTypes.Length > 0 && random.NextDouble() < 0.70)
             {
                 // Shuffle preferred types or pick one randomly
-                int preferredIdx = random.Next(preferredTypes.Count);
+                int preferredIdx = random.Next(preferredTypes.Length);
                 var candidate = preferredTypes[preferredIdx];
                 int cost = GetCost(candidate, costWater, costPlant, costFire);
 
@@ -146,7 +124,7 @@ public partial struct SimGameState
                     chosenType = candidate;
                     chosen = true;
                 }
-                else if (preferredTypes.Count > 1)
+                else if (preferredTypes.Length > 1)
                 {
                     // Try the other preferred type
                     var otherCandidate = preferredTypes[1 - preferredIdx];
@@ -497,4 +475,14 @@ public partial struct SimGameState
 
         return 0;
     }
+
+    private static readonly PomType[][] TerrainPrefs = new PomType[][]
+    {
+        new[] { PomType.FIRE },                 // 0: SAVANNA
+        new[] { PomType.WATER },                // 1: GLACIER
+        new[] { PomType.PLANT },                // 2: FOREST
+        new[] { PomType.FIRE, PomType.WATER },  // 3: CANYON
+        new[] { PomType.FIRE, PomType.PLANT },  // 4: VOLCANICSOIL
+        new[] { PomType.WATER, PomType.PLANT }, // 5: SWAMP
+    };
 }
