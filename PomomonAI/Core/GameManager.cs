@@ -1,0 +1,153 @@
+using PomomonAI.Network;
+using PomomonAI.State;
+using PomomonAI.Tools;
+using PomomonShared.Models;
+
+namespace PomomonAI.Core;
+
+/// <summary>
+/// A manager that handles the game state and logic after the match has started.
+/// </summary>
+public class GameManager
+{
+    private readonly ClientState _state;
+    private readonly ServerConnectionService _network;
+
+    /// <summary> Optimized simulation state for DUCT/MCTS. Updated alongside ClientState. </summary>
+    public SimGameState SimState;
+
+    /// <summary>
+    /// Gets a value indicating whether the game is currently paused.
+    /// </summary>
+    public bool IsPaused { get; private set; }
+
+    private bool _isInitialized;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="GameManager"/> class.
+    /// </summary>
+    /// <param name="state">The client state.</param>
+    /// <param name="networkService">The network service.</param>
+    public GameManager(ClientState state, ServerConnectionService networkService)
+    {
+        _state = state;
+        _network = networkService;
+        SimState = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
+    }
+
+    /// <summary>
+    /// Initializes the simulation state arrays based on the received configurations.
+    /// </summary>
+    public void Initialize()
+    {
+        if (_isInitialized)
+            return;
+
+        if (_state.BoardConfig == null || _state.MatchConfig == null)
+        {
+            Log.Warning(
+                "[GameManager] Initialize called but configs are missing. Falling back to defaults."
+            );
+            SimState = new SimGameState(new SimPlayer[6], new SimPom[500], new SimTerritory[1000]);
+            _isInitialized = true;
+            return;
+        }
+
+        int maxPlayers = _state.BoardConfig.MaxPlayers;
+        int maxTerritories = _state.BoardConfig.Tiles.Count;
+        int maxPoms = 1000; // theoretically there is no upper bound
+
+        SimState = new SimGameState(
+            new SimPlayer[maxPlayers],
+            new SimPom[maxPoms],
+            new SimTerritory[maxTerritories]
+        );
+
+        int maxX = _state.BoardConfig.Tiles.Max(t => t.X) + 1;
+        int maxY = _state.BoardConfig.Tiles.Max(t => t.Y) + 1;
+        SimGameState.TileTypeMap = new TileType[maxX, maxY];
+        SimGameState.TotalArenas = 0;
+
+        foreach (var tile in _state.BoardConfig.Tiles)
+        {
+            SimGameState.TileTypeMap[tile.X, tile.Y] = tile.Type;
+            if (tile.Type == TileType.ARENA)
+                SimGameState.TotalArenas++;
+        }
+        _isInitialized = true;
+    }
+
+    /// <summary>
+    /// Handles incoming messages when the client is in the game state.
+    /// </summary>
+    /// <param name="type">The received message type.</param>
+    /// <param name="payload">The message payload.</param>
+    public async Task HandleMessageAsync(MessageType type, object payload)
+    {
+        if (!_isInitialized)
+            Initialize();
+
+        switch (type, payload)
+        {
+            case (MessageType.GAMESTATE, GameStateData gameState):
+                if (_state.PlayerId.HasValue)
+                    SimState.ApplyGameState(gameState, _state.PlayerId.Value);
+                break;
+            case (MessageType.PHASE_START, PhaseStartData phaseStart):
+                SimState.ApplyPhaseStart(phaseStart);
+                if (phaseStart.Phase == PhaseType.PLACEMENT_PHASE)
+                {
+                    Log.Info("[Game] Placement Phase started. Preparing pom placement...");
+
+                    // TODO: calculation here
+                    var placementData = new PomPlacementData
+                    {
+                        Placements = []
+                    };
+
+                    Log.Info("[Game] Sending POM_PLACEMENT message...");
+                    await _network.SendMessageAsync(placementData);
+                }
+                break;
+            case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):
+                if (_state.PlayerId.HasValue)
+                    SimState.ApplySupplyUpdate(supplyUpdate, _state.PlayerId.Value);
+                break;
+            case (MessageType.PLACE_UPDATE, PlaceUpdateData placeUpdate):
+                if (_state.PlayerId.HasValue)
+                    SimState.ApplyPlaceUpdate(placeUpdate, _state.PlayerId.Value);
+                break;
+            case (MessageType.MOVE_UPDATE, MoveUpdateData moveUpdate):
+                if (_state.PlayerId.HasValue)
+                    SimState.ApplyMoveUpdate(moveUpdate, _state.PlayerId.Value);
+                break;
+            case (MessageType.FIGHT_UPDATE, FightUpdateData fightUpdate):
+                SimState.ApplyFightUpdate(fightUpdate);
+                break;
+            case (MessageType.END_MESSAGE, EndMessageData endMessage):
+                SimState.ApplyEndMessage(endMessage);
+                break;
+            case (MessageType.PAUSED, PausedData pausedData):
+                IsPaused = pausedData.Paused;
+                if (IsPaused)
+                    Log.Info("[Game] Game paused.");
+                else
+                    Log.Info("[Game] Game resumed.");
+                break;
+            default:
+                Log.Warning($"Unhandled message type: {type}");
+                break;
+        }
+
+    }
+
+    /// <summary>
+    /// Resets the game manager state.
+    /// </summary>
+    public void Reset()
+    {
+        _isInitialized = false;
+        IsPaused = false;
+        Initialize();
+    }
+}

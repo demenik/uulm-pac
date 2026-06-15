@@ -1,14 +1,41 @@
+using System.Runtime.InteropServices;
+
 namespace PomomonAI.DUCT;
 
 /// <summary>
-/// A lightweight placeholder for an action.
+/// Defines the types of actions inside DUCT simulation.
 /// </summary>
+public enum ActionType : byte
+{
+    /// <summary> No action. </summary>
+    None,
+    /// <summary> Placing new Poms. </summary>
+    Placement
+}
+
+/// <summary>
+/// A memory-efficient, zero-allocation action union.
+/// </summary>
+[StructLayout(LayoutKind.Explicit)]
 public struct Action
 {
-    /// <summary>
-    /// A placeholder ID for the action.
-    /// </summary>
-    public byte ActionId; // Placeholder field
+    /// <summary> The type of the action. </summary>
+    [FieldOffset(0)]
+    public ActionType Type;
 
-    // TODO: To be expanded with target IDs or action types.
+    /// <summary> A placeholder ID for the action. </summary>
+    [FieldOffset(1)]
+    public byte ActionId;
+
+    // Placement
+    /// <summary> X coordinate for placement. </summary>
+    [FieldOffset(4)] public int PlaceX;
+    /// <summary> Y coordinate for placement. </summary>
+    [FieldOffset(8)] public int PlaceY;
+    /// <summary> Number of water Poms to place. </summary>
+    [FieldOffset(12)] public int PlaceWaterCount;
+    /// <summary> Number of plant Poms to place. </summary>
+    [FieldOffset(16)] public int PlacePlantCount;
+    /// <summary> Number of fire Poms to place. </summary>
+    [FieldOffset(20)] public int PlaceFireCount;
 }

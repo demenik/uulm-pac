@@ -1,5 +1,7 @@
 namespace PomomonAI.Core;
 
+using PomomonShared.Models;
+
 /// <summary>
 /// Represents the general network and lifecycle state of the AI client.
 /// </summary>
@@ -54,4 +56,14 @@ public class ClientState
     /// The unique identifier of the session the client is connected to or trying to reconnect to.
     /// </summary>
     public Guid? SessionId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the match configuration for the current session.
+    /// </summary>
+    public MatchConfig? MatchConfig { get; set; }
+
+    /// <summary>
+    /// Gets or sets the board configuration for the current session.
+    /// </summary>
+    public BoardConfig? BoardConfig { get; set; }
 }

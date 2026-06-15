@@ -1,5 +1,4 @@
 using PomomonAI.Configuration;
-using PomomonAI.Core.Game;
 using PomomonAI.Network;
 using PomomonAI.Tools;
 using PomomonShared.Models;
@@ -35,7 +34,7 @@ public class SessionManager
         _config = config;
         _network = networkService;
         _lobbyManager = new LobbyManager(_config, _network, State);
-        _gameManager = new GameManager(State);
+        _gameManager = new GameManager(State, _network);
     }
 
     /// <summary>
@@ -177,7 +176,7 @@ public class SessionManager
                 return;
             }
 
-            await JoinSessionAsync(targetSession.SessionId);
+            await JoinSessionAsync(targetSession);
         }
         else
         {
@@ -206,15 +205,18 @@ public class SessionManager
             Log.Info(
                 $"[State] Algorithm selected lobby '{bestSession.SessionId}' ({bestSession.ConnectedPlayers}/{bestSession.MaxPlayers} players)."
             );
-            await JoinSessionAsync(bestSession.SessionId);
+
+            await JoinSessionAsync(bestSession);
         }
     }
 
-    private async Task JoinSessionAsync(Guid sessionId)
+    private async Task JoinSessionAsync(SessionInfo sessionInfo)
     {
         State.Status = ClientStatus.JoiningLobby;
-        State.SessionId = sessionId;
-        Log.Info($"[State] Sending CONNECT for session '{sessionId}'...");
+        State.SessionId = sessionInfo.SessionId;
+        State.BoardConfig = sessionInfo.BoardConfig;
+        State.MatchConfig = sessionInfo.GameConfig;
+        Log.Info($"[State] Sending CONNECT for session '{sessionInfo.SessionId}'...");
 
         if (_network != null)
         {
@@ -223,7 +225,7 @@ public class SessionManager
                 {
                     Name = _config.Name,
                     Role = PlayerRole.AI,
-                    SessionId = sessionId,
+                    SessionId = sessionInfo.SessionId,
                 }
             );
         }

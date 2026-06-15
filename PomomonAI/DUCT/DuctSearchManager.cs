@@ -60,6 +60,7 @@ public class DuctSearchManager
                 _threadRootStates == null
                 || _threadRootStates[0].Enemies.Length < state.Enemies.Length
                 || _threadRootStates[0].Poms.Length < state.Poms.Length
+                || _threadRootStates[0].Territories.Length < state.Territories.Length
             )
             {
                 _threadRootStates = new SimGameState[_trees.Length];
@@ -68,11 +69,13 @@ public class DuctSearchManager
                 {
                     _threadRootStates[i] = new SimGameState(
                         new SimPlayer[state.Enemies.Length],
-                        new SimPom[state.Poms.Length]
+                        new SimPom[state.Poms.Length],
+                        new SimTerritory[state.Territories.Length]
                     );
                     _threadScratchStates[i] = new SimGameState(
                         new SimPlayer[state.Enemies.Length],
-                        new SimPom[state.Poms.Length]
+                        new SimPom[state.Poms.Length],
+                        new SimTerritory[state.Territories.Length]
                     );
                 }
             }
