@@ -92,4 +92,25 @@ public class MctsExpanderTests
         ref MctsNode c1 = ref tree.GetNode(child1);
         Assert.Equal(-1, c1.NextSiblingIndex); // No further children were linked
     }
+
+    [Fact]
+    public void Expand_DoesNotCrashWhenLookupTableFull()
+    {
+        var tree = new MctsTree(100);
+        int rootIndex = tree.AllocateNode(-1, -1);
+
+        var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
+        state.Player = new SimPlayer { PlayerId = Guid.NewGuid(), OwnedBerries = 100 };
+        state.Territories[0] = new SimTerritory { OwnerId = state.Player.PlayerId, X = 0, Y = 0 };
+        state.TerritoryCount = 1;
+
+        Action[] actionLookup = new Action[1]; // Very small lookup table
+        int actionCount = 0;
+
+        // Shouldn't throw IndexOutOfRangeException
+        MctsExpander.Expand(tree, rootIndex, ref state, state.Player.PlayerId, MatchConfig.Default, actionLookup, ref actionCount);
+
+        // tree gets nodes allocated, but lookup table ignores extra entries.
+        Assert.True(tree.NodeCount > 2);
+    }
 }
