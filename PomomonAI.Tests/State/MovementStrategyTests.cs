@@ -59,9 +59,9 @@ public class MovementStrategyTests
         var (config, board) = CreateConfigs();
         var random = new Random(42);
 
-        var moves = state.GenerateRandomMovementActions(aiId, config, board, random);
+        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
 
-        Assert.Empty(moves);
+        Assert.False(success);
     }
 
     [Fact]
@@ -84,10 +84,9 @@ public class MovementStrategyTests
         // Force a seed that decides to move the Pom
         var random = new Random(1); // seed 1 works to make a move
 
-        var moves = state.GenerateRandomMovementActions(aiId, config, board, random);
+        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
 
-        Assert.Single(moves);
-        var move = moves[0];
+        Assert.True(success);
         Assert.Equal(pomId, move.MovePomId);
         Assert.Equal(1, move.MoveToX);
         Assert.Equal(0, move.MoveToY);
@@ -120,10 +119,10 @@ public class MovementStrategyTests
 
         var random = new Random(1);
 
-        var moves = state.GenerateRandomMovementActions(aiId, config, board, random);
+        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
 
         // Since (1,0) neighbor is full, no moves should be generated
-        Assert.Empty(moves);
+        Assert.False(success);
     }
 
     [Fact]
@@ -146,25 +145,25 @@ public class MovementStrategyTests
         // Force seed that decides to move
         var random = new Random(1);
 
-        var moves = state.GenerateRandomMovementActions(aiId, config, board, random);
+        bool success1 = state.TryGetRandomMovementAction(aiId, config, board, random, out var move1);
 
         // Cannot afford water route, and neighbor (0,0) does not exist (not in Poms or we assume only (3,3) is chosen if we force it, wait)
         // If (0,0) is available, it might move there instead of (3,3) because (0,0) is free.
         // Let's remove neighbor (0,0) from board config for tile (1,0) to force water route check!
         board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
 
-        moves = state.GenerateRandomMovementActions(aiId, config, board, random);
-        Assert.Empty(moves);
+        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
+        Assert.False(success);
 
         // Now increase berries to 3 (can afford toll)
         state.Player.OwnedBerries = 3;
         random = new Random(1); // Reset random generator state!
-        moves = state.GenerateRandomMovementActions(aiId, config, board, random);
+        success = state.TryGetRandomMovementAction(aiId, config, board, random, out move);
 
-        Assert.Single(moves);
-        Assert.Equal(3, moves[0].MoveToX);
-        Assert.Equal(3, moves[0].MoveToY);
-        Assert.True(moves[0].MoveWaterRoute);
+        Assert.True(success);
+        Assert.Equal(3, move.MoveToX);
+        Assert.Equal(3, move.MoveToY);
+        Assert.True(move.MoveWaterRoute);
     }
 
     [Fact]
@@ -191,12 +190,12 @@ public class MovementStrategyTests
         SimGameState.TileTypeMap[1, 0] = TileType.NORMAL;
 
         var random = new Random(1);
-        var moves = state.GenerateRandomMovementActions(aiId, config, board, random);
+        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
 
-        Assert.Single(moves);
-        Assert.Equal(pomId, moves[0].MovePomId);
-        Assert.Equal(1, moves[0].MoveToX);
-        Assert.Equal(0, moves[0].MoveToY);
-        Assert.False(moves[0].MoveWaterRoute);
+        Assert.True(success);
+        Assert.Equal(pomId, move.MovePomId);
+        Assert.Equal(1, move.MoveToX);
+        Assert.Equal(0, move.MoveToY);
+        Assert.False(move.MoveWaterRoute);
     }
 }
