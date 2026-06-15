@@ -12,7 +12,7 @@ public class GameManagerTests
     {
         var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test" };
         var network = new ServerConnectionService(config);
-        return new GameManager(state, network);
+        return new GameManager(state, network, config);
     }
 
     [Fact]
@@ -123,12 +123,34 @@ public class GameManagerTests
         Assert.Equal(PomType.PLANT, manager.SimState.Poms[0].Type);
     }
 
-    [Fact]
-    public void Reset_DoesNotThrow()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HandleMessageAsync_PausedMessage_UpdatesIsPausedState(bool isPaused)
     {
         var state = new ClientState();
         var manager = CreateGameManager(state);
+
+        var pausedData = new PausedData { Paused = isPaused, TimerStart = 12345 };
+
+        await manager.HandleMessageAsync(MessageType.PAUSED, pausedData);
+
+        Assert.Equal(isPaused, manager.IsPaused);
+    }
+
+    [Fact]
+    public async Task Reset_ResetsStateToDefaults()
+    {
+        var state = new ClientState();
+        var manager = CreateGameManager(state);
+
+        await manager.HandleMessageAsync(MessageType.PAUSED, new PausedData { Paused = true });
+        Assert.True(manager.IsPaused);
+
         manager.Reset();
+
+        Assert.False(manager.IsPaused);
+        Assert.Equal(0, manager.SimState.PomCount);
     }
 
     [Fact]

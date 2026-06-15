@@ -39,6 +39,9 @@ public partial struct SimGameState
     /// <summary> Global static terrain map configured at session join. Zero-allocation fast lookup for terrain types. </summary>
     public static TerrainType[,] TerrainTypeMap = new TerrainType[0, 0];
 
+    /// <summary> Global static water route connectivity matrix configured at session join. </summary>
+    public static bool[,] WaterRouteMap = new bool[0, 0];
+
     /// <summary> Total number of arenas on the board. Configured at session join. </summary>
     public static int TotalArenas = 0;
 
@@ -80,7 +83,6 @@ public partial struct SimGameState
             Array.Copy(Poms, target.Poms, PomCount);
         else
             throw new ArgumentException("Target Poms array is too small.");
-
         if (target.Territories.Length >= TerritoryCount)
             Array.Copy(Territories, target.Territories, TerritoryCount);
         else
@@ -359,5 +361,34 @@ public partial struct SimGameState
             return;
 
         SimCombatEvaluator.ResolveCombat(ref this, playerId, ref action, config);
+    }
+
+    /// <summary>
+    /// Initializes the static water route connectivity matrix.
+    /// </summary>
+    public static void InitializeWaterRoutes(int maxX, int maxY, System.Collections.Generic.List<System.Collections.Generic.List<Coordinate>>? waterRoutes)
+    {
+        int numTiles = maxX * maxY;
+        WaterRouteMap = new bool[numTiles, numTiles];
+        if (waterRoutes != null)
+        {
+            foreach (var route in waterRoutes)
+            {
+                if (route.Count < 2) continue;
+                int startX = route[0].X;
+                int startY = route[0].Y;
+                int endX = route[^1].X;
+                int endY = route[^1].Y;
+
+                if (startX >= 0 && startX < maxX && startY >= 0 && startY < maxY &&
+                    endX >= 0 && endX < maxX && endY >= 0 && endY < maxY)
+                {
+                    int startIdx = startY * maxX + startX;
+                    int endIdx = endY * maxX + endX;
+                    WaterRouteMap[startIdx, endIdx] = true;
+                    WaterRouteMap[endIdx, startIdx] = true;
+                }
+            }
+        }
     }
 }

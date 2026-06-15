@@ -1,3 +1,5 @@
+using PomomonAI.Configuration;
+using PomomonAI.DUCT;
 using PomomonAI.Network;
 using PomomonAI.State;
 using PomomonAI.Tools;
@@ -12,9 +14,16 @@ public class GameManager
 {
     private readonly ClientState _state;
     private readonly ServerConnectionService _network;
+    private readonly AIConfig _config;
+    private readonly DuctSearchManager _searchManager;
 
     /// <summary> Optimized simulation state for DUCT/MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
+
+    /// <summary>
+    /// Gets a value indicating whether the game is currently paused.
+    /// </summary>
+    public bool IsPaused { get; private set; }
 
     private bool _isInitialized;
 
@@ -23,11 +32,17 @@ public class GameManager
     /// </summary>
     /// <param name="state">The client state.</param>
     /// <param name="networkService">The network service.</param>
-    public GameManager(ClientState state, ServerConnectionService networkService)
+    /// <param name="config">The AI configuration.</param>
+    public GameManager(ClientState state, ServerConnectionService networkService, AIConfig config)
     {
         _state = state;
         _network = networkService;
+        _config = config;
         SimState = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
+
+        // Base time limit is 950ms. Scale it with ComplexityFactor (1 to 10).
+        int timeLimitMs = _config.ComplexityFactor * 95;
+        _searchManager = new DuctSearchManager(timeLimitMs);
     }
 
     /// <summary>
@@ -62,6 +77,7 @@ public class GameManager
         int maxY = _state.BoardConfig.Tiles.Max(t => t.Y) + 1;
         SimGameState.TileTypeMap = new TileType[maxX, maxY];
         SimGameState.TerrainTypeMap = new TerrainType[maxX, maxY];
+        SimGameState.InitializeWaterRoutes(maxX, maxY, _state.BoardConfig.WaterRoutes);
         SimGameState.TotalArenas = 0;
 
         foreach (var tile in _state.BoardConfig.Tiles)
@@ -71,6 +87,58 @@ public class GameManager
             if (tile.Type == TileType.ARENA)
                 SimGameState.TotalArenas++;
         }
+
+        // Build GraphEdges on the BoardConfig itself
+        _state.BoardConfig.TileMap.Clear();
+        foreach (var tile in _state.BoardConfig.Tiles)
+        {
+            _state.BoardConfig.TileMap[(tile.X, tile.Y)] = tile;
+        }
+
+        _state.BoardConfig.GraphEdges.Clear();
+        var directions = new (int dx, int dy)[]
+        {
+            (1, 0),
+            (1, -1),
+            (0, -1),
+            (-1, 0),
+            (-1, 1),
+            (0, 1),
+        };
+
+        foreach (var coord in _state.BoardConfig.TileMap.Keys)
+        {
+            _state.BoardConfig.GraphEdges[coord] = new List<(int x, int y)>();
+            foreach (var dir in directions)
+            {
+                var neighbor = (coord.x + dir.dx, coord.y + dir.dy);
+                if (_state.BoardConfig.TileMap.ContainsKey(neighbor))
+                {
+                    _state.BoardConfig.GraphEdges[coord].Add(neighbor);
+                }
+            }
+        }
+
+        foreach (var route in _state.BoardConfig.WaterRoutes)
+        {
+            if (route.Count < 2) continue;
+            var start = route[0];
+            var end = route[^1];
+            var startCord = (start.X, start.Y);
+            var endCord = (end.X, end.Y);
+
+            if (_state.BoardConfig.TileMap.ContainsKey(startCord) && _state.BoardConfig.TileMap.ContainsKey(endCord))
+            {
+                if (!_state.BoardConfig.GraphEdges.ContainsKey(startCord))
+                    _state.BoardConfig.GraphEdges[startCord] = new List<(int x, int y)>();
+                if (!_state.BoardConfig.GraphEdges.ContainsKey(endCord))
+                    _state.BoardConfig.GraphEdges[endCord] = new List<(int x, int y)>();
+
+                _state.BoardConfig.GraphEdges[startCord].Add(endCord);
+                _state.BoardConfig.GraphEdges[endCord].Add(startCord);
+            }
+        }
+
         _isInitialized = true;
     }
 
@@ -92,18 +160,19 @@ public class GameManager
                 break;
             case (MessageType.PHASE_START, PhaseStartData phaseStart):
                 SimState.ApplyPhaseStart(phaseStart);
-                if (phaseStart.Phase == PhaseType.PLACEMENT_PHASE)
+                if (phaseStart.Phase == PhaseType.PLACEMENT_PHASE ||
+                    phaseStart.Phase == PhaseType.MOVEMENT_PHASE ||
+                    phaseStart.Phase == PhaseType.FIGHT_PHASE)
                 {
-                    Log.Info("[Game] Placement Phase started. Preparing pom placement...");
+                    Log.Info($"[Game] {phaseStart.Phase} started. Executing MCTS search...");
+                    var action = _searchManager.Search(ref SimState);
+                    var payloadData = action.ToPayload(phaseStart.Phase, in SimState);
 
-                    // TODO: calculation here
-                    var placementData = new PomPlacementData
+                    if (payloadData != null)
                     {
-                        Placements = []
-                    };
-
-                    Log.Info("[Game] Sending POM_PLACEMENT message...");
-                    await _network.SendMessageAsync(placementData);
+                        Log.Info($"[Game] Sending action payload for {phaseStart.Phase}...");
+                        await _network.SendMessageAsync(payloadData);
+                    }
                 }
                 break;
             case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):
@@ -124,6 +193,13 @@ public class GameManager
             case (MessageType.END_MESSAGE, EndMessageData endMessage):
                 SimState.ApplyEndMessage(endMessage);
                 break;
+            case (MessageType.PAUSED, PausedData pausedData):
+                IsPaused = pausedData.Paused;
+                if (IsPaused)
+                    Log.Info("[Game] Game paused.");
+                else
+                    Log.Info("[Game] Game resumed.");
+                break;
             default:
                 Log.Warning($"Unhandled message type: {type}");
                 break;
@@ -137,6 +213,7 @@ public class GameManager
     public void Reset()
     {
         _isInitialized = false;
+        IsPaused = false;
         Initialize();
     }
 }

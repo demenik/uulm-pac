@@ -34,7 +34,7 @@ public class SessionManager
         _config = config;
         _network = networkService;
         _lobbyManager = new LobbyManager(_config, _network, State);
-        _gameManager = new GameManager(State, _network);
+        _gameManager = new GameManager(State, _network, _config);
     }
 
     /// <summary>
@@ -145,7 +145,7 @@ public class SessionManager
                 case MessageType.GAMESTATE:
                     State.Status = ClientStatus.InGame;
                     Log.Info("[State] Received GAMESTATE. Transitioning to InGame state.");
-                    // TODO: Pass gamestate to ingame class
+                    await _gameManager.HandleMessageAsync(type, payload);
                     break;
             }
         }
