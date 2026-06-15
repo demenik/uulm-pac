@@ -380,6 +380,12 @@ public class IngameClass
     /// <param name="payload">The message payload.</param>
     public async Task PlayerSentMessage(ConnectedClient client, object payload)
     {
+        if (payload is LeaveSessionData leaveSession)
+        {
+            await HandleLeaveSession(client, leaveSession);
+            return;
+        }
+
         if (payload is PauseRequestData pauseRequest)
         {
             await PauseManager.HandlePauseRequestAsync(client, pauseRequest);
@@ -537,5 +543,11 @@ public class IngameClass
         _logger?.LogInformation("Deleting Session {SessionId}.", _session.Id);
 
         _session.EndSessionAsync();
+    }
+
+    private async Task HandleLeaveSession(ConnectedClient client, LeaveSessionData data)
+    {
+        await client.SendHelloClientAsync();
+        await client.LeaveSessionAsync();
     }
 }
