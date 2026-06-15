@@ -75,6 +75,9 @@ public partial struct SimGameState
         // 5. Build list of active territories (those that are not at their maximum capacity limit)
         var activeTerritories = new List<SimTerritory>(ownedTerritories);
 
+        // Buffer on stack for affordable types to avoid allocation inside the loop
+        Span<PomType> affordableTypes = stackalloc PomType[3];
+
         while (activeTerritories.Count > 0 && remainingBerries >= minCost)
         {
             // Pick a random territory
@@ -140,14 +143,14 @@ public partial struct SimGameState
             // Fallback: 30% chance or if preferred type wasn't affordable
             if (!chosen)
             {
-                var affordableTypes = new List<PomType>();
-                if (remainingBerries >= costWater) affordableTypes.Add(PomType.WATER);
-                if (remainingBerries >= costPlant) affordableTypes.Add(PomType.PLANT);
-                if (remainingBerries >= costFire) affordableTypes.Add(PomType.FIRE);
+                int affordableCount = 0;
+                if (remainingBerries >= costWater) affordableTypes[affordableCount++] = PomType.WATER;
+                if (remainingBerries >= costPlant) affordableTypes[affordableCount++] = PomType.PLANT;
+                if (remainingBerries >= costFire) affordableTypes[affordableCount++] = PomType.FIRE;
 
-                if (affordableTypes.Count > 0)
+                if (affordableCount > 0)
                 {
-                    chosenType = affordableTypes[random.Next(affordableTypes.Count)];
+                    chosenType = affordableTypes[random.Next(affordableCount)];
                     chosen = true;
                 }
             }
