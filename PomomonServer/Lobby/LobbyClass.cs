@@ -321,5 +321,6 @@ public class LobbyClass
     {
         await player.Client.SendHelloClientAsync();
         await player.Client.LeaveSessionAsync();
+        await _session.RemovePlayerAsync(player.Client.PlayerId);
     }
 }
