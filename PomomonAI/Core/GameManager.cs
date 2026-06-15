@@ -16,6 +16,11 @@ public class GameManager
     /// <summary> Optimized simulation state for DUCT/MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
 
+    /// <summary>
+    /// Gets a value indicating whether the game is currently paused.
+    /// </summary>
+    public bool IsPaused { get; private set; }
+
     private bool _isInitialized;
 
     /// <summary>
@@ -122,6 +127,13 @@ public class GameManager
             case (MessageType.END_MESSAGE, EndMessageData endMessage):
                 SimState.ApplyEndMessage(endMessage);
                 break;
+            case (MessageType.PAUSED, PausedData pausedData):
+                IsPaused = pausedData.Paused;
+                if (IsPaused)
+                    Log.Info("[Game] Game paused.");
+                else
+                    Log.Info("[Game] Game resumed.");
+                break;
             default:
                 Log.Warning($"Unhandled message type: {type}");
                 break;
@@ -135,6 +147,7 @@ public class GameManager
     public void Reset()
     {
         _isInitialized = false;
+        IsPaused = false;
         Initialize();
     }
 }
