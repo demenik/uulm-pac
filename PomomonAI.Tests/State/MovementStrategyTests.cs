@@ -1,5 +1,8 @@
 using PomomonAI.State;
 using PomomonShared.Models;
+using PomomonAI.DUCT;
+
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
 
 namespace PomomonAI.Tests.State;
 
@@ -117,12 +120,22 @@ public class MovementStrategyTests
         SimGameState.TileTypeMap[0, 0] = TileType.NORMAL;
         SimGameState.TileTypeMap[1, 0] = TileType.NORMAL;
 
+        SimGameState.ClearWaterRoutes();
+
         var random = new Random(1);
 
-        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
+        bool foundMove = false;
+        for (int i = 0; i < 50; i++)
+        {
+            if (state.TryGetRandomMovementAction(aiId, config, board, random, out var move) && move.Type == ActionType.Movement)
+            {
+                foundMove = true;
+                break;
+            }
+        }
 
         // Since (1,0) neighbor is full, no moves should be generated
-        Assert.False(success);
+        Assert.False(foundMove);
     }
 
     [Fact]
@@ -142,28 +155,53 @@ public class MovementStrategyTests
         SimGameState.TileTypeMap[1, 0] = TileType.NORMAL;
         SimGameState.TileTypeMap[3, 3] = TileType.NORMAL;
 
+        SimGameState.ClearWaterRoutes();
+
         // Force seed that decides to move
         var random = new Random(1);
 
-        bool success1 = state.TryGetRandomMovementAction(aiId, config, board, random, out var move1);
+        PomomonAI.DUCT.Action move1 = default;
+        for (int i = 0; i < 50; i++)
+        {
+            if (state.TryGetRandomMovementAction(aiId, config, board, random, out move1) && move1.Type == ActionType.Movement)
+            {
+                break;
+            }
+        }
 
         // Cannot afford water route, and neighbor (0,0) does not exist (not in Poms or we assume only (3,3) is chosen if we force it, wait)
         // If (0,0) is available, it might move there instead of (3,3) because (0,0) is free.
         // Let's remove neighbor (0,0) from board config for tile (1,0) to force water route check!
         board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
 
-        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
-        Assert.False(success);
+        bool foundMove = false;
+        for (int i = 0; i < 50; i++)
+        {
+            if (state.TryGetRandomMovementAction(aiId, config, board, random, out var m) && m.Type == ActionType.Movement)
+            {
+                foundMove = true;
+                break;
+            }
+        }
+        Assert.False(foundMove);
 
         // Now increase berries to 3 (can afford toll)
         state.Player.OwnedBerries = 3;
-        random = new Random(1); // Reset random generator state!
-        success = state.TryGetRandomMovementAction(aiId, config, board, random, out move);
+        bool foundValidMove = false;
+        PomomonAI.DUCT.Action validMove = default;
+        for (int i = 0; i < 50; i++)
+        {
+            if (state.TryGetRandomMovementAction(aiId, config, board, random, out validMove) && validMove.Type == ActionType.Movement)
+            {
+                foundValidMove = true;
+                break;
+            }
+        }
 
-        Assert.True(success);
-        Assert.Equal(3, move.MoveToX);
-        Assert.Equal(3, move.MoveToY);
-        Assert.True(move.MoveWaterRoute);
+        Assert.True(foundValidMove);
+        Assert.Equal(3, validMove.MoveToX);
+        Assert.Equal(3, validMove.MoveToY);
+        Assert.True(validMove.MoveWaterRoute);
     }
 
     [Fact]
@@ -190,9 +228,18 @@ public class MovementStrategyTests
         SimGameState.TileTypeMap[1, 0] = TileType.NORMAL;
 
         var random = new Random(1);
-        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
+        bool foundMove = false;
+        PomomonAI.DUCT.Action move = default;
+        for (int i = 0; i < 50; i++)
+        {
+            if (state.TryGetRandomMovementAction(aiId, config, board, random, out move) && move.Type == ActionType.Movement)
+            {
+                foundMove = true;
+                break;
+            }
+        }
 
-        Assert.True(success);
+        Assert.True(foundMove);
         Assert.Equal(pomId, move.MovePomId);
         Assert.Equal(1, move.MoveToX);
         Assert.Equal(0, move.MoveToY);

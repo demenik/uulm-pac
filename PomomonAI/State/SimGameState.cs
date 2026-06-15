@@ -372,7 +372,7 @@ public partial struct SimGameState
     public static void InitializeWaterRoutes(int maxX, int maxY, System.Collections.Generic.List<System.Collections.Generic.List<Coordinate>>? waterRoutes)
     {
         int numTiles = maxX * maxY;
-        WaterRouteMap = new bool[numTiles, numTiles];
+        var newMap = new bool[numTiles, numTiles];
         if (waterRoutes != null)
         {
             foreach (var route in waterRoutes)
@@ -388,10 +388,16 @@ public partial struct SimGameState
                 {
                     int startIdx = startY * maxX + startX;
                     int endIdx = endY * maxX + endX;
-                    WaterRouteMap[startIdx, endIdx] = true;
-                    WaterRouteMap[endIdx, startIdx] = true;
+                    newMap[startIdx, endIdx] = true;
+                    newMap[endIdx, startIdx] = true;
                 }
             }
         }
+        WaterRouteMap = newMap;
     }
+
+    /// <summary>
+    /// Clears the static water route map. Use only for testing.
+    /// </summary>
+    public static void ClearWaterRoutes() => WaterRouteMap = new bool[0, 0];
 }

@@ -167,14 +167,17 @@ public class GameManager
                     phaseStart.Phase == PhaseType.MOVEMENT_PHASE ||
                     phaseStart.Phase == PhaseType.FIGHT_PHASE)
                 {
-                    Log.Info($"[Game] {phaseStart.Phase} started. Executing MCTS search...");
-                    var action = _searchManager.Search(ref SimState);
-                    var payloadData = action.ToPayload(phaseStart.Phase, in SimState);
-
-                    if (payloadData != null)
+                    if (_state.PlayerId.HasValue)
                     {
-                        Log.Info($"[Game] Sending action payload for {phaseStart.Phase}...");
-                        await _network.SendMessageAsync(payloadData);
+                        Log.Info($"[Game] {phaseStart.Phase} started. Executing MCTS search...");
+                        var action = _searchManager.Search(ref SimState, _state.PlayerId.Value, _state.MatchConfig!, _state.BoardConfig!);
+                        var payloadData = action.ToPayload(phaseStart.Phase, in SimState);
+
+                        if (payloadData != null)
+                        {
+                            Log.Info($"[Game] Sending action payload for {phaseStart.Phase}...");
+                            await _network.SendMessageAsync(payloadData);
+                        }
                     }
                 }
                 break;

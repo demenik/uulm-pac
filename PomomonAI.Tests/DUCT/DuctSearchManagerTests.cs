@@ -32,7 +32,7 @@ public class DuctSearchManagerTests
         var state = CreateDummyState();
 
         var sw = Stopwatch.StartNew();
-        manager.Search(ref state);
+        manager.Search(ref state, state.Player.PlayerId, MatchConfig.Default, BoardConfig.Default);
         sw.Stop();
 
         // Assert
@@ -56,7 +56,7 @@ public class DuctSearchManagerTests
         var state = CreateDummyState();
 
         var sw = Stopwatch.StartNew();
-        manager.Search(ref state);
+        manager.Search(ref state, state.Player.PlayerId, MatchConfig.Default, BoardConfig.Default);
         sw.Stop();
 
         Assert.True(sw.ElapsedMilliseconds <= 150, $"Multi-threaded search took too long with {threadCount} threads: {sw.ElapsedMilliseconds}ms");
