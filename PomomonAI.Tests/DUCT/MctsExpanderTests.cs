@@ -7,20 +7,13 @@ namespace PomomonAI.Tests.DUCT;
 
 public class MctsExpanderTests
 {
-    private SimGameState CreateState(PhaseType phase)
-    {
-        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
-        state.CurrentPhase = phase;
-        return state;
-    }
-
     [Fact]
     public void Expand_GeneratesNodesAndLinksThem()
     {
         var tree = new MctsTree(100);
         int rootIndex = tree.AllocateNode(-1, -1);
 
-        var state = CreateState(PhaseType.PLACEMENT_PHASE);
+        var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
         var config = MatchConfig.Default;
         var playerId = Guid.NewGuid();
 
@@ -76,7 +69,7 @@ public class MctsExpanderTests
         var tree = new MctsTree(2); // Only space for 2 nodes
         int rootIndex = tree.AllocateNode(-1, -1);
 
-        var state = CreateState(PhaseType.PLACEMENT_PHASE);
+        var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
         var config = MatchConfig.Default;
         var playerId = Guid.NewGuid();
 

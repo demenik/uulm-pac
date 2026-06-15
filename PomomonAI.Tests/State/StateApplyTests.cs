@@ -6,7 +6,7 @@ namespace PomomonAI.Tests.State;
 public class StateApplyTests
 {
     private SimGameState CreateEmptyState() =>
-        new SimGameState(new SimPlayer[6], new SimPom[20], new SimTerritory[20]);
+        Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 6, 20, 20);
 
     [Fact]
     public void ApplyGameState_UpdatesPlayersPomsAndTerritories()

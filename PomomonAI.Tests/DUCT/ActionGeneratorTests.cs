@@ -7,13 +7,6 @@ namespace PomomonAI.Tests.DUCT;
 
 public class ActionGeneratorTests
 {
-    private SimGameState CreateBaseState(PhaseType phase)
-    {
-        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
-        state.CurrentPhase = phase;
-        return state;
-    }
-
     private MatchConfig CreateMatchConfig()
     {
         return MatchConfig.Default;
@@ -24,7 +17,7 @@ public class ActionGeneratorTests
     [InlineData(PhaseType.END_PHASE)]
     public void GetPossibleMoves_ReturnsPassMove_WhenNoMovesAvailable(PhaseType phase)
     {
-        var state = CreateBaseState(phase);
+        var state = Helpers.CreateEmptyState(phase);
         var config = CreateMatchConfig();
         Span<Action> buffer = stackalloc Action[10];
 
@@ -37,7 +30,7 @@ public class ActionGeneratorTests
     [Fact]
     public void GetPossibleMoves_PlacementPhase_GeneratesMovesBasedOnBerries()
     {
-        var state = CreateBaseState(PhaseType.PLACEMENT_PHASE);
+        var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
         var config = CreateMatchConfig();
         var playerId = Guid.NewGuid();
 
@@ -67,7 +60,7 @@ public class ActionGeneratorTests
     [Fact]
     public void GetPossibleMoves_PlacementPhase_EnemyBerries()
     {
-        var state = CreateBaseState(PhaseType.PLACEMENT_PHASE);
+        var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
         var config = CreateMatchConfig();
         var playerId = Guid.NewGuid();
         var enemyId = Guid.NewGuid();
@@ -92,7 +85,7 @@ public class ActionGeneratorTests
     [Fact]
     public void GetPossibleMoves_MovementPhase_GeneratesMovesToNeighbors()
     {
-        var state = CreateBaseState(PhaseType.MOVEMENT_PHASE);
+        var state = Helpers.CreateEmptyState(PhaseType.MOVEMENT_PHASE);
         var config = CreateMatchConfig();
         var playerId = Guid.NewGuid();
         var pomId = Guid.NewGuid();
@@ -122,7 +115,7 @@ public class ActionGeneratorTests
     [Fact]
     public void GetPossibleMoves_FightPhase_FindsEnemiesOnSameTile()
     {
-        var state = CreateBaseState(PhaseType.FIGHT_PHASE);
+        var state = Helpers.CreateEmptyState(PhaseType.FIGHT_PHASE);
         var config = CreateMatchConfig();
         var playerId = Guid.NewGuid();
         var enemyId = Guid.NewGuid();

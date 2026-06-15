@@ -18,7 +18,7 @@ public class SimCombatEvaluatorTests
     [Fact]
     public void ResolveCombat_NoPoms_ReturnsEarly()
     {
-        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[10]);
+        var state = Helpers.CreateEmptyState(PhaseType.FIGHT_PHASE, 2, 10, 10);
         state.PomCount = 0;
 
         var action = new Action
@@ -54,7 +54,7 @@ public class SimCombatEvaluatorTests
         customConfig.Battles.CalculationConstants.WinnerFactor = 0.1f;
         customConfig.Battles.CalculationConstants.LoserFactor = 1.0f;
 
-        var state = new SimGameState(new SimPlayer[2], new SimPom[20], new SimTerritory[10]);
+        var state = Helpers.CreateEmptyState(PhaseType.FIGHT_PHASE, 2, 20, 10);
 
         // Attacker has 10 Fire poms
         for (int i = 0; i < 10; i++)
@@ -114,7 +114,7 @@ public class SimCombatEvaluatorTests
         var attackerId = Guid.NewGuid();
         var defenderId = Guid.NewGuid();
 
-        var state = new SimGameState(new SimPlayer[2], new SimPom[30], new SimTerritory[10]);
+        var state = Helpers.CreateEmptyState(PhaseType.FIGHT_PHASE, 2, 30, 10);
 
         // Team A (Attacker): 6 Fire, 2 Water
         for (int i = 0; i < 6; i++)
@@ -162,7 +162,7 @@ public class SimCombatEvaluatorTests
         // Make attacker super strong
         customConfig.Poms[PomType.FIRE].Strength = 1000;
 
-        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[10]);
+        var state = Helpers.CreateEmptyState(PhaseType.FIGHT_PHASE, 2, 10, 10);
         state.Poms[state.PomCount++] = new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 0, Y = 0 };
         state.Poms[state.PomCount++] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 0, Y = 0 };
 
