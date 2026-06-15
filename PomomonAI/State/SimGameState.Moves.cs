@@ -112,7 +112,7 @@ public partial struct SimGameState
             bool chosen = false;
 
             // 70% chance to choose a preferred type if available
-            if (preferredTypes.Length > 0 && random.NextDouble() < 0.70)
+            if (preferredTypes.Length > 0 && random.NextDouble() < PreferredTerrainProbability)
             {
                 // Shuffle preferred types or pick one randomly
                 int preferredIdx = random.Next(preferredTypes.Length);
@@ -485,4 +485,6 @@ public partial struct SimGameState
         new[] { PomType.FIRE, PomType.PLANT },  // 4: VOLCANICSOIL
         new[] { PomType.WATER, PomType.PLANT }, // 5: SWAMP
     };
+
+    private const double PreferredTerrainProbability = 0.70;
 }
