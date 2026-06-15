@@ -62,6 +62,7 @@ public class GameManager
         int maxY = _state.BoardConfig.Tiles.Max(t => t.Y) + 1;
         SimGameState.TileTypeMap = new TileType[maxX, maxY];
         SimGameState.TerrainTypeMap = new TerrainType[maxX, maxY];
+        SimGameState.NeighborMap = new (int X, int Y)[maxX, maxY][];
         SimGameState.TotalArenas = 0;
 
         foreach (var tile in _state.BoardConfig.Tiles)
@@ -71,6 +72,10 @@ public class GameManager
             if (tile.Type == TileType.ARENA)
                 SimGameState.TotalArenas++;
         }
+
+        foreach (var kvp in _state.BoardConfig.GraphEdges)
+            SimGameState.NeighborMap[kvp.Key.x, kvp.Key.y] = kvp.Value.Select(v => (v.x, v.y)).ToArray();
+
         _isInitialized = true;
     }
 
