@@ -246,4 +246,133 @@ public partial struct SimGameState
         Poms[index] = Poms[--PomCount];
         Poms[PomCount] = default;
     }
+
+    /// <summary>
+    /// Advances the game phase to the next logical phase in MCTS Rollout.
+    /// Handles Supply and End phase mechanics automatically.
+    /// </summary>
+    public void AdvancePhase(MatchConfig config)
+    {
+        switch (CurrentPhase)
+        {
+            case PhaseType.SUPPLY_PHASE:
+                CurrentPhase = PhaseType.PLACEMENT_PHASE;
+                break;
+            case PhaseType.PLACEMENT_PHASE:
+                CurrentPhase = PhaseType.MOVEMENT_PHASE;
+                break;
+            case PhaseType.MOVEMENT_PHASE:
+                CurrentPhase = PhaseType.FIGHT_PHASE;
+                break;
+            case PhaseType.FIGHT_PHASE:
+                CurrentPhase = PhaseType.END_PHASE;
+                ApplyEndPhase(config);
+                break;
+            case PhaseType.END_PHASE:
+                CurrentPhase = PhaseType.SUPPLY_PHASE;
+                ApplySupplyPhase(config);
+                break;
+        }
+    }
+
+    private void ApplySupplyPhase(MatchConfig config)
+    {
+        // 1. Reset hunger
+        for (int i = 0; i < PomCount; i++)
+        {
+            Poms[i].Fed = false;
+        }
+
+        // 2. Add income
+        int[] territories = new int[EnemyCount + 1];
+        int[] farms = new int[EnemyCount + 1];
+
+        for (int i = 0; i < TerritoryCount; i++)
+        {
+            if (Territories[i].OwnerId.HasValue)
+            {
+                Guid ownerId = Territories[i].OwnerId!.Value;
+                int idx = -1;
+                if (ownerId == Player.PlayerId) idx = 0;
+                else
+                {
+                    for (int e = 0; e < EnemyCount; e++)
+                    {
+                        if (Enemies[e].PlayerId == ownerId)
+                        {
+                            idx = e + 1;
+                            break;
+                        }
+                    }
+                }
+
+                if (idx != -1)
+                {
+                    territories[idx]++;
+                    if (TileTypeMap[Territories[i].X, Territories[i].Y] == TileType.BERRYFARM)
+                        farms[idx]++;
+                }
+            }
+        }
+
+        int incomeTile = config.Economy.Income.Tile;
+        int incomeFarm = config.Economy.Income.FarmBonus;
+
+        Player.OwnedBerries += territories[0] * incomeTile + farms[0] * incomeFarm;
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            Enemies[i].OwnedBerries += territories[i + 1] * incomeTile + farms[i + 1] * incomeFarm;
+        }
+
+        // 3. Feed Poms
+        for (int i = 0; i < PomCount; i++)
+        {
+            Guid ownerId = Poms[i].OwnerId;
+            int idx = -1;
+            if (ownerId == Player.PlayerId) idx = 0;
+            else
+            {
+                for (int e = 0; e < EnemyCount; e++)
+                {
+                    if (Enemies[e].PlayerId == ownerId)
+                    {
+                        idx = e + 1;
+                        break;
+                    }
+                }
+            }
+
+            if (idx == -1) continue;
+
+            int hunger = config.Poms.TryGetValue(Poms[i].Type, out var stats) ? stats.Hunger : 2;
+            if (TileTypeMap[Poms[i].X, Poms[i].Y] == TileType.ARENA)
+                hunger += config.Match.arenaExtraHunger;
+
+            if (idx == 0)
+            {
+                if (Player.OwnedBerries >= hunger)
+                {
+                    Player.OwnedBerries -= hunger;
+                    Poms[i].Fed = true;
+                }
+            }
+            else
+            {
+                if (Enemies[idx - 1].OwnedBerries >= hunger)
+                {
+                    Enemies[idx - 1].OwnedBerries -= hunger;
+                    Poms[i].Fed = true;
+                }
+            }
+        }
+    }
+
+    private void ApplyEndPhase(MatchConfig config)
+    {
+        for (int i = PomCount - 1; i >= 0; i--)
+        {
+            if (!Poms[i].Fed)
+                RemovePomAt(i);
+        }
+    }
 }
