@@ -154,71 +154,19 @@ public class GameManager
                 break;
             case (MessageType.PHASE_START, PhaseStartData phaseStart):
                 SimState.ApplyPhaseStart(phaseStart);
-                if (phaseStart.Phase == PhaseType.PLACEMENT_PHASE)
+                if (phaseStart.Phase == PhaseType.PLACEMENT_PHASE ||
+                    phaseStart.Phase == PhaseType.MOVEMENT_PHASE ||
+                    phaseStart.Phase == PhaseType.FIGHT_PHASE)
                 {
-                    Log.Info("[Game] Placement Phase started. Preparing pom placement...");
-
+                    Log.Info($"[Game] {phaseStart.Phase} started. Executing MCTS search...");
                     var action = _searchManager.Search(ref SimState);
-                    var placementData = new PomPlacementData { Placements = [] };
+                    var payloadData = action.ToPayload(phaseStart.Phase);
 
-                    if (action.Type == ActionType.Placement)
+                    if (payloadData != null)
                     {
-                        placementData.Placements.Add(new PlacementEntry
-                        {
-                            X = action.PlaceX,
-                            Y = action.PlaceY,
-                            Amount = new PomAmount
-                            {
-                                Water = action.PlaceWaterCount,
-                                Plant = action.PlacePlantCount,
-                                Fire = action.PlaceFireCount
-                            }
-                        });
+                        Log.Info($"[Game] Sending action payload for {phaseStart.Phase}...");
+                        await _network.SendMessageAsync(payloadData);
                     }
-
-                    Log.Info($"[Game] Sending POM_PLACEMENT message with {placementData.Placements.Count} placements...");
-                    await _network.SendMessageAsync(placementData);
-                }
-                else if (phaseStart.Phase == PhaseType.MOVEMENT_PHASE)
-                {
-                    Log.Info("[Game] Movement Phase started. Preparing pom movement...");
-
-                    var action = _searchManager.Search(ref SimState);
-                    var movementData = new PomMovementData { Moves = [] };
-
-                    if (action.Type == ActionType.Movement)
-                    {
-                        movementData.Moves.Add(new MoveEntry
-                        {
-                            PomId = action.MovePomId,
-                            From = new Coordinate { X = action.MoveFromX, Y = action.MoveFromY },
-                            To = new Coordinate { X = action.MoveToX, Y = action.MoveToY },
-                            WaterRoute = action.MoveWaterRoute
-                        });
-                    }
-
-                    Log.Info($"[Game] Sending POM_MOVEMENT message with {movementData.Moves.Count} moves...");
-                    await _network.SendMessageAsync(movementData);
-                }
-                else if (phaseStart.Phase == PhaseType.FIGHT_PHASE)
-                {
-                    Log.Info("[Game] Fight Phase started. Preparing pom fight attacks...");
-
-                    var action = _searchManager.Search(ref SimState);
-                    var fightData = new PomFightData { Attacks = [] };
-
-                    if (action.Type == ActionType.Fight)
-                    {
-                        fightData.Attacks.Add(new FightRequestEntry
-                        {
-                            Target = action.FightTargetId,
-                            X = action.FightX,
-                            Y = action.FightY
-                        });
-                    }
-
-                    Log.Info($"[Game] Sending POM_FIGHT message with {fightData.Attacks.Count} attacks...");
-                    await _network.SendMessageAsync(fightData);
                 }
                 break;
             case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):

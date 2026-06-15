@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using PomomonShared.Models;
 
 namespace PomomonAI.DUCT;
 
@@ -64,4 +67,61 @@ public struct Action
     [FieldOffset(20)] public int FightX;
     /// <summary> Y coordinate of the combat territory. </summary>
     [FieldOffset(24)] public int FightY;
+
+    /// <summary>
+    /// Converts the action to its corresponding data payload based on the phase.
+    /// </summary>
+    public readonly object? ToPayload(PhaseType phase)
+    {
+        switch (phase)
+        {
+            case PhaseType.PLACEMENT_PHASE:
+                var placementData = new PomPlacementData { Placements = new List<PlacementEntry>() };
+                if (Type == ActionType.Placement)
+                {
+                    placementData.Placements.Add(new PlacementEntry
+                    {
+                        X = PlaceX,
+                        Y = PlaceY,
+                        Amount = new PomAmount
+                        {
+                            Water = PlaceWaterCount,
+                            Plant = PlacePlantCount,
+                            Fire = PlaceFireCount
+                        }
+                    });
+                }
+                return placementData;
+
+            case PhaseType.MOVEMENT_PHASE:
+                var movementData = new PomMovementData { Moves = new List<MoveEntry>() };
+                if (Type == ActionType.Movement)
+                {
+                    movementData.Moves.Add(new MoveEntry
+                    {
+                        PomId = MovePomId,
+                        From = new Coordinate { X = MoveFromX, Y = MoveFromY },
+                        To = new Coordinate { X = MoveToX, Y = MoveToY },
+                        WaterRoute = MoveWaterRoute
+                    });
+                }
+                return movementData;
+
+            case PhaseType.FIGHT_PHASE:
+                var fightData = new PomFightData { Attacks = new List<FightRequestEntry>() };
+                if (Type == ActionType.Fight)
+                {
+                    fightData.Attacks.Add(new FightRequestEntry
+                    {
+                        Target = FightTargetId,
+                        X = FightX,
+                        Y = FightY
+                    });
+                }
+                return fightData;
+
+            default:
+                return null;
+        }
+    }
 }
