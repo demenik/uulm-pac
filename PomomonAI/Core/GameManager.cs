@@ -77,6 +77,7 @@ public class GameManager
         int maxY = _state.BoardConfig.Tiles.Max(t => t.Y) + 1;
         SimGameState.TileTypeMap = new TileType[maxX, maxY];
         SimGameState.TerrainTypeMap = new TerrainType[maxX, maxY];
+        SimGameState.NeighborMap = new (int X, int Y)[maxX, maxY][];
         SimGameState.InitializeWaterRoutes(maxX, maxY, _state.BoardConfig.WaterRoutes);
         SimGameState.TotalArenas = 0;
 
@@ -88,7 +89,9 @@ public class GameManager
                 SimGameState.TotalArenas++;
         }
 
-        // Build GraphEdges on the BoardConfig itself
+        foreach (var kvp in _state.BoardConfig.GraphEdges)
+            SimGameState.NeighborMap[kvp.Key.x, kvp.Key.y] = kvp.Value.Select(v => (v.x, v.y)).ToArray();
+
         _state.BoardConfig.TileMap.Clear();
         foreach (var tile in _state.BoardConfig.Tiles)
         {

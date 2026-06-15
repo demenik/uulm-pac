@@ -69,4 +69,43 @@ public class MctsTreeTests
         Assert.Equal(1, nodeAgain.Visits);
         Assert.Equal(1.5f, nodeAgain.TotalReward);
     }
+
+    [Fact]
+    public void AddChild_SetsFirstChildIndex_WhenParentHasNoChildren()
+    {
+        var tree = new MctsTree(5);
+        int parentIndex = tree.AllocateNode(-1, -1);
+        int childIndex = tree.AllocateNode(parentIndex, 1);
+
+        tree.AddChild(parentIndex, childIndex);
+
+        ref MctsNode parent = ref tree.GetNode(parentIndex);
+        Assert.Equal(childIndex, parent.FirstChildIndex);
+    }
+
+    [Fact]
+    public void AddChild_AppendsToNextSiblingIndex_WhenParentHasChildren()
+    {
+        var tree = new MctsTree(5);
+        int parentIndex = tree.AllocateNode(-1, -1);
+        int child1 = tree.AllocateNode(parentIndex, 1);
+        int child2 = tree.AllocateNode(parentIndex, 2);
+        int child3 = tree.AllocateNode(parentIndex, 3);
+
+        tree.AddChild(parentIndex, child1);
+        tree.AddChild(parentIndex, child2);
+        tree.AddChild(parentIndex, child3);
+
+        ref MctsNode parent = ref tree.GetNode(parentIndex);
+        Assert.Equal(child1, parent.FirstChildIndex);
+
+        ref MctsNode c1 = ref tree.GetNode(child1);
+        Assert.Equal(child2, c1.NextSiblingIndex);
+
+        ref MctsNode c2 = ref tree.GetNode(child2);
+        Assert.Equal(child3, c2.NextSiblingIndex);
+
+        ref MctsNode c3 = ref tree.GetNode(child3);
+        Assert.Equal(-1, c3.NextSiblingIndex);
+    }
 }

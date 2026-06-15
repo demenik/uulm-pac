@@ -163,6 +163,16 @@ public static class Helpers
 
         return state;
     }
+
+    /// <summary>
+    /// Creates a generic empty SimGameState for testing.
+    /// </summary>
+    public static SimGameState CreateEmptyState(PhaseType phase, int maxEnemies = 2, int maxPoms = 10, int maxTerritories = 5)
+    {
+        var state = new SimGameState(new SimPlayer[maxEnemies], new SimPom[maxPoms], new SimTerritory[maxTerritories]);
+        state.CurrentPhase = phase;
+        return state;
+    }
 }
 
 public class TestServerEnvironment : IAsyncDisposable
