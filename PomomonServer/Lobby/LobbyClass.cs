@@ -320,7 +320,6 @@ public class LobbyClass
 
     private async Task HandleLeaveSession(LobbyPlayer player, LeaveSessionData data)
     {
-        await player.Client.SendHelloClientAsync();
         await player.Client.LeaveSessionAsync();
         await _session.RemovePlayerAsync(player.Client.PlayerId);
     }

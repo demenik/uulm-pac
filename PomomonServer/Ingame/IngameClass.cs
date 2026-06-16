@@ -557,7 +557,6 @@ public class IngameClass
 
     private async Task HandleLeaveSession(ConnectedClient client, LeaveSessionData data)
     {
-        await client.SendHelloClientAsync();
         await client.LeaveSessionAsync();
         await _session.RemovePlayerAsync(client.PlayerId);
     }
