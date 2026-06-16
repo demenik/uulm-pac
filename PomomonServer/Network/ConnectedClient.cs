@@ -367,14 +367,14 @@ namespace PomomonServer.Network
         /// <summary>
         /// Sends a HelloClient message to the client containing the list of available sessions.
         /// </summary>
-        public async Task SendHelloClientAsync() =>
-            await SendAsync(new HelloClientData{Sessions = await _sessionManager.GetAvailableSessionsAsync()});
+        public async Task SendHelloClientAsync()
+            => await SendAsync(new HelloClientData{Sessions = await _sessionManager.GetAvailableSessionsAsync()});
 
         /// <summary>
         /// Informs the session manager that this client is leaving the session, allowing it to clean up any associated state.
         /// </summary>
-        public async Task LeaveSessionAsync() =>
-            await _sessionManager.LeaveSessionAsync(PlayerId);
+        public async Task LeaveSessionAsync()
+            => await _sessionManager.LeaveSessionAsync(PlayerId);
 
         /// <summary> Gets the session manager associated with this client. </summary>
         public SessionManager SessionManager => _sessionManager;
