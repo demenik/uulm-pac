@@ -63,31 +63,4 @@ public class MctsTree
     /// Gets the total number of allocated nodes in the tree.
     /// </summary>
     public int NodeCount => _allocatedNodes;
-
-    /// <summary>
-    /// Adds a child node to a parent node, correctly linking FirstChildIndex and NextSiblingIndex.
-    /// </summary>
-    public void AddChild(int parentIndex, int childIndex)
-    {
-        ref MctsNode parent = ref GetNode(parentIndex);
-
-        if (parent.FirstChildIndex == -1)
-        {
-            parent.FirstChildIndex = childIndex;
-        }
-        else
-        {
-            int currentChildIndex = parent.FirstChildIndex;
-            while (true)
-            {
-                ref MctsNode currentChild = ref GetNode(currentChildIndex);
-                if (currentChild.NextSiblingIndex == -1)
-                {
-                    currentChild.NextSiblingIndex = childIndex;
-                    break;
-                }
-                currentChildIndex = currentChild.NextSiblingIndex;
-            }
-        }
-    }
 }
