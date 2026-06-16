@@ -221,7 +221,8 @@ public class DuctSearchManager
             // Simulation
             double value = MctsSimulator.RunRollout(ref scratchState, matchConfig, boardConfig, 50, random);
 
-            // TODO: MCTS Backpropagation
+            // MCTS Backpropagation
+            MctsBackpropagator.Backpropagate(tree, currentIdx, (float)value);
 
             iterations++;
         }
