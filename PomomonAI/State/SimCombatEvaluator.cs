@@ -20,6 +20,18 @@ public static class SimCombatEvaluator
     private static float _winnerFactor;
     private static float _loserFactor;
 
+    private static readonly object _initLock = new object();
+
+    private static readonly PomType[][] TypePermutations = new PomType[][]
+    {
+        new[] { PomType.WATER, PomType.PLANT, PomType.FIRE },
+        new[] { PomType.WATER, PomType.FIRE, PomType.PLANT },
+        new[] { PomType.PLANT, PomType.WATER, PomType.FIRE },
+        new[] { PomType.PLANT, PomType.FIRE, PomType.WATER },
+        new[] { PomType.FIRE, PomType.WATER, PomType.PLANT },
+        new[] { PomType.FIRE, PomType.PLANT, PomType.WATER }
+    };
+
     /// <summary>
     /// Initializes the statically cached combat parameters using the provided match config.
     /// Needs to be called at least once before combat resolution.
@@ -30,44 +42,50 @@ public static class SimCombatEvaluator
         if (_isCached)
             return;
 
-        var eff = config.Battles.CalculationConstants.Efficiency;
-
-        for (int a = 0; a < 3; a++)
+        lock (_initLock)
         {
-            for (int d = 0; d < 3; d++)
+            if (_isCached)
+                return;
+
+            var eff = config.Battles.CalculationConstants.Efficiency;
+
+            for (int a = 0; a < 3; a++)
             {
-                var att = (PomType)a;
-                var def = (PomType)d;
-                var effectiveness = att.GetEffectivenessAgainst(def);
-                EffectivenessModifier[a, d] = effectiveness switch
+                for (int d = 0; d < 3; d++)
                 {
-                    EffectivenessType.ADVANTAGE => eff.Advantage,
-                    EffectivenessType.DISADVANTAGE => eff.Disadvantage,
-                    _ => 1.0f,
-                };
+                    var att = (PomType)a;
+                    var def = (PomType)d;
+                    var effectiveness = att.GetEffectivenessAgainst(def);
+                    EffectivenessModifier[a, d] = effectiveness switch
+                    {
+                        EffectivenessType.ADVANTAGE => eff.Advantage,
+                        EffectivenessType.DISADVANTAGE => eff.Disadvantage,
+                        _ => 1.0f,
+                    };
+                }
             }
-        }
 
-        foreach (PomType type in Enum.GetValues<PomType>())
-        {
-            int t = (int)type;
-            BaseStrength[t] = config.Poms[type].Strength;
-            Energy[t] = config.Poms[type].Energy;
-
-            foreach (TerrainType terr in Enum.GetValues<TerrainType>())
+            foreach (PomType type in Enum.GetValues<PomType>())
             {
-                TerrainModifier[t, (int)terr] = config.GetTerrainModifier(terr, type);
+                int t = (int)type;
+                BaseStrength[t] = config.Poms[type].Strength;
+                Energy[t] = config.Poms[type].Energy;
+
+                foreach (TerrainType terr in Enum.GetValues<TerrainType>())
+                {
+                    TerrainModifier[t, (int)terr] = config.GetTerrainModifier(terr, type);
+                }
             }
+
+            var calc = config.Battles.CalculationConstants;
+            _defenderBonus = calc.DefenderBonus;
+            _dominanceFactor = calc.DominanceFactor;
+            _battleIntensity = calc.BattleIntensity;
+            _winnerFactor = calc.WinnerFactor;
+            _loserFactor = calc.LoserFactor;
+
+            _isCached = true;
         }
-
-        var calc = config.Battles.CalculationConstants;
-        _defenderBonus = calc.DefenderBonus;
-        _dominanceFactor = calc.DominanceFactor;
-        _battleIntensity = calc.BattleIntensity;
-        _winnerFactor = calc.WinnerFactor;
-        _loserFactor = calc.LoserFactor;
-
-        _isCached = true;
     }
 
     /// <summary> Clears the statically cached combat parameters. </summary>
@@ -232,7 +250,7 @@ public static class SimCombatEvaluator
         if (epvLoss <= 0)
             return;
 
-        PomType[] types = { PomType.WATER, PomType.PLANT, PomType.FIRE };
+        PomType[] types = TypePermutations[Random.Shared.Next(6)];
 
         bool pomsLeft = true;
         while (epvLoss > 0 && pomsLeft)
@@ -250,7 +268,6 @@ public static class SimCombatEvaluator
                         epvLoss -= pomEP;
 
                         state.Poms[i] = state.Poms[--state.PomCount];
-                        i--; // Re-check this index since we swapped
 
                         deletedAny = true;
                         pomsLeft = true;
