@@ -60,39 +60,42 @@ public partial struct SimGameState
         if (remainingBerries < minCost)
             return false;
 
-        var owned = new List<SimTerritory>();
+        Span<int> ownedIndices = stackalloc int[TerritoryCount];
+        int ownedCount = 0;
         for (int i = 0; i < TerritoryCount; i++)
         {
             if (Territories[i].OwnerId == playerId)
-                owned.Add(Territories[i]);
+                ownedIndices[ownedCount++] = i;
         }
 
-        if (owned.Count == 0)
+        if (ownedCount == 0)
             return false;
 
         int maxX = TileTypeMap.GetLength(0);
         int maxY = TileTypeMap.GetLength(1);
 
-        int[,] currentPomsCount = new int[maxX, maxY];
+        Span<int> currentPomsCount = stackalloc int[maxX * maxY];
+        currentPomsCount.Clear();
         for (int i = 0; i < PomCount; i++)
         {
             if (Poms[i].OwnerId == playerId)
-                currentPomsCount[Poms[i].X, Poms[i].Y]++;
+                currentPomsCount[Poms[i].Y * maxX + Poms[i].X]++;
         }
 
         // Shuffle owned territories
-        for (int i = 0; i < owned.Count; i++)
+        for (int i = 0; i < ownedCount; i++)
         {
-            int swapIdx = i + random.Next(owned.Count - i);
-            var temp = owned[i];
-            owned[i] = owned[swapIdx];
-            owned[swapIdx] = temp;
+            int swapIdx = i + random.Next(ownedCount - i);
+            int temp = ownedIndices[i];
+            ownedIndices[i] = ownedIndices[swapIdx];
+            ownedIndices[swapIdx] = temp;
         }
 
         Span<PomType> affordableTypes = stackalloc PomType[3];
 
-        foreach (var t in owned)
+        for (int j = 0; j < ownedCount; j++)
         {
+            ref var t = ref Territories[ownedIndices[j]];
             var tileType = TileTypeMap[t.X, t.Y];
             int maxPoms = 5;
             if (
@@ -101,7 +104,7 @@ public partial struct SimGameState
             )
                 maxPoms = limit;
 
-            if (currentPomsCount[t.X, t.Y] >= maxPoms)
+            if (currentPomsCount[t.Y * maxX + t.X] >= maxPoms)
                 continue;
 
             int affordableCount = 0;
@@ -146,7 +149,7 @@ public partial struct SimGameState
             }
 
             int costChosen = GetCost(chosenType, costWater, costPlant, costFire);
-            int maxPomsForTile = maxPoms - currentPomsCount[t.X, t.Y];
+            int maxPomsForTile = maxPoms - currentPomsCount[t.Y * maxX + t.X];
             int maxAffordable = remainingBerries / costChosen;
             int maxToPlace = Math.Min(maxPomsForTile, maxAffordable);
 
@@ -204,31 +207,35 @@ public partial struct SimGameState
         }
         int waterRouteToll = config.Economy.Cost.WaterRoutes;
 
-        int[,] territoryCounts = new int[maxX, maxY];
-        var myPoms = new List<SimPom>();
+        Span<int> territoryCounts = stackalloc int[maxX * maxY];
+        territoryCounts.Clear();
+        Span<int> myPomIndices = stackalloc int[PomCount];
+        int myPomsCount = 0;
+
         for (int i = 0; i < PomCount; i++)
         {
             if (Poms[i].OwnerId == playerId)
             {
-                territoryCounts[Poms[i].X, Poms[i].Y]++;
-                myPoms.Add(Poms[i]);
+                territoryCounts[Poms[i].Y * maxX + Poms[i].X]++;
+                myPomIndices[myPomsCount++] = i;
             }
         }
 
-        if (myPoms.Count == 0)
+        if (myPomsCount == 0)
             return false;
 
         // Shuffle poms
-        for (int i = 0; i < myPoms.Count; i++)
+        for (int i = 0; i < myPomsCount; i++)
         {
-            int swapIdx = i + random.Next(myPoms.Count - i);
-            var temp = myPoms[i];
-            myPoms[i] = myPoms[swapIdx];
-            myPoms[swapIdx] = temp;
+            int swapIdx = i + random.Next(myPomsCount - i);
+            int temp = myPomIndices[i];
+            myPomIndices[i] = myPomIndices[swapIdx];
+            myPomIndices[swapIdx] = temp;
         }
 
-        foreach (var pom in myPoms)
+        for (int pIdx = 0; pIdx < myPomsCount; pIdx++)
         {
+            ref var pom = ref Poms[myPomIndices[pIdx]];
             if (
                 !boardConfig.GraphEdges.TryGetValue((pom.X, pom.Y), out var neighbors)
                 || neighbors.Count == 0
@@ -236,7 +243,8 @@ public partial struct SimGameState
                 continue;
 
             int currentIdx = pom.Y * maxX + pom.X;
-            var validNeighbors = new List<(int x, int y)>();
+            Span<(int x, int y)> validNeighbors = stackalloc (int, int)[neighbors.Count];
+            int validCount = 0;
 
             foreach (var neighbor in neighbors)
             {
@@ -248,7 +256,7 @@ public partial struct SimGameState
                 )
                     maxPoms = limit;
 
-                if (territoryCounts[neighbor.x, neighbor.y] >= maxPoms)
+                if (territoryCounts[neighbor.y * maxX + neighbor.x] >= maxPoms)
                     continue;
 
                 int neighborIdx = neighbor.y * maxX + neighbor.x;
@@ -257,13 +265,13 @@ public partial struct SimGameState
                 if (isWater && remainingBerries < waterRouteToll)
                     continue;
 
-                validNeighbors.Add((neighbor.x, neighbor.y));
+                validNeighbors[validCount++] = (neighbor.x, neighbor.y);
             }
 
-            if (validNeighbors.Count == 0)
+            if (validCount == 0)
                 continue;
 
-            var chosenNeighbor = validNeighbors[random.Next(validNeighbors.Count)];
+            var chosenNeighbor = validNeighbors[random.Next(validCount)];
             int chosenIdx = chosenNeighbor.y * maxX + chosenNeighbor.x;
             bool chosenIsWater = WaterRouteMap[currentIdx, chosenIdx];
 
@@ -337,7 +345,8 @@ public partial struct SimGameState
             }
         }
 
-        var candidates = new List<(int x, int y, Guid enemyId)>();
+        Span<(int x, int y, Guid enemyId)> candidates = stackalloc (int, int, Guid)[maxX * maxY * enemyCount];
+        int candidatesCount = 0;
 
         for (int y = 0; y < maxY; y++)
         {
@@ -351,16 +360,16 @@ public partial struct SimGameState
                 {
                     if (playerPomCounts[baseIdx + e + 1] > 0)
                     {
-                        candidates.Add((x, y, enemies[e].PlayerId));
+                        candidates[candidatesCount++] = (x, y, enemies[e].PlayerId);
                     }
                 }
             }
         }
 
-        if (candidates.Count == 0)
+        if (candidatesCount == 0)
             return false;
 
-        var chosen = candidates[random.Next(candidates.Count)];
+        var chosen = candidates[random.Next(candidatesCount)];
         action = new DUCT.Action
         {
             Type = ActionType.Fighting,

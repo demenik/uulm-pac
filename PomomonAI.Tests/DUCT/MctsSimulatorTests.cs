@@ -36,7 +36,7 @@ public class MctsSimulatorTests
         var matchConfig = MatchConfig.Default;
 
         // Verify that it doesn't crash and returns a valid score
-        double score = MctsSimulator.RunRollout(ref state, state.Player.PlayerId, matchConfig, boardConfig, maxDepth, random);
+        double score = MctsSimulator.RunRollout(ref state, matchConfig, boardConfig, maxDepth, random);
 
         // Assert
         Assert.True(score >= double.MinValue && score <= double.MaxValue);
@@ -59,14 +59,7 @@ public class MctsSimulatorTests
         state.PomCount = 2;
 
         // Don't need to assert exact state, just that it doesn't crash during iteration over players
-        var score = MctsSimulator.RunRollout(
-            ref state,
-            state.Player.PlayerId,
-            matchConfig,
-            boardConfig,
-            1,
-            random
-        );
+        var score = MctsSimulator.RunRollout(ref state, matchConfig, boardConfig, 1, random);
 
         Assert.True(score >= -1000000 && score <= 1000000);
     }
@@ -83,14 +76,7 @@ public class MctsSimulatorTests
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = state.Player.PlayerId, Type = PomType.WATER, X = 0, Y = 0 };
         state.PomCount = 1;
 
-        var score = MctsSimulator.RunRollout(
-            ref state,
-            state.Player.PlayerId,
-            matchConfig,
-            boardConfig,
-            1,
-            random
-        );
+        var score = MctsSimulator.RunRollout(ref state, matchConfig, boardConfig, 1, random);
         Assert.True(score >= -1 && score <= 1);
     }
 
@@ -107,14 +93,7 @@ public class MctsSimulatorTests
         state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = state.Enemies[0].PlayerId, Type = PomType.FIRE, X = 0, Y = 0 };
         state.PomCount = 2;
 
-        var score = MctsSimulator.RunRollout(
-            ref state,
-            state.Player.PlayerId,
-            matchConfig,
-            boardConfig,
-            1,
-            random
-        );
+        var score = MctsSimulator.RunRollout(ref state, matchConfig, boardConfig, 1, random);
         Assert.True(score >= -1 && score <= 1);
     }
 }

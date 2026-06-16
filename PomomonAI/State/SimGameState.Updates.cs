@@ -284,8 +284,10 @@ public partial struct SimGameState
         }
 
         // 2. Add income
-        int[] territories = new int[EnemyCount + 1];
-        int[] farms = new int[EnemyCount + 1];
+        Span<int> territories = stackalloc int[EnemyCount + 1];
+        Span<int> farms = stackalloc int[EnemyCount + 1];
+        territories.Clear();
+        farms.Clear();
 
         for (int i = 0; i < TerritoryCount; i++)
         {

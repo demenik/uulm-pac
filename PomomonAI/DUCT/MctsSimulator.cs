@@ -14,7 +14,6 @@ public static class MctsSimulator
     /// Runs a random playout from the given state up to a maximum depth and evaluates the final state.
     /// </summary>
     /// <param name="state">The starting game state (will be mutated).</param>
-    /// <param name="playerId">The ID of the player running the simulation.</param>
     /// <param name="matchConfig">The match configuration.</param>
     /// <param name="boardConfig">The board configuration.</param>
     /// <param name="maxDepth">The maximum number of actions to simulate.</param>
@@ -22,7 +21,6 @@ public static class MctsSimulator
     /// <returns>The computed heuristic value of the final state.</returns>
     public static double RunRollout(
         ref SimGameState state,
-        Guid playerId,
         MatchConfig matchConfig,
         BoardConfig boardConfig,
         int maxDepth,
