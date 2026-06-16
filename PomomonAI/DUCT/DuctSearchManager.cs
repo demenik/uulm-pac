@@ -193,11 +193,21 @@ public class DuctSearchManager
 
             rootState.DeepCloneTo(ref scratchState);
 
-            // TODO: MCTS Selection
+            // MCTS Selection
             int currentIdx = rootIdx;
+            while (tree.GetNode(currentIdx).FirstChildIndex != -1)
+            {
+                int nextIdx = MctsSelector.SelectChild(tree, currentIdx);
+                var move = actionLookupTable[tree.GetNode(nextIdx).MoveIndex];
+                scratchState.ApplyAction(playerId, ref move, matchConfig);
+                currentIdx = nextIdx;
+
+                if (tree.GetNode(currentIdx).Visits == 0)
+                    break;
+            }
 
             // Expansion
-            if (tree.GetNode(currentIdx).Visits > 0 || currentIdx == rootIdx)
+            if (tree.GetNode(currentIdx).FirstChildIndex == -1 && (tree.GetNode(currentIdx).Visits > 0 || currentIdx == rootIdx))
             {
                 MctsExpander.Expand(tree, currentIdx, ref scratchState, playerId, matchConfig, actionLookupTable, ref actionCount);
                 if (tree.GetNode(currentIdx).FirstChildIndex != -1)
