@@ -21,7 +21,7 @@ public class ActionGeneratorTests
         var config = CreateMatchConfig();
         Span<Action> buffer = stackalloc Action[10];
 
-        int count = ActionGenerator.GetPossibleMoves(ref state, Guid.NewGuid(), config, buffer);
+        int count = state.GetPossibleMoves(Guid.NewGuid(), config, buffer);
 
         Assert.Equal(1, count);
         Assert.Equal(ActionType.None, buffer[0].Type);
@@ -39,7 +39,7 @@ public class ActionGeneratorTests
         state.TerritoryCount = 1;
 
         Span<Action> buffer = stackalloc Action[10];
-        int count = ActionGenerator.GetPossibleMoves(ref state, playerId, config, buffer);
+        int count = state.GetPossibleMoves(playerId, config, buffer);
 
         // Expect Water(8/2=4), Plant(8/3=2), Fire(8/4=2) -> 3 valid actions
         Assert.Equal(3, count);
@@ -73,7 +73,7 @@ public class ActionGeneratorTests
         state.TerritoryCount = 1;
 
         Span<Action> buffer = stackalloc Action[10];
-        int count = ActionGenerator.GetPossibleMoves(ref state, enemyId, config, buffer);
+        int count = state.GetPossibleMoves(enemyId, config, buffer);
 
         // Expect Water(5/2=2), Plant(5/3=1), Fire(5/4=1)
         Assert.Equal(3, count);
@@ -97,7 +97,7 @@ public class ActionGeneratorTests
         state.PomCount = 1;
 
         Span<Action> buffer = stackalloc Action[10];
-        int count = ActionGenerator.GetPossibleMoves(ref state, playerId, config, buffer);
+        int count = state.GetPossibleMoves(playerId, config, buffer);
 
         Assert.Equal(4, count);
         Assert.All(buffer.Slice(0, count).ToArray(), a =>
@@ -126,7 +126,7 @@ public class ActionGeneratorTests
         state.PomCount = 3;
 
         Span<Action> buffer = stackalloc Action[10];
-        int count = ActionGenerator.GetPossibleMoves(ref state, playerId, config, buffer);
+        int count = state.GetPossibleMoves(playerId, config, buffer);
 
         Assert.Equal(1, count);
         Assert.Equal(ActionType.Fighting, buffer[0].Type);

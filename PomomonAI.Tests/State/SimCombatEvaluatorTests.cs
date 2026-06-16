@@ -5,6 +5,7 @@ using Action = PomomonAI.DUCT.Action;
 
 namespace PomomonAI.Tests.State;
 
+[Collection("StateTests")]
 public class SimCombatEvaluatorTests
 {
     private readonly MatchConfig _config = MatchConfig.Default;

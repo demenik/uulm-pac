@@ -29,7 +29,7 @@ public class ApplyActionTests
             MoveToY = 4
         };
 
-        state.ApplyMovementAction(ownerId, ref action);
+        state.ApplyMovementAction(ownerId, ref action, MatchConfig.Default);
 
         Assert.Equal(3, state.Poms[0].X);
         Assert.Equal(4, state.Poms[0].Y);
@@ -55,7 +55,7 @@ public class ApplyActionTests
         };
 
         // Try to move it as a different player
-        state.ApplyMovementAction(otherPlayerId, ref action);
+        state.ApplyMovementAction(otherPlayerId, ref action, MatchConfig.Default);
 
         // Coordinates should remain unchanged
         Assert.Equal(1, state.Poms[0].X);

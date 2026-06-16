@@ -238,7 +238,7 @@ public partial struct SimGameState
                 ApplyPlacementAction(playerId, ref action, config);
                 break;
             case ActionType.Movement:
-                ApplyMovementAction(playerId, ref action);
+                ApplyMovementAction(playerId, ref action, config);
                 break;
             case ActionType.Fighting:
                 ApplyFightingAction(playerId, ref action, config);
@@ -338,10 +338,35 @@ public partial struct SimGameState
     /// <summary> Applies a simulated movement action to update this state. </summary>
     /// <param name="playerId">The ID of the player performing the action.</param>
     /// <param name="action">The DUCT action to execute.</param>
-    public void ApplyMovementAction(Guid playerId, ref DUCT.Action action)
+    /// <param name="config">The match configuration.</param>
+    public void ApplyMovementAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
     {
         if (action.Type != ActionType.Movement)
             return;
+
+        if (action.MoveWaterRoute)
+        {
+            int toll = config.Economy.Cost.WaterRoutes;
+            if (Player.PlayerId == playerId)
+            {
+                if (toll > Player.OwnedBerries) return;
+                Player.OwnedBerries -= toll;
+                Player.SpentBerries += toll;
+            }
+            else
+            {
+                for (int i = 0; i < EnemyCount; i++)
+                {
+                    if (Enemies[i].PlayerId == playerId)
+                    {
+                        if (toll > Enemies[i].OwnedBerries) return;
+                        Enemies[i].OwnedBerries -= toll;
+                        Enemies[i].SpentBerries += toll;
+                        break;
+                    }
+                }
+            }
+        }
 
         for (int i = 0; i < PomCount; i++)
         {

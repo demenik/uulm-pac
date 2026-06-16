@@ -1,19 +1,16 @@
-using PomomonAI.State;
+using PomomonAI.DUCT;
 using PomomonShared.Models;
+using Action = PomomonAI.DUCT.Action;
 
-namespace PomomonAI.DUCT;
+namespace PomomonAI.State;
 
-/// <summary>
-/// Generates deterministic, allocation-free moves for the MCTS expansion phase.
-/// </summary>
-public static class ActionGenerator
+public partial struct SimGameState
 {
     /// <summary>
     /// Generates possible actions for the given state and player into the provided buffer.
     /// Returns the number of actions generated.
     /// </summary>
-    public static int GetPossibleMoves(
-        ref State.SimGameState state,
+    public int GetPossibleMoves(
         Guid playerId,
         MatchConfig config,
         Span<Action> buffer
@@ -21,16 +18,16 @@ public static class ActionGenerator
     {
         int count = 0;
 
-        switch (state.CurrentPhase)
+        switch (CurrentPhase)
         {
             case PhaseType.PLACEMENT_PHASE:
-                GeneratePlacementMoves(ref state, playerId, config, buffer, ref count);
+                GeneratePlacementMoves(playerId, config, buffer, ref count);
                 break;
             case PhaseType.MOVEMENT_PHASE:
-                GenerateMovementMoves(ref state, playerId, buffer, ref count);
+                GenerateMovementMoves(playerId, buffer, ref count);
                 break;
             case PhaseType.FIGHT_PHASE:
-                GenerateFightMoves(ref state, playerId, config, buffer, ref count);
+                GenerateFightMoves(playerId, config, buffer, ref count);
                 break;
         }
 
@@ -42,8 +39,7 @@ public static class ActionGenerator
         return count;
     }
 
-    private static void GeneratePlacementMoves(
-        ref SimGameState state,
+    private void GeneratePlacementMoves(
         Guid playerId,
         MatchConfig config,
         Span<Action> buffer,
@@ -51,9 +47,9 @@ public static class ActionGenerator
     )
     {
         int myBerries =
-            state.Player.PlayerId == playerId
-                ? state.Player.OwnedBerries
-                : GetEnemyBerries(ref state, playerId);
+            Player.PlayerId == playerId
+                ? Player.OwnedBerries
+                : GetEnemyBerries(playerId);
 
         int costWater = config.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
         int costPlant = config.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
@@ -66,9 +62,9 @@ public static class ActionGenerator
         if (costFire <= 0)
             costFire = 4;
 
-        for (int i = 0; i < state.TerritoryCount; i++)
+        for (int i = 0; i < TerritoryCount; i++)
         {
-            ref var territory = ref state.Territories[i];
+            ref var territory = ref Territories[i];
             if (territory.OwnerId == playerId)
             {
                 // Generate some basic combinations of placements that fit within the budget.
@@ -122,16 +118,15 @@ public static class ActionGenerator
         }
     }
 
-    private static void GenerateMovementMoves(
-        ref SimGameState state,
+    private void GenerateMovementMoves(
         Guid playerId,
         Span<Action> buffer,
         ref int count
     )
     {
-        for (int i = 0; i < state.PomCount; i++)
+        for (int i = 0; i < PomCount; i++)
         {
-            ref var pom = ref state.Poms[i];
+            ref var pom = ref Poms[i];
             if (pom.OwnerId == playerId)
             {
                 if (
@@ -147,6 +142,14 @@ public static class ActionGenerator
                     {
                         for (int n = 0; n < neighbors.Length; n++)
                         {
+                            int maxX = SimGameState.NeighborMap.GetLength(0);
+                            int currentIdx = pom.Y * maxX + pom.X;
+                            int neighborIdx = neighbors[n].Y * maxX + neighbors[n].X;
+                            bool isWater = SimGameState.WaterRouteMap != null
+                                && currentIdx >= 0 && currentIdx < SimGameState.WaterRouteMap.GetLength(0)
+                                && neighborIdx >= 0 && neighborIdx < SimGameState.WaterRouteMap.GetLength(1)
+                                && SimGameState.WaterRouteMap[currentIdx, neighborIdx];
+
                             if (count >= buffer.Length)
                                 return;
 
@@ -156,7 +159,7 @@ public static class ActionGenerator
                                 MovePomId = pom.PomId,
                                 MoveToX = neighbors[n].X,
                                 MoveToY = neighbors[n].Y,
-                                MoveWaterRoute = false,
+                                MoveWaterRoute = isWater,
                             };
                         }
                     }
@@ -165,23 +168,22 @@ public static class ActionGenerator
         }
     }
 
-    private static void GenerateFightMoves(
-        ref SimGameState state,
+    private void GenerateFightMoves(
         Guid playerId,
         MatchConfig config,
         Span<Action> buffer,
         ref int count
     )
     {
-        for (int i = 0; i < state.PomCount; i++)
+        for (int i = 0; i < PomCount; i++)
         {
-            ref var myPom = ref state.Poms[i];
+            ref var myPom = ref Poms[i];
             if (myPom.OwnerId == playerId)
             {
                 // Check all other poms to find an enemy on the same tile
-                for (int j = 0; j < state.PomCount; j++)
+                for (int j = 0; j < PomCount; j++)
                 {
-                    ref var enemyPom = ref state.Poms[j];
+                    ref var enemyPom = ref Poms[j];
                     if (
                         enemyPom.OwnerId != Guid.Empty
                         && enemyPom.OwnerId != playerId
@@ -189,6 +191,21 @@ public static class ActionGenerator
                         && enemyPom.Y == myPom.Y
                     )
                     {
+                        bool exists = false;
+                        for (int k = 0; k < count; k++)
+                        {
+                            if (buffer[k].Type == ActionType.Fighting &&
+                                buffer[k].FightTargetId == enemyPom.OwnerId &&
+                                buffer[k].FightX == myPom.X &&
+                                buffer[k].FightY == myPom.Y)
+                            {
+                                exists = true;
+                                break;
+                            }
+                        }
+                        if (exists)
+                            continue;
+
                         if (count >= buffer.Length)
                             return;
 
@@ -205,12 +222,12 @@ public static class ActionGenerator
         }
     }
 
-    private static int GetEnemyBerries(ref SimGameState state, Guid playerId)
+    private int GetEnemyBerries(Guid playerId)
     {
-        for (int i = 0; i < state.EnemyCount; i++)
+        for (int i = 0; i < EnemyCount; i++)
         {
-            if (state.Enemies[i].PlayerId == playerId)
-                return state.Enemies[i].OwnedBerries;
+            if (Enemies[i].PlayerId == playerId)
+                return Enemies[i].OwnedBerries;
         }
         return 0;
     }

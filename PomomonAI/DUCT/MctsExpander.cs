@@ -23,13 +23,9 @@ public static class MctsExpander
     )
     {
         Span<Action> moveBuffer = stackalloc Action[MAX_MOVES_PER_PHASE];
-        int generatedCount = ActionGenerator.GetPossibleMoves(
-            ref state,
-            playerId,
-            config,
-            moveBuffer
-        );
+        int generatedCount = state.GetPossibleMoves(playerId, config, moveBuffer);
 
+        int lastChildIndex = -1;
         for (int i = 0; i < generatedCount; i++)
         {
             Action action = moveBuffer[i];
@@ -44,7 +40,12 @@ public static class MctsExpander
             if (childNodeIndex == -1)
                 break;
 
-            tree.AddChild(nodeIndex, childNodeIndex);
+            if (lastChildIndex != -1)
+                tree.GetNode(lastChildIndex).NextSiblingIndex = childNodeIndex;
+            else
+                tree.GetNode(nodeIndex).FirstChildIndex = childNodeIndex;
+
+            lastChildIndex = childNodeIndex;
         }
     }
 }
