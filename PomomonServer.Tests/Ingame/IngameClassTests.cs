@@ -475,7 +475,7 @@ public class IngameClassTests
 
         var playerInfo = (PlayerInfoData)lastSocket1Msg.UncheckedParseMessage().Payload;
         Assert.True(playerInfo.GameRunning);
-        
+
         // Misty should be eliminated Ingame
         Assert.True(ingame.GetPlayer(socket2Id)!.IsEliminated);
     }
