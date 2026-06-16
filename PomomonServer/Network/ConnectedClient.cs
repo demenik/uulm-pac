@@ -30,7 +30,7 @@ namespace PomomonServer.Network
             Log.ForContext<ConnectedClient>();
 
         /// <summary> Gets the unique identifier of the session the client is currently associated with. </summary>
-        public Guid SessionId { get; }
+        public Guid SessionId { get; set; }
 
         /// <summary> Gets the unique identifier of the player. </summary>
         public Guid PlayerId { get; }
@@ -92,7 +92,41 @@ namespace PomomonServer.Network
             _socket = socket;
             _sessionManager = sessionManager;
             _handshakeCompleted = handshakeCompleted;
+
+            OnMessageReceived += async (sender, payload) =>
+            {
+                if (SessionId == Guid.Empty)
+                {
+                    if (payload is HelloServerData)
+                    {
+                        await SendHelloClientAsync();
+                    }
+                    else if (payload is ConnectData connectData)
+                    {
+                        SessionId = connectData.SessionId;
+                        SelectedCharacter = CharacterType.NONE;
+
+                        var newReconnectToken = Guid.NewGuid();
+                        var joinError = await _sessionManager.TryJoinSessionAsync(this, newReconnectToken);
+                        if (joinError != null)
+                        {
+                            SessionId = Guid.Empty;
+                            await SendErrorAsync(joinError.Value, "Could not join new session.");
+                        }
+                        else
+                        {
+                            var newConnectedData = new ConnectedData
+                            {
+                                PlayerId = PlayerId,
+                                ReconnectToken = newReconnectToken,
+                            };
+                            await SendAsync(newConnectedData);
+                        }
+                    }
+                }
+            };
         }
+
 
         /// <summary>
         /// Marks the handshake as complete and flushes any buffered messages.
@@ -379,7 +413,11 @@ namespace PomomonServer.Network
         /// Informs the session manager that this client is leaving the session, allowing it to clean up any associated state.
         /// </summary>
         public async Task LeaveSessionAsync()
-            => await _sessionManager.LeaveSessionAsync(PlayerId);
+        {
+            SessionId = Guid.Empty;
+            await SendHelloClientAsync();
+            await _sessionManager.LeaveSessionAsync(PlayerId);
+        }
 
         /// <summary> Gets the session manager associated with this client. </summary>
         public SessionManager SessionManager => _sessionManager;
