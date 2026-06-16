@@ -24,7 +24,7 @@ namespace PomomonServer.Tests.Lobby
 
             // Assert
             Assert.Equal(client, lobbyPlayer.Client);
-            Assert.Equal(CharacterType.NONE, lobbyPlayer.SelectedCharacter);
+            Assert.Equal(CharacterType.NONE, lobbyPlayer.Client.SelectedCharacter);
             Assert.False(lobbyPlayer.IsReady);
         }
 

@@ -10,11 +10,13 @@ namespace PomomonServer.Network
     /// </summary>
     /// <param name="Name">The name of the player.</param>
     /// <param name="Role">The assigned role of the player.</param>
+    /// <param name="SelectedCharacter">The selected character for the player.</param>
     /// <param name="ViolationCount">The number of protocol violations recorded for this player.</param>
     /// <param name="IsKicked">Indicates whether the player has been kicked from the session.</param>
     public record PlayerInfo(
         string Name,
         PlayerRole Role,
+        CharacterType SelectedCharacter = CharacterType.NONE,
         int ViolationCount = 0,
         bool IsKicked = false
     );
@@ -339,6 +341,10 @@ namespace PomomonServer.Network
 
                 if (_sessions.TryGetValue(sessionId, out var session))
                 {
+                    if (session.Players.FirstOrDefault(p => p.PlayerId == playerId) is ConnectedClient client)
+                    {
+                        client.SessionId = Guid.Empty;
+                    }
                     await session.RemovePlayerAsync(playerId);
                 }
 
@@ -358,6 +364,17 @@ namespace PomomonServer.Network
         {
             _sessions.TryRemove(session.Id, out _);
             _ = CreateSessionAsync().Result;
+        }
+
+        /// <summary>
+        /// Updates the stored SelectedCharacter for the given player to support reconnection.
+        /// </summary>
+        public void UpdatePlayerCharacter(Guid playerId, CharacterType character)
+        {
+            if (_playerInfos.TryGetValue(playerId, out var info))
+            {
+                _playerInfos[playerId] = info with { SelectedCharacter = character };
+            }
         }
     }
 }

@@ -182,6 +182,7 @@ namespace PomomonServer.Network
                     $"Handshake: Player {client.Name} successfully connected as {client.Role}.",
                     client.Name
                 );
+
                 await client.ListenAsync();
             }
             else
@@ -229,7 +230,10 @@ namespace PomomonServer.Network
                 socket,
                 _sessionManager,
                 handshakeCompleted: false
-            );
+            )
+            {
+                SelectedCharacter = existingPlayerInfo.SelectedCharacter
+            };
 
             if (await _sessionManager.TryReconnectAsync(client, reconnectData.ReconnectToken))
             {

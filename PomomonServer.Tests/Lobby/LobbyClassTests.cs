@@ -487,8 +487,10 @@ namespace PomomonServer.Tests.Lobby
             var infoAfter = (PlayerInfoData)lastMsg.UncheckedParseMessage().Payload;
             Assert.Equal(0, infoAfter.TimerStart);
 
-            // Socket should be closed
-            Assert.Equal(System.Net.WebSockets.WebSocketState.Closed, socket2.State);
+            // Socket should remain open
+            Assert.Equal(System.Net.WebSockets.WebSocketState.Open, socket2.State);
+            var helloMsg = socket2.SentMessages.Last();
+            Assert.Contains("HELLO_CLIENT", helloMsg);
         }
 
         [Fact]

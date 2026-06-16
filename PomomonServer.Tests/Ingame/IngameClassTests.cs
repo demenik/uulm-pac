@@ -420,6 +420,67 @@ public class IngameClassTests
     }
 
     [Fact]
+    public async Task LeaveSession_Ingame_SendsHelloClientAndBroadcastsPlayerInfo()
+    {
+        // Arrange
+        var session = new Session(Guid.NewGuid(), MatchConfig.Default, BoardConfig.Default, 10);
+        var ingame = new TestableIngameClass(session);
+
+        var sessionIngameField = typeof(Session).GetField(
+            "_ingame",
+            BindingFlags.NonPublic | BindingFlags.Instance
+        );
+        sessionIngameField!.SetValue(session, ingame);
+
+        var socket1 = new FakeWebSocket();
+        var client1 = Helpers.CreateTestConnectedClient(
+            sessionId: session.Id,
+            name: "Ash",
+            role: PlayerRole.PLAYER,
+            socket: socket1
+        );
+        await session.AddPlayerAsync(client1);
+
+        var socket2Id = Guid.NewGuid();
+        var socket2 = new FakeWebSocket();
+        var client2 = Helpers.CreateTestConnectedClient(
+            playerId: socket2Id,
+            sessionId: session.Id,
+            name: "Misty",
+            role: PlayerRole.PLAYER,
+            socket: socket2
+        );
+        await session.AddPlayerAsync(client2);
+        await session.StartGame();
+
+        // Clear previous messages sent during start game
+        socket1.ClearSentMessages();
+        socket2.ClearSentMessages();
+
+        // Act - Misty leaves session
+        socket2.AddReceiveMessage(new LeaveSessionData().UncheckedToMessage().ToJson());
+        await client2.ListenAsync();
+
+        // Assert
+        // Misty should have received HELLO_CLIENT
+        var lastSocket2Msg = socket2.SentMessages.Last();
+        Assert.Contains("HELLO_CLIENT", lastSocket2Msg);
+
+        // Socket remains open
+        Assert.Equal(System.Net.WebSockets.WebSocketState.Open, socket2.State);
+
+        // Ash should have received PLAYER_INFO broadcast
+        var lastSocket1Msg = socket1.SentMessages.Last();
+        Assert.Contains("PLAYER_INFO", lastSocket1Msg);
+
+        var playerInfo = (PlayerInfoData)lastSocket1Msg.UncheckedParseMessage().Payload;
+        Assert.True(playerInfo.GameRunning);
+
+        // Misty should be eliminated Ingame
+        Assert.True(ingame.GetPlayer(socket2Id)!.IsEliminated);
+    }
+
+    [Fact]
     public async Task Participants_ExcludesEliminatedPlayers_AllParticipantsIncludesAll()
     {
         // Arrange

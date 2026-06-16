@@ -24,6 +24,7 @@ public class IngameClass
     public int CurrentRound = 1;
     private CancellationTokenSource? _phaseTimerCts;
     private CancellationTokenSource? _actionTimerCts;
+    private long _phaseStart;
 
     /// <summary>
     /// Gets the pause manager for this session.
@@ -172,7 +173,8 @@ public class IngameClass
     public void StartPhaseTimer(int durationMs, long? expectedEnd = null)
     {
         _phaseTimerCts = new CancellationTokenSource();
-        PhaseExpectedEnd = expectedEnd ?? (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + durationMs);
+        _phaseStart = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        PhaseExpectedEnd = expectedEnd ?? (_phaseStart + durationMs);
         var token = _phaseTimerCts.Token;
 
         _ = Task.Run(
@@ -307,6 +309,8 @@ public class IngameClass
 
             player.IsEliminated = true;
         }
+
+        await BroadcastPlayerInfoAsync();
     }
 
     /// <summary>
@@ -322,7 +326,10 @@ public class IngameClass
         );
 
         if (_session.IsGameRunning)
+        {
             await SendFullSyncToClient(client);
+            await BroadcastPlayerInfoAsync();
+        }
     }
 
     /// <summary>
@@ -345,7 +352,10 @@ public class IngameClass
         }
 
         if (_session.IsGameRunning)
+        {
             await SendFullSyncToClient(client);
+            await BroadcastPlayerInfoAsync();
+        }
     }
 
     private async Task SendFullSyncToClient(ConnectedClient client)
@@ -380,6 +390,12 @@ public class IngameClass
     /// <param name="payload">The message payload.</param>
     public async Task PlayerSentMessage(ConnectedClient client, object payload)
     {
+        if (payload is LeaveSessionData leaveSession)
+        {
+            await HandleLeaveSession(client, leaveSession);
+            return;
+        }
+
         if (payload is PauseRequestData pauseRequest)
         {
             await PauseManager.HandlePauseRequestAsync(client, pauseRequest);
@@ -537,5 +553,43 @@ public class IngameClass
         _logger?.LogInformation("Deleting Session {SessionId}.", _session.Id);
 
         _session.EndSessionAsync();
+    }
+
+    private async Task HandleLeaveSession(ConnectedClient client, LeaveSessionData data)
+    {
+        await client.LeaveSessionAsync();
+        await _session.RemovePlayerAsync(client.PlayerId);
+    }
+
+    /// <summary>
+    /// Broadcasts the current player and spectator information to all connected clients.
+    /// </summary>
+    public async Task BroadcastPlayerInfoAsync()
+    {
+        var playerInfo = new PlayerInfoData
+        {
+            TimerStart = _phaseStart,
+            SessionId = _session.Id,
+            MaxPlayers = _session.BoardConfig.MaxPlayers,
+            RoomId = _session.ChatRoomId,
+            ChatUrl = _session.ChatUrl,
+            Players = AllParticipants
+                .Select(p => new PlayerEntry
+                {
+                    PlayerId = p.Client.PlayerId,
+                    Name = p.Client.Name,
+                    Role = p.Client.Role,
+                    Character = p.Client.SelectedCharacter,
+                    Ready = true,
+                })
+                .ToList(),
+            Spectators = _session.Players
+                .Where(c => c.Role == PlayerRole.SPECTATOR)
+                .Select(c => c.Name)
+                .ToList(),
+            GameRunning = _session.IsGameRunning,
+        };
+
+        await _session.BroadcastMessage(playerInfo);
     }
 }
