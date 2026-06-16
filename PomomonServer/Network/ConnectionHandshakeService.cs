@@ -229,7 +229,10 @@ namespace PomomonServer.Network
                 socket,
                 _sessionManager,
                 handshakeCompleted: false
-            );
+            )
+            {
+                SelectedCharacter = existingPlayerInfo.SelectedCharakter
+            };
 
             if (await _sessionManager.TryReconnectAsync(client, reconnectData.ReconnectToken))
             {

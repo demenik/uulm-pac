@@ -15,11 +15,6 @@ public class LobbyPlayer
     public ConnectedClient Client { get; private set; }
 
     /// <summary>
-    /// Gets or sets the <see cref="CharacterType"/> currently selected by the player.
-    /// </summary>
-    public CharacterType SelectedCharacter { get; set; } = CharacterType.NONE;
-
-    /// <summary>
     /// Gets or sets the ready state of the player.
     /// </summary>
     public bool IsReady { get; set; } = false;

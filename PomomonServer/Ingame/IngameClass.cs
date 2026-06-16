@@ -580,7 +580,7 @@ public class IngameClass
                     PlayerId = p.Client.PlayerId,
                     Name = p.Client.Name,
                     Role = p.Client.Role,
-                    Character = CharacterType.NONE,
+                    Character = p.Client.SelectedCharacter,
                     Ready = true,
                 })
                 .ToList(),

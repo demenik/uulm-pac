@@ -143,7 +143,7 @@ public class LobbyClass
 
         var availableChars = Enum.GetValues<CharacterType>()
             .Where(c =>
-                c != CharacterType.NONE && !_lobbyPlayers.Values.Any(p => p.SelectedCharacter == c)
+                c != CharacterType.NONE && !_lobbyPlayers.Values.Any(p => p.Client.SelectedCharacter == c)
             )
             .ToList();
 
@@ -151,10 +151,10 @@ public class LobbyClass
         {
             player.IsReady = true;
 
-            if (player.SelectedCharacter == CharacterType.NONE && availableChars.Count > 0)
+            if (player.Client.SelectedCharacter == CharacterType.NONE && availableChars.Count > 0)
             {
                 var charIndex = _random.Next(availableChars.Count);
-                player.SelectedCharacter = availableChars[charIndex];
+                player.Client.SelectedCharacter = availableChars[charIndex];
                 availableChars.RemoveAt(charIndex);
             }
         }
@@ -212,7 +212,7 @@ public class LobbyClass
                     PlayerId = p.Client.PlayerId,
                     Name = p.Client.Name,
                     Role = p.Client.Role,
-                    Character = p.SelectedCharacter,
+                    Character = p.Client.SelectedCharacter,
                     Ready = p.IsReady,
                 })
                 .ToList(),
@@ -277,14 +277,14 @@ public class LobbyClass
 
         if (data.Character != CharacterType.NONE)
         {
-            if (player.SelectedCharacter == data.Character)
+            if (player.Client.SelectedCharacter == data.Character)
             {
                 await player.Client.SendErrorAsync(ErrorCode.SELECTED_SAME_CHARACTER, null);
                 return;
             }
 
             bool alreadyTaken = Participants.Any(p =>
-                p.Client.PlayerId != player.Client.PlayerId && p.SelectedCharacter == data.Character
+                p.Client.PlayerId != player.Client.PlayerId && p.Client.SelectedCharacter == data.Character
             );
             if (alreadyTaken)
             {
@@ -293,7 +293,8 @@ public class LobbyClass
             }
         }
 
-        player.SelectedCharacter = data.Character;
+        player.Client.SelectedCharacter = data.Character;
+        player.Client.SessionManager.UpdatePlayerCharacter(player.Client.PlayerId, data.Character);
         await BroadcastLobbyStateAsync();
     }
 
@@ -302,7 +303,7 @@ public class LobbyClass
         if (player.Client.Role == PlayerRole.SPECTATOR)
             throw new ProtocolViolationException(ErrorCode.SPECTATOR_IS_NEVER_READY);
 
-        if (data.Ready && player.SelectedCharacter == CharacterType.NONE)
+        if (data.Ready && player.Client.SelectedCharacter == CharacterType.NONE)
         {
             throw new ProtocolViolationException(
                 ErrorCode.FORBIDDEN_PHASE_ACTION, // NOTE: This might not be the correct error code

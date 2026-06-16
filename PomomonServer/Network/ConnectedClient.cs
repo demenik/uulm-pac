@@ -41,6 +41,9 @@ namespace PomomonServer.Network
         /// <summary> Gets the role assigned to this client (e.g., Player, Spectator, or AI). </summary>
         public PlayerRole Role { get; }
 
+        /// <summary> Gets or sets the role assigned to this  </summary>
+        public CharacterType SelectedCharacter { get; set; } = CharacterType.NONE;
+
         /// <summary> Occurs when a valid protocol message is received and successfully parsed. </summary>
         public event MessageRecievedHandler? OnMessageReceived;
 
@@ -372,5 +375,8 @@ namespace PomomonServer.Network
         /// </summary>
         public async Task LeaveSessionAsync() =>
             await _sessionManager.LeaveSessionAsync(PlayerId);
+
+        /// <summary> Gets the session manager associated with this client. </summary>
+        public SessionManager SessionManager => _sessionManager;
     }
 }
