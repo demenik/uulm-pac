@@ -250,7 +250,7 @@ public partial struct SimGameState
                 continue;
 
             int currentTerritoryIdx = -1;
-            for(int t=0; t<TerritoryCount; t++)
+            for (int t = 0; t < TerritoryCount; t++)
             {
                 if (Territories[t].X == pom.X && Territories[t].Y == pom.Y)
                 {
@@ -274,7 +274,7 @@ public partial struct SimGameState
                     maxPoms = limit;
 
                 int neighborTerritoryIdx = -1;
-                for(int t=0; t<TerritoryCount; t++)
+                for (int t = 0; t < TerritoryCount; t++)
                 {
                     if (Territories[t].X == neighbor.x && Territories[t].Y == neighbor.y)
                     {
