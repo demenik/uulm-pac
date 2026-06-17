@@ -110,7 +110,8 @@ public class MctsExpanderTests
         // Shouldn't throw IndexOutOfRangeException
         MctsExpander.Expand(tree, rootIndex, ref state, state.Player.PlayerId, MatchConfig.Default, actionLookup, ref actionCount);
 
-        // tree gets nodes allocated, but lookup table ignores extra entries.
-        Assert.True(tree.NodeCount > 2);
+        // Expansion is stopped when the lookup table is full to prevent exceptions
+        // NodeCount will be 2 (1 root node + 1 child node fitting into actionLookup).
+        Assert.Equal(2, tree.NodeCount);
     }
 }
