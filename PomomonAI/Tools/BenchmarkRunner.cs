@@ -199,7 +199,7 @@ public static class BenchmarkRunner
                 break;
             default:
                 throw new ArgumentException(
-                    $"Invalid scenario '{scenario}'. Please use eithjer 'placement', 'movement' or 'fighting'."
+                    $"Invalid scenario '{scenario}'. Please use either 'placement', 'movement' or 'fighting'."
                 );
         }
 
