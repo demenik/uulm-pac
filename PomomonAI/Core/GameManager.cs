@@ -185,7 +185,7 @@ public class GameManager
 
                         if (payloadData != null)
                         {
-                            Log.Info($"[Game] Sending action payload for {phaseStart.Phase}...");
+                            Log.Debug($"[Game] Sending action payload for {phaseStart.Phase}...");
                             await _network.SendMessageAsync(payloadData);
                         }
                     }

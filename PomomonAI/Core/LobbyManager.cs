@@ -75,7 +75,7 @@ public class LobbyManager
 
             if (!myPlayer.Ready)
             {
-                Log.Info("[Lobby] Sending READY status...");
+                Log.Debug("[Lobby] Sending READY status...");
                 await _network.SendMessageAsync(new ReadyData { Ready = true });
             }
             return;

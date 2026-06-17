@@ -55,7 +55,9 @@ public static class Log
     /// <param name="message">The message to log.</param>
     public static void Debug(string message)
     {
+        Console.ForegroundColor = ConsoleColor.DarkGray;
         Console.WriteLine(message);
+        Console.ResetColor();
     }
 
     /// <summary>
