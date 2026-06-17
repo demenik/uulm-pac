@@ -72,7 +72,7 @@ public class SessionManager
         if (State.ReconnectToken.HasValue && State.PlayerId.HasValue && State.SessionId.HasValue)
         {
             State.Status = ClientStatus.Reconnecting;
-            Log.Info($"[State] Sending RECONNECT for session '{State.SessionId.Value}'...");
+            Log.Debug($"[State] Sending RECONNECT for session '{State.SessionId.Value}'...");
             await _network.SendMessageAsync(
                 new ReconnectData
                 {
@@ -85,7 +85,7 @@ public class SessionManager
         else
         {
             State.Status = ClientStatus.FetchingLobbies;
-            Log.Info("[State] Sending HELLO_SERVER to fetch lobbies...");
+            Log.Debug("[State] Sending HELLO_SERVER to fetch lobbies...");
             await _network.SendMessageAsync(new HelloServerData());
         }
     }
@@ -190,7 +190,7 @@ public class SessionManager
 
             if (availableSessions.Count == 0)
             {
-                Log.Info(
+                Log.Warning(
                     "[State] No available lobbies found. Disconnecting and waiting before retry..."
                 );
                 await TriggerRetryAsync();
@@ -216,7 +216,7 @@ public class SessionManager
         State.SessionId = sessionInfo.SessionId;
         State.BoardConfig = sessionInfo.BoardConfig;
         State.MatchConfig = sessionInfo.GameConfig;
-        Log.Info($"[State] Sending CONNECT for session '{sessionInfo.SessionId}'...");
+        Log.Debug($"[State] Sending CONNECT for session '{sessionInfo.SessionId}'...");
 
         if (_network != null)
         {

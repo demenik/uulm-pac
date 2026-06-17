@@ -77,7 +77,7 @@ public class ServerConnectionService
                     try
                     {
                         var (type, payload) = json.ParseMessage();
-                        Log.Info($"[Network] Received message of type: {type}");
+                        Log.Debug($"[Network] Received message of type: {type}");
 
                         await onMessageReceived(type, payload);
                     }
@@ -134,7 +134,7 @@ public class ServerConnectionService
                 cancellationToken
             );
 
-            Log.Info($"[Network] Sent message of type: {message.Type}");
+            Log.Debug($"[Network] Sent message of type: {message.Type}");
         }
         catch (Exception ex)
         {

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using PomomonAI.State;
 using PomomonShared.Models;
+using PomomonAI.Tools;
 
 namespace PomomonAI.MCTS;
 
@@ -137,12 +138,10 @@ public class MctsSearchManager
 
             long endTicks = Stopwatch.GetTimestamp();
             double timeTakenMs = (endTicks - startTicks) * 1000.0 / Stopwatch.Frequency;
-            Console.WriteLine(
-                $"[MCTS] Search finished in {timeTakenMs:F2}ms | Threads: {_trees.Length} | Iterations: {totalIterations} | Max Depth: {globalMaxDepth} | Nodes Created: {totalNodes}"
-            );
 
-            // Aggregate visits from the root nodes of all trees to find the best Action
+            // Aggregate visits and values from the root nodes of all trees to find the best Action
             var rootVisits = new Dictionary<Action, int>();
+            var rootValues = new Dictionary<Action, double>();
             for (int i = 0; i < _trees.Length; i++)
             {
                 var tree = _trees[i];
@@ -157,10 +156,12 @@ public class MctsSearchManager
                         if (rootVisits.ContainsKey(action))
                         {
                             rootVisits[action] += child.Visits;
+                            rootValues[action] += child.TotalReward;
                         }
                         else
                         {
                             rootVisits[action] = child.Visits;
+                            rootValues[action] = child.TotalReward;
                         }
                         childIdx = child.NextSiblingIndex;
                     }
@@ -177,6 +178,32 @@ public class MctsSearchManager
                     bestAction = kvp.Key;
                 }
             }
+
+            double bestActionValue = maxVisits > 0 ? (rootValues[bestAction] / maxVisits) : 0.0;
+
+            Log.Info(
+                Log.Table(
+                    "MCTS Search Results",
+                    new[]
+                    {
+                        "Time (ms)",
+                        "Threads",
+                        "Iterations",
+                        "Max Depth",
+                        "Nodes Created",
+                        "Best Value",
+                    },
+                    new[]
+                    {
+                        $"{timeTakenMs:F2}",
+                        $"{_trees.Length}",
+                        $"{totalIterations}",
+                        $"{globalMaxDepth}",
+                        $"{totalNodes}",
+                        $"{bestActionValue:F4}",
+                    }
+                )
+            );
 
             return bestAction;
         }

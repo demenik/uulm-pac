@@ -168,7 +168,7 @@ public class GameManager
                 if (_state.PlayerId.HasValue)
                 {
                     SimState.ApplyGameState(gameState, _state.PlayerId.Value);
-                    Log.Info($"[Game] Current Game State Evaluation: {SimState.ComputeValue():F4}");
+                    Log.Debug(SimState.GetValueExplanationTable());
                 }
                 break;
             case (MessageType.PHASE_START, PhaseStartData phaseStart):
@@ -185,7 +185,7 @@ public class GameManager
 
                         if (payloadData != null)
                         {
-                            Log.Info($"[Game] Sending action payload for {phaseStart.Phase}...");
+                            Log.Debug($"[Game] Sending action payload for {phaseStart.Phase}...");
                             await _network.SendMessageAsync(payloadData);
                         }
                     }
@@ -215,6 +215,9 @@ public class GameManager
                     Log.Info("[Game] Game paused.");
                 else
                     Log.Info("[Game] Game resumed.");
+                break;
+            case (MessageType.ERROR, ErrorData errorData):
+                Log.Error($"[Game] Received server error: {errorData.Code} - {errorData.Reason}");
                 break;
             default:
                 Log.Warning($"Unhandled message type: {type}");
