@@ -103,7 +103,7 @@ public static class SimCombatEvaluator
     public static void ResolveCombat(
         ref SimGameState state,
         Guid attackerId,
-        ref DUCT.Action action,
+        ref MCTS.Action action,
         MatchConfig config,
         Random random
     )
@@ -176,7 +176,9 @@ public static class SimCombatEvaluator
             + EffectivenessModifier[2, 1] * qDefPlant
             + EffectivenessModifier[2, 2] * qDefFire;
 
-        TerrainType terrain = SimGameState.TerrainTypeMap[x, y];
+        TerrainType terrain = TerrainType.SAVANNA;
+        if (SimGameState.TerrainTypeMap.TryGetValue((x, y), out var terrType))
+            terrain = terrType;
         int terr = (int)terrain;
 
         // Modified Combat Strengths

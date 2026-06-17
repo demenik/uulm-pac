@@ -1,7 +1,7 @@
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 using PomomonAI.State;
 using PomomonShared.Models;
-using Action = PomomonAI.DUCT.Action;
+using Action = PomomonAI.MCTS.Action;
 
 namespace PomomonAI.Tests.State;
 
@@ -74,8 +74,8 @@ public class ApplyActionTests
         state.Poms[1] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 2, Y = 2 };
         state.PomCount = 2;
 
-        SimGameState.TerrainTypeMap = new TerrainType[10, 10];
-        SimGameState.TerrainTypeMap[2, 2] = TerrainType.SAVANNA;
+        SimGameState.TerrainTypeMap = new Dictionary<(int, int), TerrainType>();
+        SimGameState.TerrainTypeMap[(2, 2)] = TerrainType.SAVANNA;
 
         var config = MatchConfig.Default;
         config.Poms[PomType.FIRE].Strength = 1000;
@@ -136,9 +136,9 @@ public class ApplyActionTests
         config.Poms[PomType.WATER].Cost = 2;
         config.Poms[PomType.PLANT].Cost = 3;
 
-        var action = new PomomonAI.DUCT.Action
+        var action = new PomomonAI.MCTS.Action
         {
-            Type = PomomonAI.DUCT.ActionType.Placement,
+            Type = PomomonAI.MCTS.ActionType.Placement,
             PlaceX = 3,
             PlaceY = 4,
             PlaceWaterCount = 2, // 4 berries
@@ -188,9 +188,9 @@ public class ApplyActionTests
         var config = MatchConfig.Default;
         config.Poms[PomType.FIRE].Cost = 4;
 
-        var action = new PomomonAI.DUCT.Action
+        var action = new PomomonAI.MCTS.Action
         {
-            Type = PomomonAI.DUCT.ActionType.Placement,
+            Type = PomomonAI.MCTS.ActionType.Placement,
             PlaceX = 1,
             PlaceY = 1,
             PlaceWaterCount = 0,
@@ -221,9 +221,9 @@ public class ApplyActionTests
         var config = MatchConfig.Default;
         config.Poms[PomType.PLANT].Cost = 3;
 
-        var action = new PomomonAI.DUCT.Action
+        var action = new PomomonAI.MCTS.Action
         {
-            Type = PomomonAI.DUCT.ActionType.Placement,
+            Type = PomomonAI.MCTS.ActionType.Placement,
             PlaceX = 5,
             PlaceY = 5,
             PlaceWaterCount = 0,

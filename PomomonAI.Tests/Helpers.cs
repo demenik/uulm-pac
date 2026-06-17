@@ -122,17 +122,17 @@ public static class Helpers
 
         if (terrCount > 0)
         {
-            SimGameState.TileTypeMap = new TileType[terrCount, 1];
+            SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
             for (int i = 0; i < terrCount; i++)
             {
                 territoriesArr[i] = new SimTerritory { OwnerId = territories![i].ownerId, X = i, Y = 0 };
-                SimGameState.TileTypeMap[i, 0] = territories[i].type;
+                SimGameState.TileTypeMap[(i, 0)] = territories[i].type;
             }
             state.TerritoryCount = terrCount;
         }
         else
         {
-            SimGameState.TileTypeMap = new TileType[1, 1];
+            SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
         }
 
         state.Player = new SimPlayer

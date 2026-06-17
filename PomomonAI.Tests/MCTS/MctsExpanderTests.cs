@@ -1,7 +1,7 @@
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 using PomomonAI.State;
 using PomomonShared.Models;
-using Action = PomomonAI.DUCT.Action;
+using Action = PomomonAI.MCTS.Action;
 
 namespace PomomonAI.Tests.DUCT;
 
@@ -26,10 +26,10 @@ public class MctsExpanderTests
 
         MctsExpander.Expand(tree, rootIndex, ref state, playerId, config, actionLookup, ref actionCount);
 
-        // Expecting 3 actions generated for 10 berries (Water: 5, Plant: 3, Fire: 2)
-        Assert.Equal(3, actionCount);
+        // Expecting 10 actions generated for 10 berries (Water: 1..5, Plant: 1..3, Fire: 1..2)
+        Assert.Equal(10, actionCount);
 
-        Assert.Equal(4, tree.NodeCount); // Root + 3 children
+        Assert.Equal(11, tree.NodeCount); // Root + 10 children
 
         ref MctsNode root = ref tree.GetNode(rootIndex);
         Assert.NotEqual(-1, root.FirstChildIndex);
@@ -40,27 +40,15 @@ public class MctsExpanderTests
         Assert.Equal(0, c1.MoveIndex);
         Assert.NotEqual(-1, c1.NextSiblingIndex);
 
-        int child2 = c1.NextSiblingIndex;
-        ref MctsNode c2 = ref tree.GetNode(child2);
-        Assert.Equal(rootIndex, c2.ParentIndex);
-        Assert.Equal(1, c2.MoveIndex);
-        Assert.NotEqual(-1, c2.NextSiblingIndex);
-
-        int child3 = c2.NextSiblingIndex;
-        ref MctsNode c3 = ref tree.GetNode(child3);
-        Assert.Equal(rootIndex, c3.ParentIndex);
-        Assert.Equal(2, c3.MoveIndex);
-        Assert.Equal(-1, c3.NextSiblingIndex); // Last child
-
         // Verify Lookup table
-        Assert.Equal(ActionType.Placement, actionLookup[0].Type);
-        Assert.Equal(5, actionLookup[0].PlaceWaterCount);
+        Assert.Equal(ActionType.Placement, actionLookup[4].Type);
+        Assert.Equal(5, actionLookup[4].PlaceWaterCount);
 
-        Assert.Equal(ActionType.Placement, actionLookup[1].Type);
-        Assert.Equal(3, actionLookup[1].PlacePlantCount);
+        Assert.Equal(ActionType.Placement, actionLookup[7].Type);
+        Assert.Equal(3, actionLookup[7].PlacePlantCount);
 
-        Assert.Equal(ActionType.Placement, actionLookup[2].Type);
-        Assert.Equal(2, actionLookup[2].PlaceFireCount);
+        Assert.Equal(ActionType.Placement, actionLookup[9].Type);
+        Assert.Equal(2, actionLookup[9].PlaceFireCount);
     }
 
     [Fact]

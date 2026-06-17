@@ -22,7 +22,9 @@ public class FightStrategyTests
         state.Player = new SimPlayer { PlayerId = aiId };
         state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
         state.EnemyCount = 1;
-        SimGameState.TileTypeMap = new TileType[5, 5];
+        state.Territories[0] = new SimTerritory { X = 1, Y = 1 };
+        state.TerritoryCount = 1;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
         int pomIdx = 0;
         for (int i = 0; i < myPomCount; i++)
@@ -52,12 +54,9 @@ public class FightStrategyTests
     }
 
     [Theory]
-    [InlineData(0, 0, 5, 5, true)]   // In bounds -> attack
-    [InlineData(-1, 0, 5, 5, false)] // Out of bounds negative X -> no attack
-    [InlineData(0, -1, 5, 5, false)] // Out of bounds negative Y -> no attack
-    [InlineData(5, 0, 5, 5, false)]  // Out of bounds X >= maxX -> no attack
-    [InlineData(0, 5, 5, 5, false)]  // Out of bounds Y >= maxY -> no attack
-    public void GenerateRandomFightActions_BoundsCheck_MatchesExpected(int x, int y, int maxX, int maxY, bool shouldAttack)
+    [InlineData(0, 0, true)] // In bounds -> attack
+    [InlineData(-10, -10, true)] // Negative coords -> attack
+    public void GenerateRandomFightActions_ArbitraryCoords_MatchesExpected(int x, int y, bool shouldAttack)
     {
         var aiId = Guid.NewGuid();
         var enemyId = Guid.NewGuid();
@@ -65,7 +64,9 @@ public class FightStrategyTests
         state.Player = new SimPlayer { PlayerId = aiId };
         state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
         state.EnemyCount = 1;
-        SimGameState.TileTypeMap = new TileType[maxX, maxY];
+        state.Territories[0] = new SimTerritory { X = x, Y = y };
+        state.TerritoryCount = 1;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = x, Y = y, Type = PomType.WATER };
         state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyId, X = x, Y = y, Type = PomType.WATER };
@@ -100,7 +101,9 @@ public class FightStrategyTests
         {
             state.EnemyCount = 0;
         }
-        SimGameState.TileTypeMap = new TileType[5, 5];
+        state.Territories[0] = new SimTerritory { X = 1, Y = 1 };
+        state.TerritoryCount = 1;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = ownRegistered ? aiId : Guid.NewGuid(), X = 1, Y = 1, Type = PomType.WATER };
         state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyRegistered ? enemyId : Guid.NewGuid(), X = 1, Y = 1, Type = PomType.WATER };
@@ -124,9 +127,11 @@ public class FightStrategyTests
         state.Player = new SimPlayer { PlayerId = aiId };
         state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
         state.EnemyCount = 1;
+        state.Territories[0] = new SimTerritory { X = 10, Y = 10 };
+        state.TerritoryCount = 1;
 
         // maxX * maxY * numPlayers = 100 * 100 * 2 = 20000 > 16384
-        SimGameState.TileTypeMap = new TileType[100, 100];
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 10, Y = 10, Type = PomType.WATER };
         state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyId, X = 10, Y = 10, Type = PomType.WATER };
@@ -151,7 +156,9 @@ public class FightStrategyTests
         state.Enemies[0] = new SimPlayer { PlayerId = enemyWeakId };
         state.Enemies[1] = new SimPlayer { PlayerId = enemyStrongId };
         state.EnemyCount = 2;
-        SimGameState.TileTypeMap = new TileType[5, 5];
+        state.Territories[0] = new SimTerritory { X = 0, Y = 0 };
+        state.TerritoryCount = 1;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
         // AI has 2 Poms on (0, 0)
         state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };

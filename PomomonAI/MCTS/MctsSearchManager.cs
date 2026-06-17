@@ -2,13 +2,13 @@ using System.Diagnostics;
 using PomomonAI.State;
 using PomomonShared.Models;
 
-namespace PomomonAI.DUCT;
+namespace PomomonAI.MCTS;
 
 /// <summary>
 /// Manages the MCTS/DUCT execution, handling the 950ms time constraint using batch-checking,
 /// and orchestrates root parallelization across multiple threads.
 /// </summary>
-public class DuctSearchManager
+public class MctsSearchManager
 {
     private readonly long _timeLimitTicks;
     private readonly int _batchSize;
@@ -20,17 +20,18 @@ public class DuctSearchManager
     private int[]? _threadActionCounts;
     private Random[]? _threadRandoms;
     private readonly object _searchLock = new object();
+    private volatile bool _stopSearch;
 
     /// <summary>
-    /// Initializes a new instance of the DuctSearchManager, pre-allocating MCTS trees for each thread.
+    /// Initializes a new instance of the MctsSearchManager, pre-allocating MCTS trees for each thread.
     /// </summary>
     /// <param name="timeLimitMs">Maximum computation time in milliseconds (e.g., 950).</param>
     /// <param name="batchSize">How many iterations to run before checking the stopwatch.</param>
     /// <param name="threadCount">The number of threads to use for root parallelization. Defaults to Environment.ProcessorCount if null.</param>
     /// <param name="maxNodesPerTree">The maximum number of nodes allocated for each thread's MCTS tree.</param>
-    public DuctSearchManager(
+    public MctsSearchManager(
         int timeLimitMs = 950,
-        int batchSize = 1000,
+        int batchSize = 50,
         int? threadCount = null,
         int maxNodesPerTree = 500000
     )
@@ -60,8 +61,9 @@ public class DuctSearchManager
     {
         lock (_searchLock)
         {
+            _stopSearch = false;
             long startTicks = Stopwatch.GetTimestamp();
-            Task[] tasks = new Task[_trees.Length];
+            Task<(int iterations, int maxDepth)>[] tasks = new Task<(int iterations, int maxDepth)>[_trees.Length];
 
             if (
                 _threadRootStates == null
@@ -121,6 +123,24 @@ public class DuctSearchManager
 
             Task.WaitAll(tasks);
 
+            int totalIterations = 0;
+            int globalMaxDepth = 0;
+            long totalNodes = 0;
+
+            for (int i = 0; i < tasks.Length; i++)
+            {
+                var result = tasks[i].Result;
+                totalIterations += result.iterations;
+                if (result.maxDepth > globalMaxDepth) globalMaxDepth = result.maxDepth;
+                totalNodes += _trees[i].NodeCount;
+            }
+
+            long endTicks = Stopwatch.GetTimestamp();
+            double timeTakenMs = (endTicks - startTicks) * 1000.0 / Stopwatch.Frequency;
+            Console.WriteLine(
+                $"[MCTS] Search finished in {timeTakenMs:F2}ms | Threads: {_trees.Length} | Iterations: {totalIterations} | Max Depth: {globalMaxDepth} | Nodes Created: {totalNodes}"
+            );
+
             // Aggregate visits from the root nodes of all trees to find the best Action
             var rootVisits = new Dictionary<Action, int>();
             for (int i = 0; i < _trees.Length; i++)
@@ -162,7 +182,7 @@ public class DuctSearchManager
         }
     }
 
-    private void RunSingleTreeSearch(
+    private (int iterations, int maxDepth) RunSingleTreeSearch(
         MctsTree tree,
         SimGameState rootState,
         SimGameState scratchState,
@@ -177,27 +197,46 @@ public class DuctSearchManager
     {
         tree.Reset();
         int iterations = 0;
+        int maxDepth = 0;
 
         int rootIdx = tree.AllocateNode(-1, -1);
         if (rootIdx == -1)
-            return;
+            return (0, 0);
 
         while (true)
         {
+            if (_stopSearch)
+                break;
+
             if (iterations > 0 && iterations % _batchSize == 0)
             {
                 long currentTicks = Stopwatch.GetTimestamp();
                 if (currentTicks - startTicks >= _timeLimitTicks)
+                {
+                    _stopSearch = true;
                     break;
+                }
             }
 
             rootState.DeepCloneTo(ref scratchState);
 
-            // TODO: MCTS Selection
+            // MCTS Selection
             int currentIdx = rootIdx;
+            int currentDepth = 0;
+            while (tree.GetNode(currentIdx).FirstChildIndex != -1)
+            {
+                int nextIdx = MctsSelector.SelectChild(tree, currentIdx);
+                var move = actionLookupTable[tree.GetNode(nextIdx).MoveIndex];
+                scratchState.ApplyAction(playerId, ref move, matchConfig, random);
+                currentIdx = nextIdx;
+                currentDepth++;
+
+                if (tree.GetNode(currentIdx).Visits == 0)
+                    break;
+            }
 
             // Expansion
-            if (tree.GetNode(currentIdx).Visits > 0 || currentIdx == rootIdx)
+            if (tree.GetNode(currentIdx).FirstChildIndex == -1 && (tree.GetNode(currentIdx).Visits > 0 || currentIdx == rootIdx))
             {
                 MctsExpander.Expand(tree, currentIdx, ref scratchState, playerId, matchConfig, actionLookupTable, ref actionCount);
                 if (tree.GetNode(currentIdx).FirstChildIndex != -1)
@@ -205,15 +244,21 @@ public class DuctSearchManager
                     currentIdx = tree.GetNode(currentIdx).FirstChildIndex;
                     var move = actionLookupTable[tree.GetNode(currentIdx).MoveIndex];
                     scratchState.ApplyAction(playerId, ref move, matchConfig, random);
+                    currentDepth++;
                 }
             }
+
+            if (currentDepth > maxDepth) maxDepth = currentDepth;
 
             // Simulation
             double value = MctsSimulator.RunRollout(ref scratchState, matchConfig, boardConfig, 50, random);
 
-            // TODO: MCTS Backpropagation
+            // MCTS Backpropagation
+            MctsBackpropagator.Backpropagate(tree, currentIdx, (float)value);
 
             iterations++;
         }
+
+        return (iterations, maxDepth);
     }
 }

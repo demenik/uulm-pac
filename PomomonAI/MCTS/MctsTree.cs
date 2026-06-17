@@ -1,4 +1,4 @@
-namespace PomomonAI.DUCT;
+namespace PomomonAI.MCTS;
 
 /// <summary>
 /// Manages a pre-allocated flat array of MctsNodes to avoid heap allocations during search.

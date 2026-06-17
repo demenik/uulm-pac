@@ -1,4 +1,4 @@
-namespace PomomonAI.DUCT;
+namespace PomomonAI.MCTS;
 
 /// <summary>
 /// Represents a node in the MCTS tree.

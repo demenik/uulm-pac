@@ -1,11 +1,11 @@
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 using PomomonAI.State;
 using PomomonShared.Models;
 using System.Diagnostics;
 
 namespace PomomonAI.Tests.DUCT;
 
-public class DuctSearchManagerTests
+public class MctsSearchManagerTests
 {
     private static SimGameState CreateDummyState()
     {
@@ -21,7 +21,7 @@ public class DuctSearchManagerTests
     public void Search_RespectsTimeLimit(int expectedMs)
     {
         // Arrange
-        var manager = new DuctSearchManager(
+        var manager = new MctsSearchManager(
             timeLimitMs: expectedMs,
             batchSize: 100,
             threadCount: 1,
@@ -46,7 +46,7 @@ public class DuctSearchManagerTests
     [InlineData(4)]
     public void Search_MultipleThreads_CompletesWithinTimeLimit(int threadCount)
     {
-        var manager = new DuctSearchManager(
+        var manager = new MctsSearchManager(
             timeLimitMs: 50,
             batchSize: 100,
             threadCount: threadCount,
@@ -65,7 +65,7 @@ public class DuctSearchManagerTests
     [Fact]
     public void Search_ReallocatesWhenStateGrows()
     {
-        var manager = new DuctSearchManager(
+        var manager = new MctsSearchManager(
             timeLimitMs: 10,
             batchSize: 100,
             threadCount: 1,

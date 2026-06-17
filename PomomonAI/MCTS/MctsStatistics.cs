@@ -1,10 +1,10 @@
-namespace PomomonAI.DUCT;
+namespace PomomonAI.MCTS;
 
 /// <summary>
 /// Stores marginal statistics for a specific player's action, decoupled from the full simultaneous state.
 /// Used to calculate UCB1 values per player independently.
 /// </summary>
-public struct DuctStatistics
+public struct MctsStatistics
 {
     /// <summary>
     /// The number of times this specific action was chosen during visits to the node.

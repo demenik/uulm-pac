@@ -1,6 +1,6 @@
 using PomomonAI.State;
 using PomomonShared.Models;
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
@@ -80,9 +80,9 @@ public class MovementStrategyTests
         var (config, board) = CreateConfigs();
 
         // Setup static TileTypeMap
-        SimGameState.TileTypeMap = new TileType[5, 5];
-        SimGameState.TileTypeMap[0, 0] = TileType.NORMAL;
-        SimGameState.TileTypeMap[1, 0] = TileType.NORMAL;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(0, 0)] = TileType.NORMAL;
+        SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
 
         // Force a seed that decides to move the Pom
         var random = new Random(1); // seed 1 works to make a move
@@ -112,15 +112,17 @@ public class MovementStrategyTests
             state.Poms[i] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
         }
         state.PomCount = 6;
+        state.Territories[0] = new SimTerritory { X = 1, Y = 0 };
+        state.TerritoryCount = 1;
 
         var (config, board) = CreateConfigs();
         board.GraphEdges[(1, 0)] = new List<(int, int)>(); // Clear neighbors of (1,0) so blocking Poms cannot move
 
-        SimGameState.TileTypeMap = new TileType[5, 5];
-        SimGameState.TileTypeMap[0, 0] = TileType.NORMAL;
-        SimGameState.TileTypeMap[1, 0] = TileType.NORMAL;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(0, 0)] = TileType.NORMAL;
+        SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
 
-        SimGameState.ClearWaterRoutes();
+        SimGameState.InitializeWaterRoutes(board.WaterRoutes);
 
         var random = new Random(1);
 
@@ -151,16 +153,16 @@ public class MovementStrategyTests
 
         var (config, board) = CreateConfigs();
 
-        SimGameState.TileTypeMap = new TileType[5, 5];
-        SimGameState.TileTypeMap[1, 0] = TileType.NORMAL;
-        SimGameState.TileTypeMap[3, 3] = TileType.NORMAL;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
+        SimGameState.TileTypeMap[(3, 3)] = TileType.NORMAL;
 
-        SimGameState.ClearWaterRoutes();
+        SimGameState.InitializeWaterRoutes(board.WaterRoutes);
 
         // Force seed that decides to move
         var random = new Random(1);
 
-        PomomonAI.DUCT.Action move1 = default;
+        PomomonAI.MCTS.Action move1 = default;
         for (int i = 0; i < 50; i++)
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out move1) && move1.Type == ActionType.Movement)
@@ -188,7 +190,7 @@ public class MovementStrategyTests
         // Now increase berries to 3 (can afford toll)
         state.Player.OwnedBerries = 3;
         bool foundValidMove = false;
-        PomomonAI.DUCT.Action validMove = default;
+        PomomonAI.MCTS.Action validMove = default;
         for (int i = 0; i < 50; i++)
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out validMove) && validMove.Type == ActionType.Movement)
@@ -223,13 +225,13 @@ public class MovementStrategyTests
         board.GraphEdges[(0, 0)] = new List<(int, int)> { (1, 0) };
 
         // maxX * maxY = 13 * 10 = 130 tiles. matrixSize = 130 * 130 = 16900 > 16384
-        SimGameState.TileTypeMap = new TileType[13, 10];
-        SimGameState.TileTypeMap[0, 0] = TileType.NORMAL;
-        SimGameState.TileTypeMap[1, 0] = TileType.NORMAL;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(0, 0)] = TileType.NORMAL;
+        SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
 
         var random = new Random(1);
         bool foundMove = false;
-        PomomonAI.DUCT.Action move = default;
+        PomomonAI.MCTS.Action move = default;
         for (int i = 0; i < 50; i++)
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out move) && move.Type == ActionType.Movement)
