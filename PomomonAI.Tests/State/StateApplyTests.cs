@@ -164,4 +164,54 @@ public class StateApplyTests
         Assert.Equal(1, state.TerritoryCount);
         Assert.Equal(aiId, state.Territories[0].OwnerId); // Territory owner changed to AI
     }
+
+    [Fact]
+    public void ApplyPlaceUpdate_UpdatesPlayerAndEnemyBerriesAndPoms()
+    {
+        // Arrange
+        var aiPlayerId = Guid.NewGuid();
+        var enemyPlayerId = Guid.NewGuid();
+
+        var state = CreateEmptyState();
+        state.Enemies[0] = new SimPlayer { PlayerId = enemyPlayerId, OwnedBerries = 10 };
+        state.EnemyCount = 1;
+
+        var newPomId = Guid.NewGuid();
+        var placeUpdate = new PlaceUpdateData
+        {
+            BerriesAmount = new List<BerryInfo>
+            {
+                new BerryInfo { PlayerId = aiPlayerId, Total = 8, Spent = 2, Gained = 1 },
+                new BerryInfo { PlayerId = enemyPlayerId, Total = 15, Spent = 5, Gained = 2 }
+            },
+            Poms = new List<Pom>
+            {
+                new Pom { PomId = newPomId, OwnerId = aiPlayerId, Type = PomType.WATER, X = 1, Y = 1, Fed = true }
+            }
+        };
+
+        // Act
+        state.ApplyPlaceUpdate(placeUpdate, aiPlayerId);
+
+        // Assert AI Player resources
+        Assert.Equal(aiPlayerId, state.Player.PlayerId);
+        Assert.Equal(8, state.Player.OwnedBerries);
+        Assert.Equal(2, state.Player.SpentBerries);
+        Assert.Equal(1, state.Player.GainedBerries);
+
+        // Assert Enemy resources
+        Assert.Equal(1, state.EnemyCount);
+        Assert.Equal(enemyPlayerId, state.Enemies[0].PlayerId);
+        Assert.Equal(15, state.Enemies[0].OwnedBerries);
+        Assert.Equal(5, state.Enemies[0].SpentBerries);
+        Assert.Equal(2, state.Enemies[0].GainedBerries);
+
+        // Assert newly placed Pom
+        Assert.Equal(1, state.PomCount);
+        Assert.Equal(newPomId, state.Poms[0].PomId);
+        Assert.Equal(aiPlayerId, state.Poms[0].OwnerId);
+        Assert.Equal(PomType.WATER, state.Poms[0].Type);
+        Assert.Equal(1, state.Poms[0].X);
+        Assert.Equal(1, state.Poms[0].Y);
+    }
 }

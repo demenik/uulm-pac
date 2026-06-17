@@ -166,7 +166,7 @@ public class GameManager
                 {
                     Log.Info($"[Game] {phaseStart.Phase} started. Executing MCTS search...");
                     var action = _searchManager.Search(ref SimState);
-                    var payloadData = action.ToPayload(phaseStart.Phase);
+                    var payloadData = action.ToPayload(phaseStart.Phase, in SimState);
 
                     if (payloadData != null)
                     {

@@ -16,8 +16,8 @@ public enum ActionType : byte
     Placement,
     /// <summary> Moving a Pom. </summary>
     Movement,
-    /// <summary> Declaring a fight. </summary>
-    Fight
+    /// <summary> Fighting an enemy at a location. </summary>
+    Fighting
 }
 
 /// <summary>
@@ -49,18 +49,14 @@ public struct Action
     // Movement
     /// <summary> ID of the Pom being moved. </summary>
     [FieldOffset(4)] public Guid MovePomId;
-    /// <summary> Source X coordinate for movement. </summary>
-    [FieldOffset(20)] public int MoveFromX;
-    /// <summary> Source Y coordinate for movement. </summary>
-    [FieldOffset(24)] public int MoveFromY;
     /// <summary> Destination X coordinate for movement. </summary>
-    [FieldOffset(28)] public int MoveToX;
+    [FieldOffset(20)] public int MoveToX;
     /// <summary> Destination Y coordinate for movement. </summary>
-    [FieldOffset(32)] public int MoveToY;
+    [FieldOffset(24)] public int MoveToY;
     /// <summary> Whether this move is a water route. </summary>
-    [FieldOffset(36)] public bool MoveWaterRoute;
+    [FieldOffset(28)] public bool MoveWaterRoute;
 
-    // Fight
+    // Fighting
     /// <summary> Target player ID for the fight. </summary>
     [FieldOffset(4)] public Guid FightTargetId;
     /// <summary> X coordinate of the combat territory. </summary>
@@ -71,7 +67,7 @@ public struct Action
     /// <summary>
     /// Converts the action to its corresponding data payload based on the phase.
     /// </summary>
-    public readonly object? ToPayload(PhaseType phase)
+    public readonly object? ToPayload(PhaseType phase, in State.SimGameState state)
     {
         switch (phase)
         {
@@ -97,10 +93,22 @@ public struct Action
                 var movementData = new PomMovementData { Moves = new List<MoveEntry>() };
                 if (Type == ActionType.Movement)
                 {
+                    int fromX = 0;
+                    int fromY = 0;
+                    for (int i = 0; i < state.PomCount; i++)
+                    {
+                        if (state.Poms[i].PomId == MovePomId)
+                        {
+                            fromX = state.Poms[i].X;
+                            fromY = state.Poms[i].Y;
+                            break;
+                        }
+                    }
+
                     movementData.Moves.Add(new MoveEntry
                     {
                         PomId = MovePomId,
-                        From = new Coordinate { X = MoveFromX, Y = MoveFromY },
+                        From = new Coordinate { X = fromX, Y = fromY },
                         To = new Coordinate { X = MoveToX, Y = MoveToY },
                         WaterRoute = MoveWaterRoute
                     });
@@ -109,7 +117,7 @@ public struct Action
 
             case PhaseType.FIGHT_PHASE:
                 var fightData = new PomFightData { Attacks = new List<FightRequestEntry>() };
-                if (Type == ActionType.Fight)
+                if (Type == ActionType.Fighting)
                 {
                     fightData.Attacks.Add(new FightRequestEntry
                     {

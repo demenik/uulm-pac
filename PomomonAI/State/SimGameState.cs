@@ -227,6 +227,26 @@ public partial struct SimGameState
     /// <param name="playerId">The ID of the player performing the action.</param>
     /// <param name="action">The DUCT action to execute.</param>
     /// <param name="config">The match configuration to query Pom costs.</param>
+    public void ApplyAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    {
+        switch (action.Type)
+        {
+            case ActionType.Placement:
+                ApplyPlacementAction(playerId, ref action, config);
+                break;
+            case ActionType.Movement:
+                ApplyMovementAction(playerId, ref action, config);
+                break;
+            case ActionType.Fighting:
+                ApplyFightingAction(playerId, ref action, config);
+                break;
+        }
+    }
+
+    /// <summary> Applies a simulated placement action to update this state. </summary>
+    /// <param name="playerId">The ID of the player performing the action.</param>
+    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="config">The match configuration to query Pom costs.</param>
     public void ApplyPlacementAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
     {
         if (action.Type != ActionType.Placement)
@@ -310,6 +330,62 @@ public partial struct SimGameState
                 Fed = true,
             };
         }
+    }
+
+    /// <summary> Applies a simulated movement action to update this state. </summary>
+    /// <param name="playerId">The ID of the player performing the action.</param>
+    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="config">The match configuration.</param>
+    public void ApplyMovementAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    {
+        if (action.Type != ActionType.Movement)
+            return;
+
+        if (action.MoveWaterRoute)
+        {
+            int toll = config.Economy.Cost.WaterRoutes;
+            if (Player.PlayerId == playerId)
+            {
+                if (toll > Player.OwnedBerries) return;
+                Player.OwnedBerries -= toll;
+                Player.SpentBerries += toll;
+            }
+            else
+            {
+                for (int i = 0; i < EnemyCount; i++)
+                {
+                    if (Enemies[i].PlayerId == playerId)
+                    {
+                        if (toll > Enemies[i].OwnedBerries) return;
+                        Enemies[i].OwnedBerries -= toll;
+                        Enemies[i].SpentBerries += toll;
+                        break;
+                    }
+                }
+            }
+        }
+
+        for (int i = 0; i < PomCount; i++)
+        {
+            if (Poms[i].PomId == action.MovePomId && Poms[i].OwnerId == playerId)
+            {
+                Poms[i].X = action.MoveToX;
+                Poms[i].Y = action.MoveToY;
+                break;
+            }
+        }
+    }
+
+    /// <summary> Applies a simulated fighting action to update this state. </summary>
+    /// <param name="playerId">The ID of the player performing the action.</param>
+    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="config">The match configuration.</param>
+    public void ApplyFightingAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    {
+        if (action.Type != ActionType.Fighting)
+            return;
+
+        SimCombatEvaluator.ResolveCombat(ref this, playerId, ref action, config);
     }
 
     /// <summary>
