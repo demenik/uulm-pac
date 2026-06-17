@@ -90,8 +90,8 @@ public class ActionGeneratorTests
         var playerId = Guid.NewGuid();
         var pomId = Guid.NewGuid();
 
-        SimGameState.NeighborMap = new (int X, int Y)[5, 5][];
-        SimGameState.NeighborMap[2, 2] = new[] { (2, 1), (3, 2), (2, 3), (1, 2) }; // 4 mock neighbors
+        SimGameState.NeighborMap = new Dictionary<(int, int), (int, int)[]>();
+        SimGameState.NeighborMap[(2, 2)] = new[] { (2, 1), (3, 2), (2, 3), (1, 2) }; // 4 mock neighbors
 
         state.Poms[0] = new SimPom { OwnerId = playerId, PomId = pomId, X = 2, Y = 2 };
         state.PomCount = 1;

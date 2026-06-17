@@ -13,7 +13,7 @@ public class SimCombatEvaluatorTests
     public SimCombatEvaluatorTests()
     {
         SimCombatEvaluator.ClearCache();
-        SimGameState.TerrainTypeMap = new TerrainType[10, 10];
+        SimGameState.TerrainTypeMap = new Dictionary<(int, int), TerrainType>();
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public class SimCombatEvaluatorTests
             FightY = 1
         };
 
-        SimGameState.TerrainTypeMap[1, 1] = TerrainType.SAVANNA;
+        SimGameState.TerrainTypeMap[(1, 1)] = TerrainType.SAVANNA;
 
         int initialTotal = state.PomCount;
 
@@ -129,7 +129,7 @@ public class SimCombatEvaluatorTests
         for (int i = 0; i < 5; i++)
             state.Poms[state.PomCount++] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 2, Y = 2 };
 
-        SimGameState.TerrainTypeMap[2, 2] = TerrainType.CANYON;
+        SimGameState.TerrainTypeMap[(2, 2)] = TerrainType.CANYON;
 
         var action = new Action
         {
@@ -168,7 +168,7 @@ public class SimCombatEvaluatorTests
         state.Poms[state.PomCount++] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 0, Y = 0 };
 
         var action = new Action { Type = ActionType.Fighting, FightTargetId = defenderId, FightX = 0, FightY = 0 };
-        SimGameState.TerrainTypeMap[0, 0] = TerrainType.SAVANNA;
+        SimGameState.TerrainTypeMap[(0, 0)] = TerrainType.SAVANNA;
 
         SimCombatEvaluator.ResolveCombat(ref state, attackerId, ref action, customConfig, new Random(42));
 

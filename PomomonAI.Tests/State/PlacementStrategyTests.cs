@@ -66,10 +66,10 @@ public class PlacementStrategyTests
         state.TerritoryCount = 1;
 
         // Static maps
-        SimGameState.TileTypeMap = new TileType[5, 5];
-        SimGameState.TileTypeMap[1, 1] = TileType.NORMAL;
-        SimGameState.TerrainTypeMap = new TerrainType[5, 5];
-        SimGameState.TerrainTypeMap[1, 1] = TerrainType.SAVANNA;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(1, 1)] = TileType.NORMAL;
+        SimGameState.TerrainTypeMap = new Dictionary<(int, int), TerrainType>();
+        SimGameState.TerrainTypeMap[(1, 1)] = TerrainType.SAVANNA;
 
         var config = CreateConfig(maxPomsOnNormal: 10);
         var random = new Random(42);
@@ -101,10 +101,10 @@ public class PlacementStrategyTests
         state.PomCount = 3;
 
         // Static maps: NORMAL limit = 5. So we can add at most 2 new Poms.
-        SimGameState.TileTypeMap = new TileType[5, 5];
-        SimGameState.TileTypeMap[2, 2] = TileType.NORMAL;
-        SimGameState.TerrainTypeMap = new TerrainType[5, 5];
-        SimGameState.TerrainTypeMap[2, 2] = TerrainType.GLACIER;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(2, 2)] = TileType.NORMAL;
+        SimGameState.TerrainTypeMap = new Dictionary<(int, int), TerrainType>();
+        SimGameState.TerrainTypeMap[(2, 2)] = TerrainType.GLACIER;
 
         var config = CreateConfig(maxPomsOnNormal: 5);
         var random = new Random(42);
@@ -129,10 +129,10 @@ public class PlacementStrategyTests
         state.TerritoryCount = 1;
 
         // Static maps: Savannah -> Fire Pom is preferred (Cost = 4)
-        SimGameState.TileTypeMap = new TileType[5, 5];
-        SimGameState.TileTypeMap[0, 0] = TileType.NORMAL;
-        SimGameState.TerrainTypeMap = new TerrainType[5, 5];
-        SimGameState.TerrainTypeMap[0, 0] = TerrainType.SAVANNA;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(0, 0)] = TileType.NORMAL;
+        SimGameState.TerrainTypeMap = new Dictionary<(int, int), TerrainType>();
+        SimGameState.TerrainTypeMap[(0, 0)] = TerrainType.SAVANNA;
 
         var config = CreateConfig(maxPomsOnNormal: 10);
 

@@ -74,8 +74,8 @@ public class ApplyActionTests
         state.Poms[1] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 2, Y = 2 };
         state.PomCount = 2;
 
-        SimGameState.TerrainTypeMap = new TerrainType[10, 10];
-        SimGameState.TerrainTypeMap[2, 2] = TerrainType.SAVANNA;
+        SimGameState.TerrainTypeMap = new Dictionary<(int, int), TerrainType>();
+        SimGameState.TerrainTypeMap[(2, 2)] = TerrainType.SAVANNA;
 
         var config = MatchConfig.Default;
         config.Poms[PomType.FIRE].Strength = 1000;
