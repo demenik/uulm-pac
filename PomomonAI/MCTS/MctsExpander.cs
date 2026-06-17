@@ -1,6 +1,6 @@
 using PomomonShared.Models;
 
-namespace PomomonAI.DUCT;
+namespace PomomonAI.MCTS;
 
 /// <summary>
 /// Handles the expansion phase of the MCTS algorithm.

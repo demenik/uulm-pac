@@ -103,7 +103,7 @@ public static class SimCombatEvaluator
     public static void ResolveCombat(
         ref SimGameState state,
         Guid attackerId,
-        ref DUCT.Action action,
+        ref MCTS.Action action,
         MatchConfig config,
         Random random
     )

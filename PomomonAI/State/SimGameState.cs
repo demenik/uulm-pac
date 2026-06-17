@@ -1,4 +1,4 @@
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 using PomomonShared.Models;
 
 namespace PomomonAI.State;
@@ -226,12 +226,12 @@ public partial struct SimGameState
         return scoreDifference / (k + Math.Abs(scoreDifference));
     }
 
-    /// <summary> Applies a simulated DUCT action to update this state. </summary>
+    /// <summary> Applies a simulated MCTS action to update this state. </summary>
     /// <param name="playerId">The ID of the player performing the action.</param>
-    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration to query Pom costs.</param>
     /// <param name="random">The random number generator to use.</param>
-    public void ApplyAction(Guid playerId, ref DUCT.Action action, MatchConfig config, Random random)
+    public void ApplyAction(Guid playerId, ref MCTS.Action action, MatchConfig config, Random random)
     {
         switch (action.Type)
         {
@@ -249,9 +249,9 @@ public partial struct SimGameState
 
     /// <summary> Applies a simulated placement action to update this state. </summary>
     /// <param name="playerId">The ID of the player performing the action.</param>
-    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration to query Pom costs.</param>
-    public void ApplyPlacementAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    public void ApplyPlacementAction(Guid playerId, ref MCTS.Action action, MatchConfig config)
     {
         if (action.Type != ActionType.Placement)
             return;
@@ -338,9 +338,9 @@ public partial struct SimGameState
 
     /// <summary> Applies a simulated movement action to update this state. </summary>
     /// <param name="playerId">The ID of the player performing the action.</param>
-    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration.</param>
-    public void ApplyMovementAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    public void ApplyMovementAction(Guid playerId, ref MCTS.Action action, MatchConfig config)
     {
         if (action.Type != ActionType.Movement)
             return;
@@ -382,10 +382,10 @@ public partial struct SimGameState
 
     /// <summary> Applies a simulated fighting action to update this state. </summary>
     /// <param name="playerId">The ID of the player performing the action.</param>
-    /// <param name="action">The DUCT action to execute.</param>
+    /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration.</param>
     /// <param name="random">The random number generator to use.</param>
-    public void ApplyFightingAction(Guid playerId, ref DUCT.Action action, MatchConfig config, Random random)
+    public void ApplyFightingAction(Guid playerId, ref MCTS.Action action, MatchConfig config, Random random)
     {
         if (action.Type != ActionType.Fighting)
             return;

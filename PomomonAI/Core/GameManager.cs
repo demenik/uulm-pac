@@ -1,5 +1,5 @@
 using PomomonAI.Configuration;
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 using PomomonAI.Network;
 using PomomonAI.State;
 using PomomonAI.Tools;
@@ -15,9 +15,9 @@ public class GameManager
     private readonly ClientState _state;
     private readonly ServerConnectionService _network;
     private readonly AIConfig _config;
-    private readonly DuctSearchManager _searchManager;
+    private readonly MctsSearchManager _searchManager;
 
-    /// <summary> Optimized simulation state for DUCT/MCTS. Updated alongside ClientState. </summary>
+    /// <summary> Optimized simulation state for MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
 
     /// <summary>
@@ -42,7 +42,7 @@ public class GameManager
 
         // Base time limit is 950ms. Scale it with ComplexityFactor (1 to 10).
         int timeLimitMs = _config.ComplexityFactor * 95;
-        _searchManager = new DuctSearchManager(timeLimitMs);
+        _searchManager = new MctsSearchManager(timeLimitMs);
     }
 
     /// <summary>

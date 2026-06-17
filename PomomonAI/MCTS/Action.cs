@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using PomomonShared.Models;
 
-namespace PomomonAI.DUCT;
+namespace PomomonAI.MCTS;
 
 /// <summary>
 /// Defines the types of actions inside DUCT simulation.

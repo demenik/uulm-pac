@@ -1,7 +1,7 @@
 using PomomonAI.State;
 using PomomonShared.Models;
 
-namespace PomomonAI.DUCT;
+namespace PomomonAI.MCTS;
 
 /// <summary>
 /// Provides logic to simulate random playouts (rollouts) to estimate the value of a state.

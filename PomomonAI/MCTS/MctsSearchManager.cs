@@ -2,13 +2,13 @@ using System.Diagnostics;
 using PomomonAI.State;
 using PomomonShared.Models;
 
-namespace PomomonAI.DUCT;
+namespace PomomonAI.MCTS;
 
 /// <summary>
 /// Manages the MCTS/DUCT execution, handling the 950ms time constraint using batch-checking,
 /// and orchestrates root parallelization across multiple threads.
 /// </summary>
-public class DuctSearchManager
+public class MctsSearchManager
 {
     private readonly long _timeLimitTicks;
     private readonly int _batchSize;
@@ -22,13 +22,13 @@ public class DuctSearchManager
     private readonly object _searchLock = new object();
 
     /// <summary>
-    /// Initializes a new instance of the DuctSearchManager, pre-allocating MCTS trees for each thread.
+    /// Initializes a new instance of the MctsSearchManager, pre-allocating MCTS trees for each thread.
     /// </summary>
     /// <param name="timeLimitMs">Maximum computation time in milliseconds (e.g., 950).</param>
     /// <param name="batchSize">How many iterations to run before checking the stopwatch.</param>
     /// <param name="threadCount">The number of threads to use for root parallelization. Defaults to Environment.ProcessorCount if null.</param>
     /// <param name="maxNodesPerTree">The maximum number of nodes allocated for each thread's MCTS tree.</param>
-    public DuctSearchManager(
+    public MctsSearchManager(
         int timeLimitMs = 950,
         int batchSize = 1000,
         int? threadCount = null,

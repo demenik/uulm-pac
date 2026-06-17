@@ -1,4 +1,4 @@
-namespace PomomonAI.DUCT;
+namespace PomomonAI.MCTS;
 
 /// <summary>
 /// Handles the selection phase of the MCTS algorithm.

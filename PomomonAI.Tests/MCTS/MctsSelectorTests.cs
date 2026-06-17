@@ -1,4 +1,4 @@
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 
 namespace PomomonAI.Tests.DUCT;
 

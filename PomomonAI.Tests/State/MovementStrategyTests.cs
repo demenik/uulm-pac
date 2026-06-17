@@ -1,6 +1,6 @@
 using PomomonAI.State;
 using PomomonShared.Models;
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 
 [assembly: CollectionBehavior(DisableTestParallelization = true)]
 
@@ -160,7 +160,7 @@ public class MovementStrategyTests
         // Force seed that decides to move
         var random = new Random(1);
 
-        PomomonAI.DUCT.Action move1 = default;
+        PomomonAI.MCTS.Action move1 = default;
         for (int i = 0; i < 50; i++)
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out move1) && move1.Type == ActionType.Movement)
@@ -188,7 +188,7 @@ public class MovementStrategyTests
         // Now increase berries to 3 (can afford toll)
         state.Player.OwnedBerries = 3;
         bool foundValidMove = false;
-        PomomonAI.DUCT.Action validMove = default;
+        PomomonAI.MCTS.Action validMove = default;
         for (int i = 0; i < 50; i++)
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out validMove) && validMove.Type == ActionType.Movement)
@@ -229,7 +229,7 @@ public class MovementStrategyTests
 
         var random = new Random(1);
         bool foundMove = false;
-        PomomonAI.DUCT.Action move = default;
+        PomomonAI.MCTS.Action move = default;
         for (int i = 0; i < 50; i++)
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out move) && move.Type == ActionType.Movement)

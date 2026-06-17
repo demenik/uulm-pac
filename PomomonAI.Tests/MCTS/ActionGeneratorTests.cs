@@ -1,7 +1,7 @@
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 using PomomonAI.State;
 using PomomonShared.Models;
-using Action = PomomonAI.DUCT.Action;
+using Action = PomomonAI.MCTS.Action;
 
 namespace PomomonAI.Tests.DUCT;
 

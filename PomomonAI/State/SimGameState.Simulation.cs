@@ -1,4 +1,4 @@
-using PomomonAI.DUCT;
+using PomomonAI.MCTS;
 using PomomonShared.Models;
 
 namespace PomomonAI.State;
@@ -37,7 +37,7 @@ public partial struct SimGameState
         Guid playerId,
         MatchConfig config,
         Random random,
-        out DUCT.Action action
+        out MCTS.Action action
     )
     {
         action = default;
@@ -155,7 +155,7 @@ public partial struct SimGameState
 
             int placeCount = maxToPlace > 1 ? random.Next(1, maxToPlace + 1) : 1;
 
-            action = new DUCT.Action
+            action = new MCTS.Action
             {
                 Type = ActionType.Placement,
                 PlaceX = t.X,
@@ -185,7 +185,7 @@ public partial struct SimGameState
         MatchConfig config,
         BoardConfig boardConfig,
         Random random,
-        out DUCT.Action action
+        out MCTS.Action action
     )
     {
         action = default;
@@ -275,7 +275,7 @@ public partial struct SimGameState
             int chosenIdx = chosenNeighbor.y * maxX + chosenNeighbor.x;
             bool chosenIsWater = WaterRouteMap[currentIdx, chosenIdx];
 
-            action = new DUCT.Action
+            action = new MCTS.Action
             {
                 Type = ActionType.Movement,
                 MovePomId = pom.PomId,
@@ -300,7 +300,7 @@ public partial struct SimGameState
     public readonly bool TryGetRandomFightAction(
         Guid playerId,
         Random random,
-        out DUCT.Action action
+        out MCTS.Action action
     )
     {
         action = default;
@@ -370,7 +370,7 @@ public partial struct SimGameState
             return false;
 
         var chosen = candidates[random.Next(candidatesCount)];
-        action = new DUCT.Action
+        action = new MCTS.Action
         {
             Type = ActionType.Fighting,
             FightTargetId = chosen.enemyId,
