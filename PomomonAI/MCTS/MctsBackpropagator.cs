@@ -15,10 +15,11 @@ public static class MctsBackpropagator
     public static void Backpropagate(MctsTree tree, int leafIndex, float reward)
     {
         int currentIndex = leafIndex;
+        var nodes = tree.Nodes;
 
-        while (currentIndex != -1)
+        while ((uint)currentIndex < (uint)nodes.Length)
         {
-            ref MctsNode node = ref tree.GetNode(currentIndex);
+            ref MctsNode node = ref nodes[currentIndex];
             node.Visits++;
             node.TotalReward += reward;
 
