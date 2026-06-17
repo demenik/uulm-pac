@@ -20,6 +20,7 @@ public class MctsSearchManager
     private int[]? _threadActionCounts;
     private Random[]? _threadRandoms;
     private readonly object _searchLock = new object();
+    private volatile bool _stopSearch;
 
     /// <summary>
     /// Initializes a new instance of the MctsSearchManager, pre-allocating MCTS trees for each thread.
@@ -30,7 +31,7 @@ public class MctsSearchManager
     /// <param name="maxNodesPerTree">The maximum number of nodes allocated for each thread's MCTS tree.</param>
     public MctsSearchManager(
         int timeLimitMs = 950,
-        int batchSize = 1000,
+        int batchSize = 50,
         int? threadCount = null,
         int maxNodesPerTree = 500000
     )
@@ -60,6 +61,7 @@ public class MctsSearchManager
     {
         lock (_searchLock)
         {
+            _stopSearch = false;
             long startTicks = Stopwatch.GetTimestamp();
             Task<(int iterations, int maxDepth)>[] tasks = new Task<(int iterations, int maxDepth)>[_trees.Length];
 
@@ -203,11 +205,17 @@ public class MctsSearchManager
 
         while (true)
         {
+            if (_stopSearch)
+                break;
+
             if (iterations > 0 && iterations % _batchSize == 0)
             {
                 long currentTicks = Stopwatch.GetTimestamp();
                 if (currentTicks - startTicks >= _timeLimitTicks)
+                {
+                    _stopSearch = true;
                     break;
+                }
             }
 
             rootState.DeepCloneTo(ref scratchState);
