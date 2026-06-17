@@ -239,4 +239,80 @@ public class PlacementPhaseTests
         var placedPom = _ingame.Board.AllPoms.First(p => p.OwnerId == player.Client.PlayerId && p.X == 0 && p.Y == 0);
         Assert.Equal(PomType.FIRE, placedPom.Type);
     }
+
+    [Fact]
+    public async Task OnTimerExpiredAsync_SendsPlaceUpdateMessageToAllParticipants()
+    {
+        // Arrange
+        // Make the second tile a STARTFIELD to support 2 players on this board
+        var tileAt10 = _session.BoardConfig.Tiles.First(t => t.X == 1 && t.Y == 0);
+        tileAt10.Type = TileType.STARTFIELD;
+
+        var socket1 = new FakeWebSocket();
+        var client1 = Helpers.CreateTestConnectedClient(socket: socket1, sessionId: _session.Id, name: "Player1");
+        await _session.AddPlayerAsync(client1);
+
+        var socket2 = new FakeWebSocket();
+        var client2 = Helpers.CreateTestConnectedClient(socket: socket2, sessionId: _session.Id, name: "Player2");
+        await _session.AddPlayerAsync(client2);
+
+        await _session.StartGame();
+
+        var player1 = _ingame.GetPlayer(client1.PlayerId)!;
+        var player2 = _ingame.GetPlayer(client2.PlayerId)!;
+        
+        player1.Berries = 10;
+        player2.Berries = 20;
+
+        _ingame.Board.Territories[(0, 0)] = new TerritoryState { OwnerPlayerId = client1.PlayerId };
+        _ingame.Board.Territories[(1, 0)] = new TerritoryState { OwnerPlayerId = client2.PlayerId };
+
+        var placementData1 = new PomPlacementData
+        {
+            Placements = new List<PlacementEntry>
+            {
+                new() { X = 0, Y = 0, Amount = new PomAmount { Fire = 1 } } // Cost for Fire is 4
+            }
+        };
+
+        // Player 1 places, Player 2 does not place anything
+        await _phase.HandleMessageAsync(player1, placementData1);
+
+        socket1.ClearSentMessages();
+        socket2.ClearSentMessages();
+
+        // Act
+        await _phase.OnTimerExpiredAsync();
+
+        // Assert
+        // Verify Player 1's socket received the PLACE_UPDATE message
+        var placeUpdateMsg = socket1.SentMessages
+            .Select(m => m.UncheckedParseMessage())
+            .FirstOrDefault(m => m.Type == MessageType.PLACE_UPDATE);
+
+        Assert.NotNull(placeUpdateMsg.Payload);
+        var placeUpdateData = Assert.IsType<PlaceUpdateData>(placeUpdateMsg.Payload);
+
+        // Verify newly placed Poms
+        Assert.Single(placeUpdateData.Poms);
+        var placedPom = placeUpdateData.Poms.First();
+        Assert.Equal(PomType.FIRE, placedPom.Type);
+        Assert.Equal(client1.PlayerId, placedPom.OwnerId);
+        Assert.Equal(0, placedPom.X);
+        Assert.Equal(0, placedPom.Y);
+        Assert.True(placedPom.IsNewThisRound);
+
+        // Verify berries amounts for both players
+        Assert.Equal(2, placeUpdateData.BerriesAmount.Count);
+
+        var p1Info = placeUpdateData.BerriesAmount.First(b => b.PlayerId == client1.PlayerId);
+        Assert.Equal(4, p1Info.Spent);
+        Assert.Equal(0, p1Info.Gained);
+        Assert.Equal(6, p1Info.Total); // 10 - 4 = 6
+
+        var p2Info = placeUpdateData.BerriesAmount.First(b => b.PlayerId == client2.PlayerId);
+        Assert.Equal(0, p2Info.Spent);
+        Assert.Equal(0, p2Info.Gained);
+        Assert.Equal(20, p2Info.Total);
+    }
 }
