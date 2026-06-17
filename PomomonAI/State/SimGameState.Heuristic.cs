@@ -1,0 +1,208 @@
+using PomomonShared.Models;
+
+namespace PomomonAI.State;
+
+public partial struct SimGameState
+{
+    private const int wArenas = 100;
+    private const int wTiles = 10;
+    private const int wFarms = 50;
+    private const int wPoms = 30;
+    private const int wBerries = 1;
+    private const double k = 500;
+
+    /// <summary>
+    /// Holds the individual evaluation factors for a specific player.
+    /// </summary>
+    private struct PlayerFactors
+    {
+        public int Arenas;
+        public int Tiles;
+        public int Farms;
+        public int Poms;
+        public int Berries;
+        public double Score;
+    }
+
+    /// <summary>
+    /// Computes a heuristic value for this state from the AI player's perspective.
+    /// Uses zero-allocation logic with span and stackalloc to avoid heap pressure during MCTS.
+    /// </summary>
+    public readonly double ComputeValue()
+    {
+        Span<PlayerFactors> enemyFactors = stackalloc PlayerFactors[EnemyCount];
+        PlayerFactors myFactors = default;
+
+        CalculateAllFactors(ref myFactors, enemyFactors, out int totalBerries);
+
+        double bestEnemyScore = 0.0;
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            if (enemyFactors[i].Score > bestEnemyScore)
+                bestEnemyScore = enemyFactors[i].Score;
+        }
+
+        return CalculateFinalValue(myFactors.Score, bestEnemyScore, myFactors);
+    }
+
+    /// <summary>
+    /// Generates a detailed ASCII/Unicode table explaining the current heuristic value.
+    /// Safe for logging, but allocates strings/arrays so it should not be used inside MCTS simulations.
+    /// </summary>
+    public readonly string GetValueExplanationTable()
+    {
+        PlayerFactors[] enemyFactors = new PlayerFactors[EnemyCount]; // Safe to allocate here for logging
+        PlayerFactors myFactors = default;
+
+        CalculateAllFactors(ref myFactors, enemyFactors, out int totalBerries);
+
+        double bestEnemyScore = 0.0;
+        int bestEnemyIndex = -1;
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            if (enemyFactors[i].Score > bestEnemyScore)
+            {
+                bestEnemyScore = enemyFactors[i].Score;
+                bestEnemyIndex = i;
+            }
+        }
+
+        double finalValue = CalculateFinalValue(myFactors.Score, bestEnemyScore, myFactors);
+        double scoreDifference = myFactors.Score - bestEnemyScore;
+
+        double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
+        double myBerryRatio = (double)myFactors.Berries / (totalBerries + 1.0);
+
+        string bestEnemyPomRatioStr = bestEnemyIndex >= 0 ? (PomCount > 0 ? ((double)enemyFactors[bestEnemyIndex].Poms / PomCount).ToString("F2") : "0.00") : "0.00";
+        string bestEnemyBerryRatioStr = bestEnemyIndex >= 0 ? ((double)enemyFactors[bestEnemyIndex].Berries / (totalBerries + 1.0)).ToString("F2") : "0.00";
+        string bestEnemyArenas = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Arenas.ToString() : "0";
+        string bestEnemyTiles = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Tiles.ToString() : "0";
+        string bestEnemyFarms = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms.ToString() : "0";
+
+        var headers = new[] { "Factor", "Weight", "My AI", "Best Enemy", "Impact (Me - Enemy) * Weight" };
+        var rows = new[]
+        {
+            new[] { "Arenas", wArenas.ToString(), myFactors.Arenas.ToString(), bestEnemyArenas, ((myFactors.Arenas - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Arenas : 0)) * wArenas).ToString("F1") },
+            new[] { "Tiles", wTiles.ToString(), myFactors.Tiles.ToString(), bestEnemyTiles, ((myFactors.Tiles - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Tiles : 0)) * wTiles).ToString("F1") },
+            new[] { "Farms", wFarms.ToString(), myFactors.Farms.ToString(), bestEnemyFarms, ((myFactors.Farms - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms : 0)) * wFarms).ToString("F1") },
+            new[] { "Pom Ratio", wPoms.ToString(), myPomRatio.ToString("F2"), bestEnemyPomRatioStr, ((myPomRatio - (bestEnemyIndex >= 0 ? (PomCount > 0 ? (double)enemyFactors[bestEnemyIndex].Poms / PomCount : 0.0) : 0.0)) * wPoms).ToString("F1") },
+            new[] { "Berry Ratio", wBerries.ToString(), myBerryRatio.ToString("F2"), bestEnemyBerryRatioStr, ((myBerryRatio - (bestEnemyIndex >= 0 ? (double)enemyFactors[bestEnemyIndex].Berries / (totalBerries + 1.0) : 0.0)) * wBerries).ToString("F1") },
+            new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), bestEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
+            new[] { "Normalized", "-", "-", "-", finalValue.ToString("F4") }
+        };
+
+        return Tools.Log.Table("Heuristic Value Details", headers, rows);
+    }
+
+    private readonly void CalculateAllFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors, out int totalBerries)
+    {
+        myFactors.Berries = Player.OwnedBerries;
+        totalBerries = myFactors.Berries;
+
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            enemyFactors[i].Berries = Enemies[i].OwnedBerries;
+            totalBerries += enemyFactors[i].Berries;
+        }
+
+        CalculateTerritoryFactors(ref myFactors, enemyFactors);
+        CalculatePomFactors(ref myFactors, enemyFactors);
+
+        double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
+        double myBerryRatio = (double)myFactors.Berries / (totalBerries + 1.0);
+
+        myFactors.Score =
+            wArenas * myFactors.Arenas
+            + wTiles * myFactors.Tiles
+            + wFarms * myFactors.Farms
+            + wPoms * myPomRatio
+            + wBerries * myBerryRatio;
+
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            double enemyPomRatio = PomCount > 0 ? (double)enemyFactors[i].Poms / PomCount : 0.0;
+            double enemyBerryRatio = (double)enemyFactors[i].Berries / (totalBerries + 1.0);
+
+            enemyFactors[i].Score =
+                wArenas * enemyFactors[i].Arenas
+                + wTiles * enemyFactors[i].Tiles
+                + wFarms * enemyFactors[i].Farms
+                + wPoms * enemyPomRatio
+                + wBerries * enemyBerryRatio;
+        }
+    }
+
+    private readonly void CalculateTerritoryFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors)
+    {
+        Guid aiPlayerId = Player.PlayerId;
+
+        for (int i = 0; i < TerritoryCount; i++)
+        {
+            ref var t = ref Territories[i];
+            if (!t.OwnerId.HasValue) continue;
+            if (!TileTypeMap.TryGetValue((t.X, t.Y), out var type)) continue;
+
+            if (t.OwnerId.Value == aiPlayerId)
+            {
+                switch (type)
+                {
+                    case TileType.ARENA: myFactors.Arenas++; break;
+                    case TileType.BERRYFARM: myFactors.Farms++; break;
+                    case TileType.NORMAL: myFactors.Tiles++; break;
+                }
+            }
+            else
+            {
+                for (int e = 0; e < EnemyCount; e++)
+                {
+                    if (Enemies[e].PlayerId == t.OwnerId.Value)
+                    {
+                        switch (type)
+                        {
+                            case TileType.ARENA: enemyFactors[e].Arenas++; break;
+                            case TileType.BERRYFARM: enemyFactors[e].Farms++; break;
+                            case TileType.NORMAL: enemyFactors[e].Tiles++; break;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private readonly void CalculatePomFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors)
+    {
+        Guid aiPlayerId = Player.PlayerId;
+
+        for (int i = 0; i < PomCount; i++)
+        {
+            if (Poms[i].OwnerId == aiPlayerId)
+            {
+                myFactors.Poms++;
+            }
+            else
+            {
+                for (int e = 0; e < EnemyCount; e++)
+                {
+                    if (Poms[i].OwnerId == Enemies[e].PlayerId)
+                    {
+                        enemyFactors[e].Poms++;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    private readonly double CalculateFinalValue(double myScore, double bestEnemyScore, PlayerFactors myFactors)
+    {
+        if (TotalArenas > 0 && myFactors.Arenas == TotalArenas)
+            return 1.0; // Victory
+
+        if (myFactors.Poms == 0 && myFactors.Arenas == 0 && myFactors.Tiles == 0 && myFactors.Farms == 0)
+            return -1.0; // Eliminated
+
+        double scoreDifference = myScore - bestEnemyScore;
+        return scoreDifference / (k + Math.Abs(scoreDifference));
+    }
+}
