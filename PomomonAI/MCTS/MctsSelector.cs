@@ -30,7 +30,7 @@ public static class MctsSelector
                 return childIdx;
             }
 
-            double exploitation = childNode.TotalReward / childNode.Visits;
+            double exploitation = (childNode.TotalReward / childNode.Visits + 1.0) / 2.0;
             double exploration = Sqrt2 * Math.Sqrt(lnParentVisits / childNode.Visits);
             double ucb1 = exploitation + exploration;
 
