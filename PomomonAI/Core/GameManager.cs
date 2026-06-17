@@ -65,7 +65,14 @@ public class GameManager
 
         int maxPlayers = _state.BoardConfig.MaxPlayers;
         int maxTerritories = _state.BoardConfig.Tiles.Count;
-        int maxPoms = 1000; // theoretically there is no upper bound
+        int maxPoms = 0;
+        foreach (var tile in _state.BoardConfig.Tiles)
+        {
+            if (_state.MatchConfig.Match.MaxPoms.TryGetValue(tile.Type, out int limit))
+                maxPoms += limit;
+            else
+                maxPoms += 5;
+        }
 
         SimState = new SimGameState(
             new SimPlayer[maxPlayers],
@@ -73,24 +80,18 @@ public class GameManager
             new SimTerritory[maxTerritories]
         );
 
-        int maxX = _state.BoardConfig.Tiles.Max(t => t.X) + 1;
-        int maxY = _state.BoardConfig.Tiles.Max(t => t.Y) + 1;
-        SimGameState.TileTypeMap = new TileType[maxX, maxY];
-        SimGameState.TerrainTypeMap = new TerrainType[maxX, maxY];
-        SimGameState.NeighborMap = new (int X, int Y)[maxX, maxY][];
-        SimGameState.InitializeWaterRoutes(maxX, maxY, _state.BoardConfig.WaterRoutes);
+        SimGameState.TileTypeMap.Clear();
+        SimGameState.TerrainTypeMap.Clear();
+        SimGameState.InitializeWaterRoutes(_state.BoardConfig.WaterRoutes);
         SimGameState.TotalArenas = 0;
 
         foreach (var tile in _state.BoardConfig.Tiles)
         {
-            SimGameState.TileTypeMap[tile.X, tile.Y] = tile.Type;
-            SimGameState.TerrainTypeMap[tile.X, tile.Y] = tile.Terrain;
+            SimGameState.TileTypeMap[(tile.X, tile.Y)] = tile.Type;
+            SimGameState.TerrainTypeMap[(tile.X, tile.Y)] = tile.Terrain;
             if (tile.Type == TileType.ARENA)
                 SimGameState.TotalArenas++;
         }
-
-        foreach (var kvp in _state.BoardConfig.GraphEdges)
-            SimGameState.NeighborMap[kvp.Key.x, kvp.Key.y] = kvp.Value.Select(v => (v.x, v.y)).ToArray();
 
         _state.BoardConfig.TileMap.Clear();
         foreach (var tile in _state.BoardConfig.Tiles)
@@ -140,6 +141,12 @@ public class GameManager
                 _state.BoardConfig.GraphEdges[startCord].Add(endCord);
                 _state.BoardConfig.GraphEdges[endCord].Add(startCord);
             }
+        }
+
+        // Initialize NeighborMap AFTER GraphEdges are calculated
+        foreach (var kvp in _state.BoardConfig.GraphEdges)
+        {
+            SimGameState.NeighborMap[(kvp.Key.x, kvp.Key.y)] = kvp.Value.Select(v => (v.x, v.y)).ToArray();
         }
 
         _isInitialized = true;

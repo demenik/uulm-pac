@@ -34,16 +34,16 @@ public partial struct SimGameState
     public PhaseType CurrentPhase;
 
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
-    public static TileType[,] TileTypeMap = new TileType[0, 0];
+    public static Dictionary<(int X, int Y), TileType> TileTypeMap = new();
 
     /// <summary> Global static terrain map configured at session join. Zero-allocation fast lookup for terrain types. </summary>
-    public static TerrainType[,] TerrainTypeMap = new TerrainType[0, 0];
+    public static Dictionary<(int X, int Y), TerrainType> TerrainTypeMap = new();
 
     /// <summary> Global static neighbor map configured at session join. Zero-allocation fast lookup for hex neighbors. </summary>
-    public static (int X, int Y)[,][] NeighborMap = new (int X, int Y)[0, 0][];
+    public static Dictionary<(int X, int Y), (int X, int Y)[]> NeighborMap = new();
 
     /// <summary> Global static water route connectivity matrix configured at session join. </summary>
-    public static bool[,] WaterRouteMap = new bool[0, 0];
+    public static HashSet<((int X, int Y), (int X, int Y))> WaterRouteMap = new();
 
     /// <summary> Total number of arenas on the board. Configured at session join. </summary>
     public static int TotalArenas = 0;
@@ -130,7 +130,9 @@ public partial struct SimGameState
             if (!t.OwnerId.HasValue)
                 continue;
 
-            var type = TileTypeMap[t.X, t.Y];
+            if (!TileTypeMap.TryGetValue((t.X, t.Y), out var type))
+                continue;
+
             if (t.OwnerId.Value == aiPlayerId)
             {
                 switch (type)
@@ -396,10 +398,9 @@ public partial struct SimGameState
     /// <summary>
     /// Initializes the static water route connectivity matrix.
     /// </summary>
-    public static void InitializeWaterRoutes(int maxX, int maxY, System.Collections.Generic.List<System.Collections.Generic.List<Coordinate>>? waterRoutes)
+    public static void InitializeWaterRoutes(System.Collections.Generic.List<System.Collections.Generic.List<Coordinate>>? waterRoutes)
     {
-        int numTiles = maxX * maxY;
-        var newMap = new bool[numTiles, numTiles];
+        WaterRouteMap.Clear();
         if (waterRoutes != null)
         {
             foreach (var route in waterRoutes)
@@ -410,21 +411,14 @@ public partial struct SimGameState
                 int endX = route[^1].X;
                 int endY = route[^1].Y;
 
-                if (startX >= 0 && startX < maxX && startY >= 0 && startY < maxY &&
-                    endX >= 0 && endX < maxX && endY >= 0 && endY < maxY)
-                {
-                    int startIdx = startY * maxX + startX;
-                    int endIdx = endY * maxX + endX;
-                    newMap[startIdx, endIdx] = true;
-                    newMap[endIdx, startIdx] = true;
-                }
+                WaterRouteMap.Add(((startX, startY), (endX, endY)));
+                WaterRouteMap.Add(((endX, endY), (startX, startY)));
             }
         }
-        WaterRouteMap = newMap;
     }
 
     /// <summary>
     /// Clears the static water route map. Use only for testing.
     /// </summary>
-    public static void ClearWaterRoutes() => WaterRouteMap = new bool[0, 0];
+    public static void ClearWaterRoutes() => WaterRouteMap.Clear();
 }

@@ -63,19 +63,18 @@ public partial struct SimGameState
         if (costFire <= 0)
             costFire = 4;
 
-        int maxX = SimGameState.TileTypeMap != null ? SimGameState.TileTypeMap.GetLength(0) : 0;
-        int maxY = SimGameState.TileTypeMap != null ? SimGameState.TileTypeMap.GetLength(1) : 0;
-        int maxTiles = maxX * maxY;
+        int maxTiles = TerritoryCount;
         Span<int> currentPomsCount = maxTiles <= 16384 ? stackalloc int[maxTiles] : new int[maxTiles];
         currentPomsCount.Clear();
 
-        if (maxX > 0 && maxY > 0)
+        for (int i = 0; i < PomCount; i++)
         {
-            for (int i = 0; i < PomCount; i++)
+            for (int t = 0; t < TerritoryCount; t++)
             {
-                if (Poms[i].X >= 0 && Poms[i].X < maxX && Poms[i].Y >= 0 && Poms[i].Y < maxY)
+                if (Territories[t].X == Poms[i].X && Territories[t].Y == Poms[i].Y)
                 {
-                    currentPomsCount[Poms[i].Y * maxX + Poms[i].X]++;
+                    currentPomsCount[t]++;
+                    break;
                 }
             }
         }
@@ -86,16 +85,15 @@ public partial struct SimGameState
             if (territory.OwnerId == playerId)
             {
                 int remainingCapacity = 5;
-                if (maxX > 0 && maxY > 0 && territory.X >= 0 && territory.X < maxX && territory.Y >= 0 && territory.Y < maxY)
+                if (SimGameState.TileTypeMap != null && SimGameState.TileTypeMap.TryGetValue((territory.X, territory.Y), out var tileType))
                 {
-                    var tileType = SimGameState.TileTypeMap![territory.X, territory.Y];
                     int maxCapacity = 5;
                     if (config?.Match?.MaxPoms != null && config.Match.MaxPoms.TryGetValue(tileType, out var limit))
                     {
                         maxCapacity = limit;
                     }
 
-                    int currentPoms = currentPomsCount[territory.Y * maxX + territory.X];
+                    int currentPoms = currentPomsCount[i];
                     remainingCapacity = maxCapacity - currentPoms;
                 }
 
@@ -176,40 +174,32 @@ public partial struct SimGameState
             {
                 if (
                     SimGameState.NeighborMap != null
-                    && pom.X >= 0
-                    && pom.Y >= 0
-                    && pom.X < SimGameState.NeighborMap.GetLength(0)
-                    && pom.Y < SimGameState.NeighborMap.GetLength(1)
+                    && SimGameState.NeighborMap.TryGetValue((pom.X, pom.Y), out var neighbors)
+                    && neighbors != null
                 )
                 {
-                    var neighbors = SimGameState.NeighborMap[pom.X, pom.Y];
-                    if (neighbors != null)
+                    for (int n = 0; n < neighbors.Length; n++)
                     {
-                        for (int n = 0; n < neighbors.Length; n++)
+                        bool isWater =
+                            SimGameState.WaterRouteMap != null
+                            && SimGameState.WaterRouteMap.Contains(
+                                ((pom.X, pom.Y), (neighbors[n].X, neighbors[n].Y))
+                            );
+
+                        if (isWater && myBerries < waterToll)
+                            continue;
+
+                        if (count >= buffer.Length)
+                            return;
+
+                        buffer[count++] = new Action
                         {
-                            int maxX = SimGameState.NeighborMap.GetLength(0);
-                            int currentIdx = pom.Y * maxX + pom.X;
-                            int neighborIdx = neighbors[n].Y * maxX + neighbors[n].X;
-                            bool isWater = SimGameState.WaterRouteMap != null
-                                && currentIdx >= 0 && currentIdx < SimGameState.WaterRouteMap.GetLength(0)
-                                && neighborIdx >= 0 && neighborIdx < SimGameState.WaterRouteMap.GetLength(1)
-                                && SimGameState.WaterRouteMap[currentIdx, neighborIdx];
-
-                            if (isWater && myBerries < waterToll)
-                                continue;
-
-                            if (count >= buffer.Length)
-                                return;
-
-                            buffer[count++] = new Action
-                            {
-                                Type = ActionType.Movement,
-                                MovePomId = pom.PomId,
-                                MoveToX = neighbors[n].X,
-                                MoveToY = neighbors[n].Y,
-                                MoveWaterRoute = isWater,
-                            };
-                        }
+                            Type = ActionType.Movement,
+                            MovePomId = pom.PomId,
+                            MoveToX = neighbors[n].X,
+                            MoveToY = neighbors[n].Y,
+                            MoveWaterRoute = isWater,
+                        };
                     }
                 }
             }

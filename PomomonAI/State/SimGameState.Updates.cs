@@ -19,27 +19,31 @@ public partial struct SimGameState
             }
             else
             {
-                if (EnemyCount < Enemies.Length)
+                if (EnemyCount >= Enemies.Length)
+                    Array.Resize(ref Enemies, Enemies.Length == 0 ? 4 : Enemies.Length * 2);
+
+                Enemies[EnemyCount++] = new SimPlayer
                 {
-                    Enemies[EnemyCount++] = new SimPlayer
-                    {
-                        PlayerId = p.PlayerId,
-                        OwnedBerries = p.Berries,
-                    };
-                }
+                    PlayerId = p.PlayerId,
+                    OwnedBerries = p.Berries,
+                };
             }
         }
 
         foreach (var p in gameState.Poms)
         {
-            if (PomCount < Poms.Length)
-                Poms[PomCount++] = SimPom.FromPom(p);
+            if (PomCount >= Poms.Length)
+                Array.Resize(ref Poms, Poms.Length == 0 ? 100 : Poms.Length * 2);
+
+            Poms[PomCount++] = SimPom.FromPom(p);
         }
 
         foreach (var t in gameState.Territory)
         {
-            if (TerritoryCount < Territories.Length)
-                Territories[TerritoryCount++] = SimTerritory.FromTerritory(t);
+            if (TerritoryCount >= Territories.Length)
+                Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
+
+            Territories[TerritoryCount++] = SimTerritory.FromTerritory(t);
         }
     }
 
@@ -72,7 +76,7 @@ public partial struct SimGameState
             else
             {
                 if (EnemyCount >= Enemies.Length)
-                    continue;
+                    Array.Resize(ref Enemies, Enemies.Length == 0 ? 4 : Enemies.Length * 2);
 
                 Enemies[EnemyCount++] = new SimPlayer
                 {
@@ -87,7 +91,7 @@ public partial struct SimGameState
         foreach (var p in supply.Poms)
         {
             if (PomCount >= Poms.Length)
-                break;
+                Array.Resize(ref Poms, Poms.Length == 0 ? 100 : Poms.Length * 2);
 
             Poms[PomCount++] = SimPom.FromPom(p);
         }
@@ -122,8 +126,10 @@ public partial struct SimGameState
 
         foreach (var p in placeUpdate.Poms)
         {
-            if (PomCount < Poms.Length)
-                Poms[PomCount++] = SimPom.FromPom(p);
+            if (PomCount >= Poms.Length)
+                Array.Resize(ref Poms, Poms.Length == 0 ? 100 : Poms.Length * 2);
+
+            Poms[PomCount++] = SimPom.FromPom(p);
         }
     }
 
@@ -209,8 +215,11 @@ public partial struct SimGameState
                     break;
                 }
             }
-            if (!found && TerritoryCount < Territories.Length)
+            if (!found)
             {
+                if (TerritoryCount >= Territories.Length)
+                    Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
+
                 Territories[TerritoryCount++] = SimTerritory.FromTerritory(t);
             }
         }
@@ -307,7 +316,13 @@ public partial struct SimGameState
                 if (idx != -1)
                 {
                     territories[idx]++;
-                    if (TileTypeMap[Territories[i].X, Territories[i].Y] == TileType.BERRYFARM)
+                    if (
+                        TileTypeMap.TryGetValue(
+                            (Territories[i].X, Territories[i].Y),
+                            out var tileType
+                        )
+                        && tileType == TileType.BERRYFARM
+                    )
                         farms[idx]++;
                 }
             }
@@ -353,7 +368,10 @@ public partial struct SimGameState
             if (idx == -1) continue;
 
             int hunger = config.Poms.TryGetValue(Poms[i].Type, out var stats) ? stats.Hunger : 2;
-            if (TileTypeMap[Poms[i].X, Poms[i].Y] == TileType.ARENA)
+            if (
+                TileTypeMap.TryGetValue((Poms[i].X, Poms[i].Y), out var pomTileType)
+                && pomTileType == TileType.ARENA
+            )
                 hunger += config.Match.arenaExtraHunger;
 
             if (idx == 0)
