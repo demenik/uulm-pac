@@ -61,7 +61,7 @@ public class MctsSearchManager
         lock (_searchLock)
         {
             long startTicks = Stopwatch.GetTimestamp();
-            Task[] tasks = new Task[_trees.Length];
+            Task<(int iterations, int maxDepth)>[] tasks = new Task<(int iterations, int maxDepth)>[_trees.Length];
 
             if (
                 _threadRootStates == null
@@ -121,6 +121,24 @@ public class MctsSearchManager
 
             Task.WaitAll(tasks);
 
+            int totalIterations = 0;
+            int globalMaxDepth = 0;
+            long totalNodes = 0;
+
+            for (int i = 0; i < tasks.Length; i++)
+            {
+                var result = tasks[i].Result;
+                totalIterations += result.iterations;
+                if (result.maxDepth > globalMaxDepth) globalMaxDepth = result.maxDepth;
+                totalNodes += _trees[i].NodeCount;
+            }
+
+            long endTicks = Stopwatch.GetTimestamp();
+            double timeTakenMs = (endTicks - startTicks) * 1000.0 / Stopwatch.Frequency;
+            Console.WriteLine(
+                $"[MCTS] Search finished in {timeTakenMs:F2}ms | Threads: {_trees.Length} | Iterations: {totalIterations} | Max Depth: {globalMaxDepth} | Nodes Created: {totalNodes}"
+            );
+
             // Aggregate visits from the root nodes of all trees to find the best Action
             var rootVisits = new Dictionary<Action, int>();
             for (int i = 0; i < _trees.Length; i++)
@@ -162,7 +180,7 @@ public class MctsSearchManager
         }
     }
 
-    private void RunSingleTreeSearch(
+    private (int iterations, int maxDepth) RunSingleTreeSearch(
         MctsTree tree,
         SimGameState rootState,
         SimGameState scratchState,
@@ -177,10 +195,11 @@ public class MctsSearchManager
     {
         tree.Reset();
         int iterations = 0;
+        int maxDepth = 0;
 
         int rootIdx = tree.AllocateNode(-1, -1);
         if (rootIdx == -1)
-            return;
+            return (0, 0);
 
         while (true)
         {
@@ -195,12 +214,14 @@ public class MctsSearchManager
 
             // MCTS Selection
             int currentIdx = rootIdx;
+            int currentDepth = 0;
             while (tree.GetNode(currentIdx).FirstChildIndex != -1)
             {
                 int nextIdx = MctsSelector.SelectChild(tree, currentIdx);
                 var move = actionLookupTable[tree.GetNode(nextIdx).MoveIndex];
                 scratchState.ApplyAction(playerId, ref move, matchConfig, random);
                 currentIdx = nextIdx;
+                currentDepth++;
 
                 if (tree.GetNode(currentIdx).Visits == 0)
                     break;
@@ -215,8 +236,11 @@ public class MctsSearchManager
                     currentIdx = tree.GetNode(currentIdx).FirstChildIndex;
                     var move = actionLookupTable[tree.GetNode(currentIdx).MoveIndex];
                     scratchState.ApplyAction(playerId, ref move, matchConfig, random);
+                    currentDepth++;
                 }
             }
+
+            if (currentDepth > maxDepth) maxDepth = currentDepth;
 
             // Simulation
             double value = MctsSimulator.RunRollout(ref scratchState, matchConfig, boardConfig, 50, random);
@@ -226,5 +250,7 @@ public class MctsSearchManager
 
             iterations++;
         }
+
+        return (iterations, maxDepth);
     }
 }
