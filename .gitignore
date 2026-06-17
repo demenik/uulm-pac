@@ -9,6 +9,7 @@
 
 .direnv/
 
+benchmark_*
 *.speedscope
 *.speedscope.json
 
