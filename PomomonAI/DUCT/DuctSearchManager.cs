@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using PomomonAI.State;
+using PomomonShared.Models;
 
 namespace PomomonAI.DUCT;
 
@@ -15,6 +16,9 @@ public class DuctSearchManager
 
     private SimGameState[]? _threadRootStates;
     private SimGameState[]? _threadScratchStates;
+    private Action[][]? _threadActionLookupTables;
+    private int[]? _threadActionCounts;
+    private Random[]? _threadRandoms;
     private readonly object _searchLock = new object();
 
     /// <summary>
@@ -48,8 +52,11 @@ public class DuctSearchManager
     /// Executes the parallel DUCT search and ensures it stops strictly within the time limit.
     /// </summary>
     /// <param name="state">The current game state to search from.</param>
+    /// <param name="playerId">The unique identifier of the player executing the search.</param>
+    /// <param name="matchConfig">The current match configuration containing rules and costs.</param>
+    /// <param name="boardConfig">The current board configuration.</param>
     /// <returns>The best action found across all threads.</returns>
-    public Action Search(ref SimGameState state)
+    public Action Search(ref SimGameState state, Guid playerId, MatchConfig matchConfig, BoardConfig boardConfig)
     {
         lock (_searchLock)
         {
@@ -65,6 +72,9 @@ public class DuctSearchManager
             {
                 _threadRootStates = new SimGameState[_trees.Length];
                 _threadScratchStates = new SimGameState[_trees.Length];
+                _threadActionLookupTables = new Action[_trees.Length][];
+                _threadActionCounts = new int[_trees.Length];
+                _threadRandoms = new Random[_trees.Length];
                 for (int i = 0; i < _trees.Length; i++)
                 {
                     _threadRootStates[i] = new SimGameState(
@@ -77,32 +87,78 @@ public class DuctSearchManager
                         new SimPom[state.Poms.Length],
                         new SimTerritory[state.Territories.Length]
                     );
+                    _threadActionLookupTables[i] = new Action[500000];
+                    _threadRandoms[i] = new Random();
                 }
             }
 
             var threadRootStates = _threadRootStates!;
             var threadScratchStates = _threadScratchStates!;
+            var threadActionLookupTables = _threadActionLookupTables!;
+            var threadActionCounts = _threadActionCounts!;
+            var threadRandoms = _threadRandoms!;
 
             for (int i = 0; i < _trees.Length; i++)
             {
                 int threadIndex = i;
                 state.DeepCloneTo(ref threadRootStates[threadIndex]);
+                threadActionCounts[threadIndex] = 0;
                 tasks[i] = Task.Run(() =>
                     RunSingleTreeSearch(
                         _trees[threadIndex],
                         threadRootStates[threadIndex],
                         threadScratchStates[threadIndex],
-                        startTicks
+                        startTicks,
+                        playerId,
+                        matchConfig,
+                        boardConfig,
+                        threadActionLookupTables[threadIndex],
+                        ref threadActionCounts[threadIndex],
+                        threadRandoms[threadIndex]
                     )
                 );
             }
 
             Task.WaitAll(tasks);
 
-            // TODO: Aggregate visits from the root nodes of all trees to find the best MoveIndex.
-            // Then, map the best MoveIndex to the actual Action.
+            // Aggregate visits from the root nodes of all trees to find the best Action
+            var rootVisits = new Dictionary<Action, int>();
+            for (int i = 0; i < _trees.Length; i++)
+            {
+                var tree = _trees[i];
+                var lookup = threadActionLookupTables[i];
+                if (tree.GetNode(0).FirstChildIndex != -1)
+                {
+                    int childIdx = tree.GetNode(0).FirstChildIndex;
+                    while (childIdx != -1)
+                    {
+                        var child = tree.GetNode(childIdx);
+                        var action = lookup[child.MoveIndex];
+                        if (rootVisits.ContainsKey(action))
+                        {
+                            rootVisits[action] += child.Visits;
+                        }
+                        else
+                        {
+                            rootVisits[action] = child.Visits;
+                        }
+                        childIdx = child.NextSiblingIndex;
+                    }
+                }
+            }
 
-            return new Action { ActionId = 0 };
+            Action bestAction = new Action { Type = ActionType.None };
+            int maxVisits = -1;
+            foreach (var kvp in rootVisits)
+            {
+                if (kvp.Value > maxVisits)
+                {
+                    maxVisits = kvp.Value;
+                    bestAction = kvp.Key;
+                }
+            }
+
+            return bestAction;
         }
     }
 
@@ -110,7 +166,13 @@ public class DuctSearchManager
         MctsTree tree,
         SimGameState rootState,
         SimGameState scratchState,
-        long startTicks
+        long startTicks,
+        Guid playerId,
+        MatchConfig matchConfig,
+        BoardConfig boardConfig,
+        Action[] actionLookupTable,
+        ref int actionCount,
+        Random random
     )
     {
         tree.Reset();
@@ -131,7 +193,25 @@ public class DuctSearchManager
 
             rootState.DeepCloneTo(ref scratchState);
 
-            // TODO: Selection, Expansion, Simulation, Backpropagation using scratchState
+            // TODO: MCTS Selection
+            int currentIdx = rootIdx;
+
+            // Expansion
+            if (tree.GetNode(currentIdx).Visits > 0 || currentIdx == rootIdx)
+            {
+                MctsExpander.Expand(tree, currentIdx, ref scratchState, playerId, matchConfig, actionLookupTable, ref actionCount);
+                if (tree.GetNode(currentIdx).FirstChildIndex != -1)
+                {
+                    currentIdx = tree.GetNode(currentIdx).FirstChildIndex;
+                    var move = actionLookupTable[tree.GetNode(currentIdx).MoveIndex];
+                    scratchState.ApplyAction(playerId, ref move, matchConfig, random);
+                }
+            }
+
+            // Simulation
+            double value = MctsSimulator.RunRollout(ref scratchState, matchConfig, boardConfig, 50, random);
+
+            // TODO: MCTS Backpropagation
 
             iterations++;
         }

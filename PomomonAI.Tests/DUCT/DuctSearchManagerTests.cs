@@ -32,7 +32,7 @@ public class DuctSearchManagerTests
         var state = CreateDummyState();
 
         var sw = Stopwatch.StartNew();
-        manager.Search(ref state);
+        manager.Search(ref state, state.Player.PlayerId, MatchConfig.Default, BoardConfig.Default);
         sw.Stop();
 
         // Assert
@@ -56,9 +56,34 @@ public class DuctSearchManagerTests
         var state = CreateDummyState();
 
         var sw = Stopwatch.StartNew();
-        manager.Search(ref state);
+        manager.Search(ref state, state.Player.PlayerId, MatchConfig.Default, BoardConfig.Default);
         sw.Stop();
 
         Assert.True(sw.ElapsedMilliseconds <= 150, $"Multi-threaded search took too long with {threadCount} threads: {sw.ElapsedMilliseconds}ms");
+    }
+
+    [Fact]
+    public void Search_ReallocatesWhenStateGrows()
+    {
+        var manager = new DuctSearchManager(
+            timeLimitMs: 10,
+            batchSize: 100,
+            threadCount: 1,
+            maxNodesPerTree: 100
+        );
+
+        var state1 = CreateDummyState();
+        manager.Search(ref state1, state1.Player.PlayerId, MatchConfig.Default, BoardConfig.Default);
+
+        // Make state2 larger to trigger reallocation
+        var state2 = CreateDummyState();
+        state2.Poms = new SimPom[10]; // Was 4
+        state2.Enemies = new SimPlayer[5]; // Was 1
+        state2.Territories = new SimTerritory[5]; // Was 0
+
+        manager.Search(ref state2, state2.Player.PlayerId, MatchConfig.Default, BoardConfig.Default);
+
+        // As long as it doesn't throw, reallocation succeeded and no out of bounds occurred.
+        Assert.True(true);
     }
 }

@@ -89,7 +89,7 @@ public class ApplyActionTests
             FightY = 2
         };
 
-        state.ApplyFightingAction(attackerId, ref action, config);
+        state.ApplyFightingAction(attackerId, ref action, config, new Random(42));
 
         Assert.Equal(1, state.PomCount);
         Assert.Equal(attackerId, state.Poms[0].OwnerId);
@@ -113,7 +113,7 @@ public class ApplyActionTests
             MoveToY = 5
         };
 
-        state.ApplyAction(ownerId, ref action, MatchConfig.Default);
+        state.ApplyAction(ownerId, ref action, MatchConfig.Default, new Random(42));
 
         Assert.Equal(5, state.Poms[0].X);
         Assert.Equal(5, state.Poms[0].Y);

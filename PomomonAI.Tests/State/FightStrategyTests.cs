@@ -1,8 +1,5 @@
 using PomomonAI.State;
 using PomomonShared.Models;
-using System;
-using System.Collections.Generic;
-using Xunit;
 
 namespace PomomonAI.Tests.State;
 
@@ -39,18 +36,18 @@ public class FightStrategyTests
         state.PomCount = pomIdx;
 
         var random = new Random(42);
-        var attacks = state.GenerateRandomFightActions(aiId, random);
+        bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
 
         if (shouldAttack)
         {
-            Assert.Single(attacks);
-            Assert.Equal(enemyId, attacks[0].Target);
-            Assert.Equal(1, attacks[0].X);
-            Assert.Equal(1, attacks[0].Y);
+            Assert.True(success);
+            Assert.Equal(enemyId, attack.FightTargetId);
+            Assert.Equal(1, attack.FightX);
+            Assert.Equal(1, attack.FightY);
         }
         else
         {
-            Assert.Empty(attacks);
+            Assert.False(success);
         }
     }
 
@@ -75,16 +72,12 @@ public class FightStrategyTests
         state.PomCount = 2;
 
         var random = new Random(42);
-        var attacks = state.GenerateRandomFightActions(aiId, random);
+        bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
 
         if (shouldAttack)
-        {
-            Assert.Single(attacks);
-        }
+            Assert.True(success);
         else
-        {
-            Assert.Empty(attacks);
-        }
+            Assert.False(success);
     }
 
     [Theory]
@@ -114,16 +107,12 @@ public class FightStrategyTests
         state.PomCount = 2;
 
         var random = new Random(42);
-        var attacks = state.GenerateRandomFightActions(aiId, random);
+        bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
 
         if (shouldAttack)
-        {
-            Assert.Single(attacks);
-        }
+            Assert.True(success);
         else
-        {
-            Assert.Empty(attacks);
-        }
+            Assert.False(success);
     }
 
     [Fact]
@@ -144,11 +133,11 @@ public class FightStrategyTests
         state.PomCount = 2;
 
         var random = new Random(42);
-        var attacks = state.GenerateRandomFightActions(aiId, random);
+        bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
 
-        Assert.Single(attacks);
-        Assert.Equal(10, attacks[0].X);
-        Assert.Equal(10, attacks[0].Y);
+        Assert.True(success);
+        Assert.Equal(10, attack.FightX);
+        Assert.Equal(10, attack.FightY);
     }
 
     [Fact]
@@ -179,12 +168,11 @@ public class FightStrategyTests
 
         var random = new Random(42);
 
-        var attacks = state.GenerateRandomFightActions(aiId, random);
+        bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
 
-        Assert.Single(attacks);
-        var attack = attacks[0];
-        Assert.Contains(attack.Target, new[] { enemyWeakId, enemyStrongId });
-        Assert.Equal(0, attack.X);
-        Assert.Equal(0, attack.Y);
+        Assert.True(success);
+        Assert.Contains(attack.FightTargetId, new[] { enemyWeakId, enemyStrongId });
+        Assert.Equal(0, attack.FightX);
+        Assert.Equal(0, attack.FightY);
     }
 }

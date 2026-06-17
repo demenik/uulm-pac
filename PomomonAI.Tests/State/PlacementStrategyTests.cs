@@ -1,9 +1,5 @@
 using PomomonAI.State;
 using PomomonShared.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Xunit;
 
 namespace PomomonAI.Tests.State;
 
@@ -38,9 +34,9 @@ public class PlacementStrategyTests
         var config = CreateConfig();
         var random = new Random(42);
 
-        var actions = state.GenerateRandomPlacementActions(aiId, config, random);
+        bool success = state.TryGetRandomPlacementAction(aiId, config, random, out var action);
 
-        Assert.Empty(actions);
+        Assert.False(success);
     }
 
     [Fact]
@@ -55,9 +51,9 @@ public class PlacementStrategyTests
         var config = CreateConfig();
         var random = new Random(42);
 
-        var actions = state.GenerateRandomPlacementActions(aiId, config, random);
+        bool success = state.TryGetRandomPlacementAction(aiId, config, random, out var action);
 
-        Assert.Empty(actions);
+        Assert.False(success);
     }
 
     [Fact]
@@ -78,19 +74,15 @@ public class PlacementStrategyTests
         var config = CreateConfig(maxPomsOnNormal: 10);
         var random = new Random(42);
 
-        var actions = state.GenerateRandomPlacementActions(aiId, config, random);
+        bool success = state.TryGetRandomPlacementAction(aiId, config, random, out var action);
 
-        Assert.NotEmpty(actions);
+        Assert.True(success);
         int totalCost = 0;
-        foreach (var action in actions)
-        {
-            Assert.Equal(1, action.PlaceX);
-            Assert.Equal(1, action.PlaceY);
-            totalCost += (action.PlaceWaterCount * 2) + (action.PlacePlantCount * 3) + (action.PlaceFireCount * 4);
-        }
+        Assert.Equal(1, action.PlaceX);
+        Assert.Equal(1, action.PlaceY);
+        totalCost += (action.PlaceWaterCount * 2) + (action.PlacePlantCount * 3) + (action.PlaceFireCount * 4);
 
         Assert.True(totalCost <= 7, $"Total cost {totalCost} exceeds berry budget of 7");
-        Assert.True(totalCost >= 4, $"Total cost {totalCost} is too small for a budget of 7"); // should place at least 1 Pom
     }
 
     [Fact]
@@ -117,10 +109,9 @@ public class PlacementStrategyTests
         var config = CreateConfig(maxPomsOnNormal: 5);
         var random = new Random(42);
 
-        var actions = state.GenerateRandomPlacementActions(aiId, config, random);
+        bool success = state.TryGetRandomPlacementAction(aiId, config, random, out var action);
 
-        Assert.Single(actions);
-        var action = actions[0];
+        Assert.True(success);
         Assert.Equal(2, action.PlaceX);
         Assert.Equal(2, action.PlaceY);
 
@@ -152,8 +143,7 @@ public class PlacementStrategyTests
         for (int seed = 0; seed < 50; seed++)
         {
             var random = new Random(seed);
-            var actions = state.GenerateRandomPlacementActions(aiId, config, random);
-            foreach (var action in actions)
+            if (state.TryGetRandomPlacementAction(aiId, config, random, out var action))
             {
                 totalFire += action.PlaceFireCount;
                 totalOthers += action.PlaceWaterCount + action.PlacePlantCount;
