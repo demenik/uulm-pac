@@ -63,22 +63,6 @@ public partial struct SimGameState
         if (costFire <= 0)
             costFire = 4;
 
-        int maxTiles = TerritoryCount;
-        Span<int> currentPomsCount = maxTiles <= 16384 ? stackalloc int[maxTiles] : new int[maxTiles];
-        currentPomsCount.Clear();
-
-        for (int i = 0; i < PomCount; i++)
-        {
-            for (int t = 0; t < TerritoryCount; t++)
-            {
-                if (Territories[t].X == Poms[i].X && Territories[t].Y == Poms[i].Y)
-                {
-                    currentPomsCount[t]++;
-                    break;
-                }
-            }
-        }
-
         for (int i = 0; i < TerritoryCount; i++)
         {
             ref var territory = ref Territories[i];
@@ -93,7 +77,14 @@ public partial struct SimGameState
                         maxCapacity = limit;
                     }
 
-                    int currentPoms = currentPomsCount[i];
+                    int currentPoms = 0;
+                    for (int p = 0; p < PomCount; p++)
+                    {
+                        if (Poms[p].X == territory.X && Poms[p].Y == territory.Y)
+                        {
+                            currentPoms++;
+                        }
+                    }
                     remainingCapacity = maxCapacity - currentPoms;
                 }
 
@@ -187,6 +178,34 @@ public partial struct SimGameState
                             );
 
                         if (isWater && myBerries < waterToll)
+                            continue;
+
+                        // Check team Pom capacity for the target territory
+                        int maxCapacity = 5;
+                        if (
+                            SimGameState.TileTypeMap != null
+                            && SimGameState.TileTypeMap.TryGetValue(
+                                (neighbors[n].X, neighbors[n].Y),
+                                out var tileType
+                            )
+                        )
+                        {
+                            if (config?.Match?.MaxPoms != null && config.Match.MaxPoms.TryGetValue(tileType, out var limit))
+                            {
+                                maxCapacity = limit;
+                            }
+                        }
+
+                        int myPomsOnTarget = 0;
+                        for (int p = 0; p < PomCount; p++)
+                        {
+                            if (Poms[p].OwnerId == playerId && Poms[p].X == neighbors[n].X && Poms[p].Y == neighbors[n].Y)
+                            {
+                                myPomsOnTarget++;
+                            }
+                        }
+
+                        if (myPomsOnTarget >= maxCapacity)
                             continue;
 
                         if (count >= buffer.Length)
