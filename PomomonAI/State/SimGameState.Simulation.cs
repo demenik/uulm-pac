@@ -46,17 +46,7 @@ public partial struct SimGameState
 
         int remainingBerries = GetPlayerBerries(playerId);
 
-        int costWater = config.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
-        int costPlant = config.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
-        int costFire = config.Poms.TryGetValue(PomType.FIRE, out var fStats) ? fStats.Cost : 4;
-        if (costWater <= 0)
-            costWater = 2;
-        if (costPlant <= 0)
-            costPlant = 3;
-        if (costFire <= 0)
-            costFire = 4;
-
-        int minCost = Math.Min(costWater, Math.Min(costPlant, costFire));
+        int minCost = Math.Min(CostWater, Math.Min(CostPlant, CostFire));
         if (remainingBerries < minCost)
             return false;
 
@@ -102,8 +92,7 @@ public partial struct SimGameState
         for (int j = 0; j < ownedCount; j++)
         {
             ref var t = ref Territories[ownedIndices[j]];
-            if (!TileTypeMap.TryGetValue((t.X, t.Y), out var tileType))
-                continue;
+            var tileType = t.TileType;
 
             int maxPoms = 5;
             if (
@@ -116,11 +105,11 @@ public partial struct SimGameState
                 continue;
 
             int affordableCount = 0;
-            if (remainingBerries >= costWater)
+            if (remainingBerries >= CostWater)
                 affordableTypes[affordableCount++] = PomType.WATER;
-            if (remainingBerries >= costPlant)
+            if (remainingBerries >= CostPlant)
                 affordableTypes[affordableCount++] = PomType.PLANT;
-            if (remainingBerries >= costFire)
+            if (remainingBerries >= CostFire)
                 affordableTypes[affordableCount++] = PomType.FIRE;
 
             if (affordableCount == 0)
@@ -130,19 +119,17 @@ public partial struct SimGameState
 
             // Terrain preferences
             var preferredTypes = Array.Empty<PomType>();
-            if (TerrainTypeMap.TryGetValue((t.X, t.Y), out var terrain))
-            {
-                preferredTypes =
-                    (int)terrain >= 0 && (int)terrain < TerrainPrefs.Length
-                        ? TerrainPrefs[(int)terrain]
-                        : Array.Empty<PomType>();
-            }
+            var terrain = t.TerrainType;
+            preferredTypes =
+                (int)terrain >= 0 && (int)terrain < TerrainPrefs.Length
+                    ? TerrainPrefs[(int)terrain]
+                    : Array.Empty<PomType>();
 
             if (preferredTypes.Length > 0 && random.NextDouble() < PreferredTerrainProbability)
             {
                 int preferredIdx = random.Next(preferredTypes.Length);
                 var candidate = preferredTypes[preferredIdx];
-                int cost = GetCost(candidate, costWater, costPlant, costFire);
+                int cost = GetCost(candidate, CostWater, CostPlant, CostFire);
 
                 if (remainingBerries >= cost)
                 {
@@ -151,7 +138,7 @@ public partial struct SimGameState
                 else if (preferredTypes.Length > 1)
                 {
                     var otherCandidate = preferredTypes[1 - preferredIdx];
-                    int otherCost = GetCost(otherCandidate, costWater, costPlant, costFire);
+                    int otherCost = GetCost(otherCandidate, CostWater, CostPlant, CostFire);
                     if (remainingBerries >= otherCost)
                     {
                         chosenType = otherCandidate;
@@ -159,7 +146,7 @@ public partial struct SimGameState
                 }
             }
 
-            int costChosen = GetCost(chosenType, costWater, costPlant, costFire);
+            int costChosen = GetCost(chosenType, CostWater, CostPlant, CostFire);
             int maxPomsForTile = maxPoms - currentPomsCount[ownedIndices[j]];
             int maxAffordable = remainingBerries / costChosen;
             int maxToPlace = Math.Min(maxPomsForTile, maxAffordable);

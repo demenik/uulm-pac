@@ -52,16 +52,9 @@ public partial struct SimGameState
                 ? Player.OwnedBerries
                 : GetEnemyBerries(playerId);
 
-        int costWater = config.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
-        int costPlant = config.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
-        int costFire = config.Poms.TryGetValue(PomType.FIRE, out var fStats) ? fStats.Cost : 4;
-
-        if (costWater <= 0)
-            costWater = 2;
-        if (costPlant <= 0)
-            costPlant = 3;
-        if (costFire <= 0)
-            costFire = 4;
+        int costWater = CostWater;
+        int costPlant = CostPlant;
+        int costFire = CostFire;
 
         int maxTiles = TerritoryCount;
         Span<int> currentPomsCount = maxTiles <= 16384 ? stackalloc int[maxTiles] : new int[maxTiles];
@@ -85,7 +78,7 @@ public partial struct SimGameState
             if (territory.OwnerId == playerId)
             {
                 int remainingCapacity = 5;
-                if (SimGameState.TileTypeMap != null && SimGameState.TileTypeMap.TryGetValue((territory.X, territory.Y), out var tileType))
+                var tileType = territory.TileType;
                 {
                     int maxCapacity = 5;
                     if (config?.Match?.MaxPoms != null && config.Match.MaxPoms.TryGetValue(tileType, out var limit))
@@ -165,7 +158,7 @@ public partial struct SimGameState
     {
         int myBerries =
             playerId == Player.PlayerId ? Player.OwnedBerries : GetEnemyBerries(playerId);
-        int waterToll = config.Economy.Cost.WaterRoutes;
+        int waterRouteCost = WaterRouteToll;
 
         for (int i = 0; i < PomCount; i++)
         {
@@ -186,7 +179,7 @@ public partial struct SimGameState
                                 ((pom.X, pom.Y), (neighbors[n].X, neighbors[n].Y))
                             );
 
-                        if (isWater && myBerries < waterToll)
+                        if (isWater && myBerries < waterRouteCost)
                             continue;
 
                         if (count >= buffer.Length)

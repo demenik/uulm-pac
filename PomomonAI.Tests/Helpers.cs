@@ -125,7 +125,13 @@ public static class Helpers
             SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
             for (int i = 0; i < terrCount; i++)
             {
-                territoriesArr[i] = new SimTerritory { OwnerId = territories![i].ownerId, X = i, Y = 0 };
+                territoriesArr[i] = new SimTerritory
+                {
+                    OwnerId = territories![i].ownerId,
+                    X = i,
+                    Y = 0,
+                    TileType = territories[i].type,
+                };
                 SimGameState.TileTypeMap[(i, 0)] = territories[i].type;
             }
             state.TerritoryCount = terrCount;

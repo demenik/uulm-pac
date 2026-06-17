@@ -33,6 +33,12 @@ public partial struct SimGameState
     /// <summary> Current game phase. </summary>
     public PhaseType CurrentPhase;
 
+    // Cached costs for fast access during simulation
+    public int CostWater = 2;
+    public int CostPlant = 3;
+    public int CostFire = 4;
+    public int WaterRouteToll = 0;
+
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
     public static Dictionary<(int X, int Y), TileType> TileTypeMap = new();
 
@@ -112,21 +118,10 @@ public partial struct SimGameState
         if (action.Type != ActionType.Placement)
             return;
 
-        int costWater = config.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
-        int costPlant = config.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
-        int costFire = config.Poms.TryGetValue(PomType.FIRE, out var fStats) ? fStats.Cost : 4;
-
-        if (costWater <= 0)
-            costWater = 2;
-        if (costPlant <= 0)
-            costPlant = 3;
-        if (costFire <= 0)
-            costFire = 4;
-
         int totalCost =
-            (action.PlaceWaterCount * costWater)
-            + (action.PlacePlantCount * costPlant)
-            + (action.PlaceFireCount * costFire);
+            (action.PlaceWaterCount * CostWater)
+            + (action.PlacePlantCount * CostPlant)
+            + (action.PlaceFireCount * CostFire);
 
         if (Player.PlayerId == playerId)
         {
@@ -203,7 +198,7 @@ public partial struct SimGameState
 
         if (action.MoveWaterRoute)
         {
-            int toll = config.Economy.Cost.WaterRoutes;
+            int toll = WaterRouteToll;
             if (Player.PlayerId == playerId)
             {
                 if (toll > Player.OwnedBerries) return;

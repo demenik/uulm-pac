@@ -140,7 +140,7 @@ public partial struct SimGameState
         {
             ref var t = ref Territories[i];
             if (!t.OwnerId.HasValue) continue;
-            if (!TileTypeMap.TryGetValue((t.X, t.Y), out var type)) continue;
+            var type = t.TileType;
 
             if (t.OwnerId.Value == aiPlayerId)
             {
