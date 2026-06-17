@@ -1,6 +1,7 @@
 using PomomonAI.DUCT;
 using PomomonShared.Models;
 using Action = PomomonAI.DUCT.Action;
+using PomomonAI.Tools;
 
 namespace PomomonAI.State;
 
@@ -24,7 +25,7 @@ public partial struct SimGameState
                 GeneratePlacementMoves(playerId, config, buffer, ref count);
                 break;
             case PhaseType.MOVEMENT_PHASE:
-                GenerateMovementMoves(playerId, buffer, ref count);
+                GenerateMovementMoves(playerId, config, buffer, ref count);
                 break;
             case PhaseType.FIGHT_PHASE:
                 GenerateFightMoves(playerId, config, buffer, ref count);
@@ -101,19 +102,23 @@ public partial struct SimGameState
                 if (remainingCapacity <= 0)
                     continue;
 
-                // Generate some basic combinations of placements that fit within the budget.
-                // To prevent too many combinations, we just generate single type placements up to max affordable.
+                int globalRemaining = Poms.Length - PomCount;
+                if (globalRemaining <= 0) {
+                    Log.Warning("No space left in the global Pom buffer. This will cause MCTS inaccuracy!");
+                    continue;
+                };
+                remainingCapacity = Math.Min(remainingCapacity, globalRemaining);
 
                 // Water
                 int maxWater = Math.Min(myBerries / costWater, remainingCapacity);
-                if (maxWater > 0 && count < buffer.Length)
+                for (int c = 1; c <= maxWater && count < buffer.Length; c++)
                 {
                     buffer[count++] = new Action
                     {
                         Type = ActionType.Placement,
                         PlaceX = territory.X,
                         PlaceY = territory.Y,
-                        PlaceWaterCount = maxWater,
+                        PlaceWaterCount = c,
                         PlacePlantCount = 0,
                         PlaceFireCount = 0,
                     };
@@ -121,7 +126,7 @@ public partial struct SimGameState
 
                 // Plant
                 int maxPlant = Math.Min(myBerries / costPlant, remainingCapacity);
-                if (maxPlant > 0 && count < buffer.Length)
+                for (int c = 1; c <= maxPlant && count < buffer.Length; c++)
                 {
                     buffer[count++] = new Action
                     {
@@ -129,14 +134,14 @@ public partial struct SimGameState
                         PlaceX = territory.X,
                         PlaceY = territory.Y,
                         PlaceWaterCount = 0,
-                        PlacePlantCount = maxPlant,
+                        PlacePlantCount = c,
                         PlaceFireCount = 0,
                     };
                 }
 
                 // Fire
                 int maxFire = Math.Min(myBerries / costFire, remainingCapacity);
-                if (maxFire > 0 && count < buffer.Length)
+                for (int c = 1; c <= maxFire && count < buffer.Length; c++)
                 {
                     buffer[count++] = new Action
                     {
@@ -145,7 +150,7 @@ public partial struct SimGameState
                         PlaceY = territory.Y,
                         PlaceWaterCount = 0,
                         PlacePlantCount = 0,
-                        PlaceFireCount = maxFire,
+                        PlaceFireCount = c,
                     };
                 }
             }
@@ -154,10 +159,15 @@ public partial struct SimGameState
 
     private void GenerateMovementMoves(
         Guid playerId,
+        MatchConfig config,
         Span<Action> buffer,
         ref int count
     )
     {
+        int myBerries =
+            playerId == Player.PlayerId ? Player.OwnedBerries : GetEnemyBerries(playerId);
+        int waterToll = config.Economy.Cost.WaterRoutes;
+
         for (int i = 0; i < PomCount; i++)
         {
             ref var pom = ref Poms[i];
@@ -183,6 +193,9 @@ public partial struct SimGameState
                                 && currentIdx >= 0 && currentIdx < SimGameState.WaterRouteMap.GetLength(0)
                                 && neighborIdx >= 0 && neighborIdx < SimGameState.WaterRouteMap.GetLength(1)
                                 && SimGameState.WaterRouteMap[currentIdx, neighborIdx];
+
+                            if (isWater && myBerries < waterToll)
+                                continue;
 
                             if (count >= buffer.Length)
                                 return;
