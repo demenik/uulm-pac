@@ -103,10 +103,11 @@ public partial struct SimGameState
                     continue;
 
                 int globalRemaining = Poms.Length - PomCount;
-                if (globalRemaining <= 0) {
+                if (globalRemaining <= 0)
+                {
                     Log.Warning("No space left in the global Pom buffer. This will cause MCTS inaccuracy!");
                     continue;
-                };
+                }
                 remainingCapacity = Math.Min(remainingCapacity, globalRemaining);
 
                 // Water
