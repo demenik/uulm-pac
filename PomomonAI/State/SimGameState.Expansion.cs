@@ -235,45 +235,55 @@ public partial struct SimGameState
         for (int i = 0; i < PomCount; i++)
         {
             ref var myPom = ref Poms[i];
-            if (myPom.OwnerId == playerId)
+            if (myPom.OwnerId != playerId)
+                continue;
+
+            // Only process the first Pom of our player on this tile to avoid duplicate actions
+            bool tileAlreadyProcessed = false;
+            for (int k = 0; k < i; k++)
             {
-                // Check all other poms to find an enemy on the same tile
-                for (int j = 0; j < PomCount; j++)
+                if (Poms[k].OwnerId == playerId && Poms[k].X == myPom.X && Poms[k].Y == myPom.Y)
                 {
-                    ref var enemyPom = ref Poms[j];
-                    if (
-                        enemyPom.OwnerId != Guid.Empty
-                        && enemyPom.OwnerId != playerId
-                        && enemyPom.X == myPom.X
-                        && enemyPom.Y == myPom.Y
-                    )
+                    tileAlreadyProcessed = true;
+                    break;
+                }
+            }
+            if (tileAlreadyProcessed)
+                continue;
+
+            for (int j = 0; j < PomCount; j++)
+            {
+                ref var enemyPom = ref Poms[j];
+                if (
+                    enemyPom.OwnerId != Guid.Empty
+                    && enemyPom.OwnerId != playerId
+                    && enemyPom.X == myPom.X
+                    && enemyPom.Y == myPom.Y
+                )
+                {
+                    // Only process the first Pom of this specific enemy player on this tile
+                    bool enemyAlreadyProcessed = false;
+                    for (int k = 0; k < j; k++)
                     {
-                        bool exists = false;
-                        for (int k = 0; k < count; k++)
+                        if (Poms[k].OwnerId == enemyPom.OwnerId && Poms[k].X == enemyPom.X && Poms[k].Y == enemyPom.Y)
                         {
-                            if (buffer[k].Type == ActionType.Fighting &&
-                                buffer[k].FightTargetId == enemyPom.OwnerId &&
-                                buffer[k].FightX == myPom.X &&
-                                buffer[k].FightY == myPom.Y)
-                            {
-                                exists = true;
-                                break;
-                            }
+                            enemyAlreadyProcessed = true;
+                            break;
                         }
-                        if (exists)
-                            continue;
-
-                        if (count >= buffer.Length)
-                            return;
-
-                        buffer[count++] = new Action
-                        {
-                            Type = ActionType.Fighting,
-                            FightTargetId = enemyPom.OwnerId,
-                            FightX = myPom.X,
-                            FightY = myPom.Y,
-                        };
                     }
+                    if (enemyAlreadyProcessed)
+                        continue;
+
+                    if (count >= buffer.Length)
+                        return;
+
+                    buffer[count++] = new Action
+                    {
+                        Type = ActionType.Fighting,
+                        FightTargetId = enemyPom.OwnerId,
+                        FightX = myPom.X,
+                        FightY = myPom.Y,
+                    };
                 }
             }
         }
