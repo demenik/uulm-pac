@@ -62,16 +62,50 @@ public partial struct SimGameState
         if (costFire <= 0)
             costFire = 4;
 
+        int maxX = SimGameState.TileTypeMap != null ? SimGameState.TileTypeMap.GetLength(0) : 0;
+        int maxY = SimGameState.TileTypeMap != null ? SimGameState.TileTypeMap.GetLength(1) : 0;
+        int maxTiles = maxX * maxY;
+        Span<int> currentPomsCount = maxTiles <= 16384 ? stackalloc int[maxTiles] : new int[maxTiles];
+        currentPomsCount.Clear();
+
+        if (maxX > 0 && maxY > 0)
+        {
+            for (int i = 0; i < PomCount; i++)
+            {
+                if (Poms[i].X >= 0 && Poms[i].X < maxX && Poms[i].Y >= 0 && Poms[i].Y < maxY)
+                {
+                    currentPomsCount[Poms[i].Y * maxX + Poms[i].X]++;
+                }
+            }
+        }
+
         for (int i = 0; i < TerritoryCount; i++)
         {
             ref var territory = ref Territories[i];
             if (territory.OwnerId == playerId)
             {
+                int remainingCapacity = 5;
+                if (maxX > 0 && maxY > 0 && territory.X >= 0 && territory.X < maxX && territory.Y >= 0 && territory.Y < maxY)
+                {
+                    var tileType = SimGameState.TileTypeMap![territory.X, territory.Y];
+                    int maxCapacity = 5;
+                    if (config?.Match?.MaxPoms != null && config.Match.MaxPoms.TryGetValue(tileType, out var limit))
+                    {
+                        maxCapacity = limit;
+                    }
+
+                    int currentPoms = currentPomsCount[territory.Y * maxX + territory.X];
+                    remainingCapacity = maxCapacity - currentPoms;
+                }
+
+                if (remainingCapacity <= 0)
+                    continue;
+
                 // Generate some basic combinations of placements that fit within the budget.
                 // To prevent too many combinations, we just generate single type placements up to max affordable.
 
                 // Water
-                int maxWater = myBerries / costWater;
+                int maxWater = Math.Min(myBerries / costWater, remainingCapacity);
                 if (maxWater > 0 && count < buffer.Length)
                 {
                     buffer[count++] = new Action
@@ -86,7 +120,7 @@ public partial struct SimGameState
                 }
 
                 // Plant
-                int maxPlant = myBerries / costPlant;
+                int maxPlant = Math.Min(myBerries / costPlant, remainingCapacity);
                 if (maxPlant > 0 && count < buffer.Length)
                 {
                     buffer[count++] = new Action
@@ -101,7 +135,7 @@ public partial struct SimGameState
                 }
 
                 // Fire
-                int maxFire = myBerries / costFire;
+                int maxFire = Math.Min(myBerries / costFire, remainingCapacity);
                 if (maxFire > 0 && count < buffer.Length)
                 {
                     buffer[count++] = new Action
