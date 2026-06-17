@@ -184,7 +184,7 @@ public class GameManager
                         int baseTimeLimitMs = _config.ComplexityFactor * 95;
                         long currentTimeMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                         long remainingTimeMs = phaseStart.ActionEnd - currentTimeMs;
-                        int actualTimeLimitMs = Math.Min(baseTimeLimitMs, (int)Math.Max(0, remainingTimeMs - 500));
+                        int actualTimeLimitMs = (int)Math.Min(baseTimeLimitMs, Math.Max(0, remainingTimeMs - 500));
                         _searchManager.SetTimeLimitMs(actualTimeLimitMs);
 
                         var action = _searchManager.Search(ref SimState, _state.PlayerId.Value, _state.MatchConfig!, _state.BoardConfig!);
