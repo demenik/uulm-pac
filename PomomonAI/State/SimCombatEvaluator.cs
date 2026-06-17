@@ -99,11 +99,13 @@ public static class SimCombatEvaluator
     /// <param name="attackerId">The attacker's player ID.</param>
     /// <param name="action">The combat action reference.</param>
     /// <param name="config">The match configuration.</param>
+    /// <param name="random">Random number generator.</param>
     public static void ResolveCombat(
         ref SimGameState state,
         Guid attackerId,
         ref DUCT.Action action,
-        MatchConfig config
+        MatchConfig config,
+        Random random
     )
     {
         InitializeCache(config);
@@ -226,8 +228,8 @@ public static class SimCombatEvaluator
         float defLoss = isAttackerWinner ? epvLoser : epvWinner;
 
         // Apply losses to state (zero-allocation)
-        DistributeLosses(ref state, attackerId, x, y, attLoss);
-        DistributeLosses(ref state, defenderId, x, y, defLoss);
+        DistributeLosses(ref state, attackerId, x, y, attLoss, random);
+        DistributeLosses(ref state, defenderId, x, y, defLoss, random);
     }
 
     private static float CalculateReductionFactor(float dr, float df)
@@ -244,13 +246,14 @@ public static class SimCombatEvaluator
         Guid ownerId,
         int x,
         int y,
-        float epvLoss
+        float epvLoss,
+        Random random
     )
     {
         if (epvLoss <= 0)
             return;
 
-        PomType[] types = TypePermutations[Random.Shared.Next(6)];
+        PomType[] types = TypePermutations[random.Next(6)];
 
         bool pomsLeft = true;
         while (epvLoss > 0 && pomsLeft)

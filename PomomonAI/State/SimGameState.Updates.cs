@@ -250,8 +250,10 @@ public partial struct SimGameState
     /// <summary>
     /// Advances the game phase to the next logical phase in MCTS Rollout.
     /// Handles Supply and End phase mechanics automatically.
+    /// <param name="config">The match configuration.</param>
+    /// <param name="random">The random number generator to use.</param>
     /// </summary>
-    public void AdvancePhase(MatchConfig config)
+    public void AdvancePhase(MatchConfig config, Random random)
     {
         switch (CurrentPhase)
         {
@@ -266,24 +268,18 @@ public partial struct SimGameState
                 break;
             case PhaseType.FIGHT_PHASE:
                 CurrentPhase = PhaseType.END_PHASE;
-                ApplyEndPhase(config);
+                ApplyEndPhase(config, random);
                 break;
             case PhaseType.END_PHASE:
                 CurrentPhase = PhaseType.SUPPLY_PHASE;
-                ApplySupplyPhase(config);
+                ApplySupplyPhase(config, random);
                 break;
         }
     }
 
-    private void ApplySupplyPhase(MatchConfig config)
+    private void ApplySupplyPhase(MatchConfig config, Random random)
     {
-        // 1. Reset hunger
-        for (int i = 0; i < PomCount; i++)
-        {
-            Poms[i].Fed = false;
-        }
-
-        // 2. Add income
+        // 1. Calculate Income
         Span<int> territories = stackalloc int[EnemyCount + 1];
         Span<int> farms = stackalloc int[EnemyCount + 1];
         territories.Clear();
@@ -326,9 +322,19 @@ public partial struct SimGameState
             Enemies[i].OwnedBerries += territories[i + 1] * incomeTile + farms[i + 1] * incomeFarm;
         }
 
-        // 3. Feed Poms
+        // 2. Reset hunger and shuffle Pom feeding order
+        Span<int> pomIndices = stackalloc int[PomCount];
         for (int i = 0; i < PomCount; i++)
         {
+            Poms[i].Fed = false;
+            int swapIdx = random.Next(i + 1);
+            pomIndices[i] = pomIndices[swapIdx];
+            pomIndices[swapIdx] = i;
+        }
+
+        for (int j = 0; j < PomCount; j++)
+        {
+            int i = pomIndices[j];
             Guid ownerId = Poms[i].OwnerId;
             int idx = -1;
             if (ownerId == Player.PlayerId) idx = 0;
@@ -369,11 +375,11 @@ public partial struct SimGameState
         }
     }
 
-    private void ApplyEndPhase(MatchConfig config)
+    private void ApplyEndPhase(MatchConfig config, Random random)
     {
         for (int i = PomCount - 1; i >= 0; i--)
         {
-            if (!Poms[i].Fed)
+            if (!Poms[i].Fed && random.NextDouble() < config.Match.PomFleeChance)
                 RemovePomAt(i);
         }
     }

@@ -30,7 +30,7 @@ public class SimCombatEvaluatorTests
             FightY = 0
         };
 
-        SimCombatEvaluator.ResolveCombat(ref state, Guid.NewGuid(), ref action, _config);
+        SimCombatEvaluator.ResolveCombat(ref state, Guid.NewGuid(), ref action, _config, new Random(42));
 
         Assert.Equal(0, state.PomCount);
     }
@@ -81,7 +81,7 @@ public class SimCombatEvaluatorTests
 
         int initialTotal = state.PomCount;
 
-        SimCombatEvaluator.ResolveCombat(ref state, attackerId, ref action, customConfig);
+        SimCombatEvaluator.ResolveCombat(ref state, attackerId, ref action, customConfig, new Random(42));
 
         // Assert losses were applied
         Assert.True(state.PomCount < initialTotal, "Poms should be removed after combat");
@@ -142,7 +142,7 @@ public class SimCombatEvaluatorTests
         int initialAtt = 8;
         int initialDef = 7;
 
-        SimCombatEvaluator.ResolveCombat(ref state, attackerId, ref action, customConfig);
+        SimCombatEvaluator.ResolveCombat(ref state, attackerId, ref action, customConfig, new Random(42));
 
         int attRemaining = 0, defRemaining = 0;
         for (int i = 0; i < state.PomCount; i++)
@@ -170,7 +170,7 @@ public class SimCombatEvaluatorTests
         var action = new Action { Type = ActionType.Fighting, FightTargetId = defenderId, FightX = 0, FightY = 0 };
         SimGameState.TerrainTypeMap[0, 0] = TerrainType.SAVANNA;
 
-        SimCombatEvaluator.ResolveCombat(ref state, attackerId, ref action, customConfig);
+        SimCombatEvaluator.ResolveCombat(ref state, attackerId, ref action, customConfig, new Random(42));
 
         // Defender Pom should be gone
         int defRemaining = 0;

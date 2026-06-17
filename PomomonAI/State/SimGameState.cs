@@ -230,7 +230,8 @@ public partial struct SimGameState
     /// <param name="playerId">The ID of the player performing the action.</param>
     /// <param name="action">The DUCT action to execute.</param>
     /// <param name="config">The match configuration to query Pom costs.</param>
-    public void ApplyAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    /// <param name="random">The random number generator to use.</param>
+    public void ApplyAction(Guid playerId, ref DUCT.Action action, MatchConfig config, Random random)
     {
         switch (action.Type)
         {
@@ -241,7 +242,7 @@ public partial struct SimGameState
                 ApplyMovementAction(playerId, ref action, config);
                 break;
             case ActionType.Fighting:
-                ApplyFightingAction(playerId, ref action, config);
+                ApplyFightingAction(playerId, ref action, config, random);
                 break;
         }
     }
@@ -383,12 +384,13 @@ public partial struct SimGameState
     /// <param name="playerId">The ID of the player performing the action.</param>
     /// <param name="action">The DUCT action to execute.</param>
     /// <param name="config">The match configuration.</param>
-    public void ApplyFightingAction(Guid playerId, ref DUCT.Action action, MatchConfig config)
+    /// <param name="random">The random number generator to use.</param>
+    public void ApplyFightingAction(Guid playerId, ref DUCT.Action action, MatchConfig config, Random random)
     {
         if (action.Type != ActionType.Fighting)
             return;
 
-        SimCombatEvaluator.ResolveCombat(ref this, playerId, ref action, config);
+        SimCombatEvaluator.ResolveCombat(ref this, playerId, ref action, config, random);
     }
 
     /// <summary>
