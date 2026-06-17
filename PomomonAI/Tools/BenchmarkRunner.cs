@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using PomomonAI.MCTS;
 using PomomonAI.State;
 using PomomonShared.Models;
@@ -23,29 +22,44 @@ public static class BenchmarkRunner
         Guid playerId = state.Player.PlayerId;
 
         string traceFileName = $"benchmark_{scenario}";
-        string rawNettraceFile = $"{traceFileName}.nettrace";
         string speedscopeJsonFile = $"{traceFileName}.speedscope.json";
+
+        if (File.Exists(traceFileName))
+            File.Delete(traceFileName);
+        if (File.Exists(speedscopeJsonFile))
+            File.Delete(speedscopeJsonFile);
 
         var traceOutput = new System.Text.StringBuilder();
         Process? traceProcess = await StartDotnetTrace(traceFileName, traceOutput);
 
-        if (traceProcess == null) return;
+        if (traceProcess == null)
+            return;
 
         Log.Info("Running MCTS for 1 second...");
         var mctsManager = new MctsSearchManager(timeLimitMs: 1000);
-        MCTS.Action bestAction = mctsManager.Search(ref state, playerId, MatchConfig.Default, BoardConfig.Default);
+        MCTS.Action bestAction = mctsManager.Search(
+            ref state,
+            playerId,
+            MatchConfig.Default,
+            BoardConfig.Default
+        );
         Log.Info($"MCTS finished. Best action: {bestAction.Type}");
 
         StopDotnetTrace(traceProcess);
         PrintFormattedTraceOutput(traceOutput);
-        CleanupTraceFiles(traceFileName, rawNettraceFile);
+        CleanupTraceFiles(traceFileName);
 
         string fullPath = Path.GetFullPath(speedscopeJsonFile);
         Log.Info($"Trace saved to: {fullPath}");
-        Log.Info("Open https://www.speedscope.app and drop the JSON file there to view the profile.");
+        Log.Info(
+            "Open https://www.speedscope.app and drop the JSON file there to view the profile."
+        );
     }
 
-    private static async Task<Process?> StartDotnetTrace(string traceFileName, System.Text.StringBuilder traceOutput)
+    private static async Task<Process?> StartDotnetTrace(
+        string traceFileName,
+        System.Text.StringBuilder traceOutput
+    )
     {
         var processId = Environment.ProcessId;
         Log.Info($"Attaching dotnet-trace to PID {processId}...");
@@ -55,7 +69,8 @@ public static class BenchmarkRunner
             StartInfo = new ProcessStartInfo
             {
                 FileName = "dotnet",
-                Arguments = $"trace collect -p {processId} --format speedscope -o {traceFileName}",
+                Arguments =
+                    $"trace collect -p {processId} --duration 00:00:00:04 --format speedscope -o {traceFileName}",
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardOutput = true,
@@ -63,15 +78,24 @@ public static class BenchmarkRunner
             },
         };
 
-        traceProcess.OutputDataReceived += (s, e) => { if (e.Data != null) traceOutput.AppendLine(e.Data); };
-        traceProcess.ErrorDataReceived += (s, e) => { if (e.Data != null) traceOutput.AppendLine(e.Data); };
+        traceProcess.OutputDataReceived += (s, e) =>
+        {
+            if (e.Data != null)
+                traceOutput.AppendLine(e.Data);
+        };
+        traceProcess.ErrorDataReceived += (s, e) =>
+        {
+            if (e.Data != null)
+                traceOutput.AppendLine(e.Data);
+        };
 
         try
         {
             traceProcess.Start();
             traceProcess.BeginOutputReadLine();
             traceProcess.BeginErrorReadLine();
-            await Task.Delay(1000); // Wait for dotnet-trace to attach
+
+            await Task.Delay(1500); // Give dotnet-trace 1.5s to attach properly
             return traceProcess;
         }
         catch (Exception ex)
@@ -83,15 +107,10 @@ public static class BenchmarkRunner
 
     private static void StopDotnetTrace(Process traceProcess)
     {
-        Log.Info("Stopping dotnet-trace...");
+        Log.Info("Waiting for dotnet-trace to finalize profile...");
         try
         {
-            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-                Process.Start("kill", $"-SIGINT {traceProcess.Id}")?.WaitForExit();
-            else
-                traceProcess.Kill();
-
-            traceProcess.WaitForExit(3000);
+            traceProcess.WaitForExit(15000); // Give it up to 15 seconds to convert the trace
         }
         catch { }
     }
@@ -103,10 +122,12 @@ public static class BenchmarkRunner
 
         int maxLength = 0;
         foreach (var line in lines)
-            if (line.Length > maxLength) maxLength = line.Length;
+            if (line.Length > maxLength)
+                maxLength = line.Length;
 
         string title = " dotnet trace output ";
-        if (maxLength < title.Length + 4) maxLength = title.Length + 4;
+        if (maxLength < title.Length + 4)
+            maxLength = title.Length + 4;
 
         int leftDashes = (maxLength - title.Length) / 2;
         int rightDashes = maxLength - title.Length - leftDashes;
@@ -119,10 +140,10 @@ public static class BenchmarkRunner
         Log.Info(footer + "\n");
     }
 
-    private static void CleanupTraceFiles(string traceFileName, string rawNettraceFile)
+    private static void CleanupTraceFiles(string traceFileName)
     {
-        if (File.Exists(traceFileName)) File.Delete(traceFileName);
-        if (File.Exists(rawNettraceFile)) File.Delete(rawNettraceFile);
+        if (File.Exists(traceFileName))
+            File.Delete(traceFileName);
     }
 
     private static SimGameState CreateDummyState(string scenario)
