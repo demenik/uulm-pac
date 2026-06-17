@@ -199,7 +199,7 @@ public class DuctSearchManager
             {
                 int nextIdx = MctsSelector.SelectChild(tree, currentIdx);
                 var move = actionLookupTable[tree.GetNode(nextIdx).MoveIndex];
-                scratchState.ApplyAction(playerId, ref move, matchConfig);
+                scratchState.ApplyAction(playerId, ref move, matchConfig, random);
                 currentIdx = nextIdx;
 
                 if (tree.GetNode(currentIdx).Visits == 0)
