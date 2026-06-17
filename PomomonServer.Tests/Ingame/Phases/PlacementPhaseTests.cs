@@ -260,7 +260,7 @@ public class PlacementPhaseTests
 
         var player1 = _ingame.GetPlayer(client1.PlayerId)!;
         var player2 = _ingame.GetPlayer(client2.PlayerId)!;
-        
+
         player1.Berries = 10;
         player2.Berries = 20;
 

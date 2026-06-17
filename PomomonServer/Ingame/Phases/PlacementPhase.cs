@@ -139,9 +139,7 @@ public class PlacementPhase : IngamePhase
 
         foreach (var player in Ingame.Participants)
         {
-            int spentInThisPhase = _pendingPlacements.TryGetValue(player.Client.PlayerId, out var placement) 
-                ? placement.Cost 
-                : 0;
+            int spentInThisPhase = _pendingPlacements.TryGetValue(player.Client.PlayerId, out var placement) ? placement.Cost : 0;
 
             berriesAmountForPlaceUpdate.Add(new BerryInfo
             {
