@@ -30,6 +30,9 @@ public partial struct SimGameState
     /// <summary> Number of valid entries in Territories. </summary>
     public int TerritoryCount;
 
+    /// <summary> Current game round. </summary>
+    public int CurrentRound;
+
     /// <summary> Current game phase. </summary>
     public PhaseType CurrentPhase;
 
@@ -76,6 +79,7 @@ public partial struct SimGameState
         target.PomCount = PomCount;
         target.TerritoryCount = TerritoryCount;
         target.CurrentPhase = CurrentPhase;
+        target.CurrentRound = CurrentRound;
 
         if (target.Enemies.Length >= EnemyCount)
             Array.Copy(Enemies, target.Enemies, EnemyCount);

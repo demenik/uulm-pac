@@ -118,9 +118,22 @@ public class SessionManager
             {
                 if (type == MessageType.VICTORY)
                 {
-                    State.Status = ClientStatus.InLobby;
-                    Log.Info("[State] Match ended (VICTORY). Transitioning back to InLobby state.");
-                    ResetState();
+                    Log.Info("[State] Match ended (VICTORY).");
+                    _gameManager.SaveStatistics();
+
+                    if (_config.SessionId.HasValue)
+                    {
+                        Log.Info("[State] Session finished. Terminating AI.");
+                        State.Status = ClientStatus.Disconnected;
+                        ExitHandler(0);
+                    }
+                    else
+                    {
+                        Log.Info("[State] Session finished. Leaving session to look for a new one...");
+                        State.Status = ClientStatus.FetchingLobbies;
+                        ResetState();
+                        await _network.SendMessageAsync(new LeaveSessionData());
+                    }
                     return;
                 }
 

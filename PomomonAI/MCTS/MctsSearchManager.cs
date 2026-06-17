@@ -57,8 +57,8 @@ public class MctsSearchManager
     /// <param name="playerId">The unique identifier of the player executing the search.</param>
     /// <param name="matchConfig">The current match configuration containing rules and costs.</param>
     /// <param name="boardConfig">The current board configuration.</param>
-    /// <returns>The best action found across all threads.</returns>
-    public Action Search(ref SimGameState state, Guid playerId, MatchConfig matchConfig, BoardConfig boardConfig)
+    /// <returns>The best action found across all threads and search statistics.</returns>
+    public (Action action, MctsSearchStats stats) Search(ref SimGameState state, Guid playerId, MatchConfig matchConfig, BoardConfig boardConfig)
     {
         lock (_searchLock)
         {
@@ -181,31 +181,20 @@ public class MctsSearchManager
 
             double bestActionValue = maxVisits > 0 ? (rootValues[bestAction] / maxVisits) : 0.0;
 
-            Log.Info(
-                Log.Table(
-                    "MCTS Search Results",
-                    new[]
-                    {
-                        "Time (ms)",
-                        "Threads",
-                        "Iterations",
-                        "Max Depth",
-                        "Nodes Created",
-                        "Best Value",
-                    },
-                    new[]
-                    {
-                        $"{timeTakenMs:F2}",
-                        $"{_trees.Length}",
-                        $"{totalIterations}",
-                        $"{globalMaxDepth}",
-                        $"{totalNodes}",
-                        $"{bestActionValue:F4}",
-                    }
-                )
-            );
+            var stats = new MctsSearchStats
+            {
+                Round = state.CurrentRound,
+                Phase = state.CurrentPhase,
+                TimeTakenMs = timeTakenMs,
+                Threads = _trees.Length,
+                Iterations = totalIterations,
+                MaxDepth = globalMaxDepth,
+                NodesCreated = totalNodes,
+                BestValue = bestActionValue
+            };
+            Log.Info(stats.GetLogTable());
 
-            return bestAction;
+            return (bestAction, stats);
         }
     }
 
