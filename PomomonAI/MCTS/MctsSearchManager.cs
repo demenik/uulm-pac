@@ -154,12 +154,13 @@ public class MctsSearchManager
             {
                 var tree = _trees[i];
                 var lookup = threadActionLookupTables[i];
-                if (tree.GetNode(0).FirstChildIndex != -1)
+                var nodes = tree.Nodes;
+                if (nodes[0].FirstChildIndex != -1)
                 {
-                    int childIdx = tree.GetNode(0).FirstChildIndex;
+                    int childIdx = nodes[0].FirstChildIndex;
                     while (childIdx != -1)
                     {
-                        var child = tree.GetNode(childIdx);
+                        var child = nodes[childIdx];
                         var action = lookup[child.MoveIndex];
                         if (rootVisits.ContainsKey(action))
                         {
@@ -258,26 +259,28 @@ public class MctsSearchManager
             // MCTS Selection
             int currentIdx = rootIdx;
             int currentDepth = 0;
-            while (tree.GetNode(currentIdx).FirstChildIndex != -1)
+            var nodes = tree.Nodes;
+
+            while (nodes[currentIdx].FirstChildIndex != -1)
             {
                 int nextIdx = MctsSelector.SelectChild(tree, currentIdx);
-                var move = actionLookupTable[tree.GetNode(nextIdx).MoveIndex];
+                var move = actionLookupTable[nodes[nextIdx].MoveIndex];
                 scratchState.ApplyAction(playerId, ref move, matchConfig, random);
                 currentIdx = nextIdx;
                 currentDepth++;
 
-                if (tree.GetNode(currentIdx).Visits == 0)
+                if (nodes[currentIdx].Visits == 0)
                     break;
             }
 
             // Expansion
-            if (tree.GetNode(currentIdx).FirstChildIndex == -1 && (tree.GetNode(currentIdx).Visits > 0 || currentIdx == rootIdx))
+            if (nodes[currentIdx].FirstChildIndex == -1 && (nodes[currentIdx].Visits > 0 || currentIdx == rootIdx))
             {
                 MctsExpander.Expand(tree, currentIdx, ref scratchState, playerId, matchConfig, actionLookupTable, ref actionCount);
-                if (tree.GetNode(currentIdx).FirstChildIndex != -1)
+                if (nodes[currentIdx].FirstChildIndex != -1)
                 {
-                    currentIdx = tree.GetNode(currentIdx).FirstChildIndex;
-                    var move = actionLookupTable[tree.GetNode(currentIdx).MoveIndex];
+                    currentIdx = nodes[currentIdx].FirstChildIndex;
+                    var move = actionLookupTable[nodes[currentIdx].MoveIndex];
                     scratchState.ApplyAction(playerId, ref move, matchConfig, random);
                     currentDepth++;
                 }
