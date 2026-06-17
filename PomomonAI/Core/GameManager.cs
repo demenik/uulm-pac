@@ -216,6 +216,9 @@ public class GameManager
                 else
                     Log.Info("[Game] Game resumed.");
                 break;
+            case (MessageType.ERROR, ErrorData errorData):
+                Log.Error($"[Game] Received server error: {errorData.Code} - {errorData.Reason}");
+                break;
             default:
                 Log.Warning($"Unhandled message type: {type}");
                 break;

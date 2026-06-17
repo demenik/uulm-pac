@@ -44,7 +44,12 @@ public class LobbyManager
     /// </summary>
     public async Task HandleMessageAsync(MessageType type, object payload)
     {
-        if (type == MessageType.PLAYER_INFO && payload is PlayerInfoData playerInfo)
+        if (type == MessageType.ERROR && payload is ErrorData errorData)
+        {
+            Log.Error($"[Lobby] Received server error: {errorData.Code} - {errorData.Reason}");
+            _hasChosenCharacter = false;
+        }
+        else if (type == MessageType.PLAYER_INFO && payload is PlayerInfoData playerInfo)
         {
             await HandlePlayerInfoAsync(playerInfo);
         }
