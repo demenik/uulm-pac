@@ -166,7 +166,10 @@ public class GameManager
         {
             case (MessageType.GAMESTATE, GameStateData gameState):
                 if (_state.PlayerId.HasValue)
+                {
                     SimState.ApplyGameState(gameState, _state.PlayerId.Value);
+                    Log.Info($"[Game] Current Game State Evaluation: {SimState.ComputeValue():F4}");
+                }
                 break;
             case (MessageType.PHASE_START, PhaseStartData phaseStart):
                 SimState.ApplyPhaseStart(phaseStart);
