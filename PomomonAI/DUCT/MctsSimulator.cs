@@ -43,7 +43,7 @@ public static class MctsSimulator
                     )
                 )
                 {
-                    state.ApplyAction(state.Player.PlayerId, ref playerAction, matchConfig);
+                    state.ApplyAction(state.Player.PlayerId, ref playerAction, matchConfig, random);
                 }
                 else
                     break;
@@ -65,14 +65,14 @@ public static class MctsSimulator
                         )
                     )
                     {
-                        state.ApplyAction(state.Enemies[i].PlayerId, ref enemyAction, matchConfig);
+                        state.ApplyAction(state.Enemies[i].PlayerId, ref enemyAction, matchConfig, random);
                     }
                     else
                         break;
                 }
             }
 
-            state.AdvancePhase(matchConfig);
+            state.AdvancePhase(matchConfig, random);
         }
 
         return state.ComputeValue();

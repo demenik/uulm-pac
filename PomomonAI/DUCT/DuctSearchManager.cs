@@ -204,7 +204,7 @@ public class DuctSearchManager
                 {
                     currentIdx = tree.GetNode(currentIdx).FirstChildIndex;
                     var move = actionLookupTable[tree.GetNode(currentIdx).MoveIndex];
-                    scratchState.ApplyAction(playerId, ref move, matchConfig);
+                    scratchState.ApplyAction(playerId, ref move, matchConfig, random);
                 }
             }
 
