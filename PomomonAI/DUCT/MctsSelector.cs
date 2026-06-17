@@ -15,7 +15,7 @@ public static class MctsSelector
     {
         ref MctsNode parentNode = ref tree.GetNode(parentIndex);
         int bestChildIndex = -1;
-        double bestValue = double.MinValue;
+        double bestValue = double.NegativeInfinity;
 
         double lnParentVisits = Math.Log(parentNode.Visits > 0 ? parentNode.Visits : 1);
 
