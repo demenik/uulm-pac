@@ -32,6 +32,12 @@ public class AIConfig
     public Guid? SessionId { get; set; }
 
     /// <summary>
+    /// Optional scenario for benchmarking. If set, AI will run an isolated benchmark and not connect to a server.
+    /// </summary>
+    [Option('b', "benchmark", Required = false, HelpText = "Run isolated benchmark for a given scenario (e.g., 'simple', 'difficult', 'phase1') instead of connecting to server.")]
+    public string? Benchmark { get; set; }
+
+    /// <summary>
     /// Validates if all mandatory parameters are set and valid.
     /// </summary>
     /// <param name="errorMessage">Returns a detailed error message if validation fails.</param>
@@ -40,13 +46,16 @@ public class AIConfig
     {
         var missingParams = new List<string>();
 
-        if (string.IsNullOrWhiteSpace(ServerUrl))
+        if (string.IsNullOrWhiteSpace(Benchmark))
         {
-            missingParams.Add("Server URL (--url, -u, or SERVER_URL Env Var)");
-        }
-        else if (!Uri.TryCreate(ServerUrl, UriKind.Absolute, out _))
-        {
-            missingParams.Add("Server URL is not a valid URI (e.g., wss://pac-server.de:443)");
+            if (string.IsNullOrWhiteSpace(ServerUrl))
+            {
+                missingParams.Add("Server URL (--url, -u, or SERVER_URL Env Var)");
+            }
+            else if (!Uri.TryCreate(ServerUrl, UriKind.Absolute, out _))
+            {
+                missingParams.Add("Server URL is not a valid URI (e.g., wss://pac-server.de:443)");
+            }
         }
 
         if (string.IsNullOrWhiteSpace(Name))
@@ -60,7 +69,7 @@ public class AIConfig
         if (missingParams.Count > 0)
         {
             errorMessage =
-                $"Missing or invalid parameters:\n- {string.Join("\n- ", missingParams)}\n\nUsage: PomomonAI --url <URL> [--name <Name>] [--complexity <1-10>] [-- session <Guid>]";
+                $"Missing or invalid parameters:\n- {string.Join("\n- ", missingParams)}\n\nUsage: PomomonAI --url <URL> [--name <Name>] [--complexity <1-10>] [--session <Guid>] [--benchmark <scenario>]";
             return false;
         }
 

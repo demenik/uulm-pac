@@ -9,5 +9,8 @@
 
 .direnv/
 
+*.speedscope
+*.speedscope.json
+
 .DS_Store
 Thumbs.db
