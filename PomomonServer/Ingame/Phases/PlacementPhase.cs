@@ -133,7 +133,25 @@ public class PlacementPhase : IngamePhase
                 }
             }
         }
+
+
         List<BerryInfo> berriesAmountForPlaceUpdate = [];
+
+        foreach (var player in Ingame.Participants)
+        {
+            int spentInThisPhase = _pendingPlacements.TryGetValue(player.Client.PlayerId, out var placement) 
+                ? placement.Cost 
+                : 0;
+
+            berriesAmountForPlaceUpdate.Add(new BerryInfo
+            {
+                PlayerId = player.Client.PlayerId,
+                Gained = 0,
+                Spent = spentInThisPhase,
+                Total = player.Berries
+            });
+        }
+
         await Session.BroadcastMessage(new PlaceUpdateData
         {
             Poms = _placeUpdatePoms,
