@@ -183,7 +183,12 @@ public class GameManagerTests
     public async Task HandleMessageAsync_PhaseStart_SetsDynamicTimeLimit(long remainingMs, int expectedLimitMs)
     {
         var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test", ComplexityFactor = 10 };
-        var state = new ClientState();
+        var state = new ClientState
+        {
+            PlayerId = Guid.NewGuid(),
+            MatchConfig = MatchConfig.Default,
+            BoardConfig = BoardConfig.Default
+        };
         var network = new ServerConnectionService(config);
         var manager = new GameManager(state, network, config);
 
