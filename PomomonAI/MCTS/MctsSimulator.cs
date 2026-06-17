@@ -27,45 +27,42 @@ public static class MctsSimulator
         Random random
     )
     {
+        int numPlayers = 1 + state.EnemyCount;
+        Span<Guid> playerIds = stackalloc Guid[numPlayers];
+
         for (int depth = 0; depth < maxDepth; depth++)
         {
-            // Player takes multiple actions if possible
-            for (int a = 0; a < MaxActionsPerPlayer; a++)
-            {
-                if (
-                    TryGetRandomActionForPhase(
-                        ref state,
-                        state.Player.PlayerId,
-                        matchConfig,
-                        boardConfig,
-                        random,
-                        out var playerAction
-                    )
-                )
-                {
-                    state.ApplyAction(state.Player.PlayerId, ref playerAction, matchConfig, random);
-                }
-                else
-                    break;
-            }
-
-            // Enemies take multiple actions if possible
+            playerIds[0] = state.Player.PlayerId;
             for (int i = 0; i < state.EnemyCount; i++)
             {
+                playerIds[i + 1] = state.Enemies[i].PlayerId;
+            }
+
+            for (int i = numPlayers - 1; i > 0; i--)
+            {
+                int j = random.Next(i + 1);
+                var temp = playerIds[i];
+                playerIds[i] = playerIds[j];
+                playerIds[j] = temp;
+            }
+
+            for (int i = 0; i < numPlayers; i++)
+            {
+                Guid pId = playerIds[i];
                 for (int a = 0; a < MaxActionsPerPlayer; a++)
                 {
                     if (
                         TryGetRandomActionForPhase(
                             ref state,
-                            state.Enemies[i].PlayerId,
+                            pId,
                             matchConfig,
                             boardConfig,
                             random,
-                            out var enemyAction
+                            out var action
                         )
                     )
                     {
-                        state.ApplyAction(state.Enemies[i].PlayerId, ref enemyAction, matchConfig, random);
+                        state.ApplyAction(pId, ref action, matchConfig, random);
                     }
                     else
                         break;
