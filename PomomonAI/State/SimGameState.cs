@@ -77,22 +77,10 @@ public partial struct SimGameState
         target.TerritoryCount = TerritoryCount;
         target.CurrentPhase = CurrentPhase;
 
-        if (target.Enemies.Length >= EnemyCount)
-            Array.Copy(Enemies, target.Enemies, EnemyCount);
-        else
-            throw new ArgumentException("Target Enemies array is too small.");
-
-        if (target.Poms.Length >= PomCount)
-            Array.Copy(Poms, target.Poms, PomCount);
-        else
-            throw new ArgumentException("Target Poms array is too small.");
-        if (target.Territories.Length >= TerritoryCount)
-            Array.Copy(Territories, target.Territories, TerritoryCount);
-        else
-            throw new ArgumentException("Target Territories array is too small.");
+        Enemies.AsSpan(0, EnemyCount).CopyTo(target.Enemies);
+        Poms.AsSpan(0, PomCount).CopyTo(target.Poms);
+        Territories.AsSpan(0, TerritoryCount).CopyTo(target.Territories);
     }
-
-
 
     /// <summary> Applies a simulated MCTS action to update this state. </summary>
     /// <param name="playerId">The ID of the player performing the action.</param>
