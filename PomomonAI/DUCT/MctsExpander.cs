@@ -35,6 +35,10 @@ public static class MctsExpander
             {
                 actionLookupTable[moveIndex] = action;
             }
+            else
+            {
+                break;
+            }
 
             int childNodeIndex = tree.AllocateNode(nodeIndex, moveIndex);
             if (childNodeIndex == -1)
