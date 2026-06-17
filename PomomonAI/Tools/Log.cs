@@ -72,4 +72,82 @@ public static class Log
             return string.Empty;
         return json.Length <= maxLength ? json : json[..maxLength] + "... [TRUNCATED]";
     }
+
+    /// <summary>
+    /// Creates a dynamically sized table as a formatted string.
+    /// </summary>
+    public static string Table(string title, string[] headers, params string[][] rows)
+    {
+        if (headers == null || headers.Length == 0)
+            return string.Empty;
+
+        int[] colWidths = new int[headers.Length];
+        for (int i = 0; i < headers.Length; i++)
+        {
+            colWidths[i] = headers[i].Length;
+            if (rows != null)
+            {
+                foreach (var row in rows)
+                {
+                    if (
+                        row != null
+                        && i < row.Length
+                        && row[i] != null
+                        && row[i].Length > colWidths[i]
+                    )
+                    {
+                        colWidths[i] = row[i].Length;
+                    }
+                }
+            }
+        }
+
+        var sb = new System.Text.StringBuilder();
+
+        if (!string.IsNullOrEmpty(title))
+            sb.AppendLine($"[{title}]");
+
+        string GetLine(char left, char mid, char right, char horizontal)
+        {
+            string s = left.ToString();
+            for (int i = 0; i < headers.Length; i++)
+            {
+                s += new string(horizontal, colWidths[i] + 2);
+                if (i < headers.Length - 1)
+                    s += mid;
+            }
+            s += right;
+            return s;
+        }
+
+        string GetRow(string[] items)
+        {
+            string s = "│";
+            for (int i = 0; i < headers.Length; i++)
+            {
+                string val =
+                    (items != null && i < items.Length && items[i] != null) ? items[i] : "";
+                s += " " + val.PadRight(colWidths[i]) + " │";
+            }
+            return s;
+        }
+
+        string top = GetLine('┌', '┬', '┐', '─');
+        string mid = GetLine('├', '┼', '┤', '─');
+        string bot = GetLine('└', '┴', '┘', '─');
+
+        sb.AppendLine(top);
+        sb.AppendLine(GetRow(headers));
+        sb.AppendLine(mid);
+        if (rows != null)
+        {
+            foreach (var row in rows)
+            {
+                sb.AppendLine(GetRow(row));
+            }
+        }
+        sb.Append(bot);
+
+        return sb.ToString();
+    }
 }
