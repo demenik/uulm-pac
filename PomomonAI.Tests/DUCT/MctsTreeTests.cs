@@ -69,4 +69,5 @@ public class MctsTreeTests
         Assert.Equal(1, nodeAgain.Visits);
         Assert.Equal(1.5f, nodeAgain.TotalReward);
     }
+
 }

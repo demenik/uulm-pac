@@ -39,6 +39,9 @@ public partial struct SimGameState
     /// <summary> Global static terrain map configured at session join. Zero-allocation fast lookup for terrain types. </summary>
     public static TerrainType[,] TerrainTypeMap = new TerrainType[0, 0];
 
+    /// <summary> Global static neighbor map configured at session join. Zero-allocation fast lookup for hex neighbors. </summary>
+    public static (int X, int Y)[,][] NeighborMap = new (int X, int Y)[0, 0][];
+
     /// <summary> Global static water route connectivity matrix configured at session join. </summary>
     public static bool[,] WaterRouteMap = new bool[0, 0];
 

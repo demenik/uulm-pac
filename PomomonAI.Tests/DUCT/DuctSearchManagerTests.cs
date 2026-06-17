@@ -1,5 +1,6 @@
 using PomomonAI.DUCT;
 using PomomonAI.State;
+using PomomonShared.Models;
 using System.Diagnostics;
 
 namespace PomomonAI.Tests.DUCT;
@@ -8,7 +9,7 @@ public class DuctSearchManagerTests
 {
     private static SimGameState CreateDummyState()
     {
-        var state = new SimGameState(new SimPlayer[1], new SimPom[4], new SimTerritory[0]);
+        var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 1, 4, 0);
         state.Player = new SimPlayer { PlayerId = Guid.NewGuid(), OwnedBerries = 10 };
         return state;
     }

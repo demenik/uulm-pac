@@ -9,7 +9,7 @@ namespace PomomonAI.Tests.State;
 public class ApplyActionTests
 {
     private SimGameState CreateEmptyState() =>
-        new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[10]);
+        Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 10);
 
     [Fact]
     public void ApplyMovementAction_UpdatesPomCoordinates()
@@ -124,11 +124,7 @@ public class ApplyActionTests
     {
         // Arrange
         var aiPlayerId = Guid.NewGuid();
-        var enemiesArr = new SimPlayer[2];
-        var pomsArr = new SimPom[10];
-        var territoriesArr = new SimTerritory[5];
-
-        var state = new SimGameState(enemiesArr, pomsArr, territoriesArr);
+        var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
         state.Player = new SimPlayer
         {
             PlayerId = aiPlayerId,
@@ -181,11 +177,7 @@ public class ApplyActionTests
     {
         // Arrange
         var aiPlayerId = Guid.NewGuid();
-        var enemiesArr = new SimPlayer[2];
-        var pomsArr = new SimPom[10];
-        var territoriesArr = new SimTerritory[5];
-
-        var state = new SimGameState(enemiesArr, pomsArr, territoriesArr);
+        var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
         state.Player = new SimPlayer
         {
             PlayerId = aiPlayerId,
@@ -221,14 +213,8 @@ public class ApplyActionTests
         // Apply
         var aiPlayerId = Guid.NewGuid();
         var enemyPlayerId = Guid.NewGuid();
-        var enemiesArr = new SimPlayer[2];
-        var pomsArr = new SimPom[10];
-        var territoriesArr = new SimTerritory[5];
-
-        var state = new SimGameState(enemiesArr, pomsArr, territoriesArr)
-        {
-            EnemyCount = 1
-        };
+        var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
+        state.EnemyCount = 1;
         state.Player = new SimPlayer { PlayerId = aiPlayerId, OwnedBerries = 10 };
         state.Enemies[0] = new SimPlayer { PlayerId = enemyPlayerId, OwnedBerries = 8, SpentBerries = 0 };
 
