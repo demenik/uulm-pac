@@ -55,17 +55,18 @@ public class StateApplyTests
     }
 
     [Theory]
-    [InlineData(PhaseType.SUPPLY_PHASE)]
-    [InlineData(PhaseType.PLACEMENT_PHASE)]
-    [InlineData(PhaseType.MOVEMENT_PHASE)]
-    public void ApplyPhaseStart_ChangesCurrentPhase(PhaseType phaseType)
+    [InlineData(PhaseType.SUPPLY_PHASE, 1)]
+    [InlineData(PhaseType.PLACEMENT_PHASE, 2)]
+    [InlineData(PhaseType.MOVEMENT_PHASE, 3)]
+    public void ApplyPhaseStart_ChangesCurrentPhaseAndRound(PhaseType phaseType, int round)
     {
         var state = CreateEmptyState();
-        var data = new PhaseStartData { Phase = phaseType, ActionEnd = 0, PhaseEnd = 0, Round = 1 };
+        var data = new PhaseStartData { Phase = phaseType, ActionEnd = 0, PhaseEnd = 0, Round = round };
 
         state.ApplyPhaseStart(data);
 
         Assert.Equal(phaseType, state.CurrentPhase);
+        Assert.Equal(round, state.CurrentRound);
     }
 
     [Fact]

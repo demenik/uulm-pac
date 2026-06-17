@@ -377,4 +377,62 @@ public class SessionManagerTests
         if (serverWs.State == WebSocketState.Open) { serverWs.Abort(); }
         listener.Stop();
     }
+
+    [Fact]
+    public async Task SessionManager_Victory_Algorithm_SendsLeaveSession()
+    {
+        var config = new AIConfig { ServerUrl = "ws://dummy", Name = "TestAI" };
+        await using var env = await Helpers.SetupSessionManagerAsync(config);
+
+        // Receive HELLO_SERVER
+        var buffer = new byte[8192];
+        await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+
+        env.SessionManager.State.Status = ClientStatus.InGame;
+
+        var victoryData = new VictoryData
+        {
+            PomomonArenaChampion = Guid.NewGuid(),
+            WinReason = WinReason.ONLY_PLAYER_WITH_POMS,
+            PlayerStats = new(),
+            RoundStats = new()
+        };
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(victoryData.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        var result = await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+        var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
+
+        Assert.Contains("\"messageType\":\"LEAVE_SESSION\"", json);
+        Assert.Equal(ClientStatus.FetchingLobbies, env.SessionManager.State.Status);
+    }
+
+    [Fact]
+    public async Task SessionManager_Victory_ExplicitSessionId_Exits()
+    {
+        var explicitSessionId = Guid.NewGuid();
+        var config = new AIConfig { ServerUrl = "ws://dummy", Name = "TestAI", SessionId = explicitSessionId };
+        await using var env = await Helpers.SetupSessionManagerAsync(config);
+
+        // Receive HELLO_SERVER
+        var buffer = new byte[8192];
+        await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+
+        env.SessionManager.State.Status = ClientStatus.InGame;
+
+        var victoryData = new VictoryData
+        {
+            PomomonArenaChampion = Guid.NewGuid(),
+            WinReason = WinReason.ONLY_PLAYER_WITH_POMS,
+            PlayerStats = new(),
+            RoundStats = new()
+        };
+        var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(victoryData.UncheckedToMessage()));
+        await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
+
+        await Helpers.WaitForConditionAsync(() => env.HasExited);
+
+        Assert.True(env.HasExited);
+        Assert.Equal(0, env.ExitCode);
+    }
 }
