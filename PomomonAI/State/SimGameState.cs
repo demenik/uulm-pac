@@ -33,10 +33,13 @@ public partial struct SimGameState
     /// <summary> Current game phase. </summary>
     public PhaseType CurrentPhase;
 
-    // Cached costs for fast access during simulation
+    /// <summary> Cached cost for a Water Pomomon, updated at the start of the search. </summary>
     public int CostWater = 2;
+    /// <summary> Cached cost for a Plant Pomomon, updated at the start of the search. </summary>
     public int CostPlant = 3;
+    /// <summary> Cached cost for a Fire Pomomon, updated at the start of the search. </summary>
     public int CostFire = 4;
+    /// <summary> Cached toll cost for using a water route, updated at the start of the search. </summary>
     public int WaterRouteToll = 0;
 
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
