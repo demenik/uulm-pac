@@ -1552,7 +1552,8 @@
             "timerStart": {
               "type": [
                 "string",
-                "integer"
+                "integer",
+                "null"
               ],
               "pattern": "^-?(?:0|[1-9]\\d*)$"
             },
