@@ -12,7 +12,7 @@ public class PlayerInfoData
     /// </summary>
     [JsonRequired]
     [JsonPropertyName("timerStart")]
-    public long TimerStart { get; set; }
+    public long? TimerStart { get; set; }
 
     /// <summary>
     /// Gets or sets the unique identifier of the session.
