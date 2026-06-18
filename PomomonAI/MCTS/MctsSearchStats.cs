@@ -47,12 +47,12 @@ public class MctsSearchStats
             },
             new[]
             {
-                $"{TimeTakenMs:F2}",
+                TimeTakenMs.ToString("F2", System.Globalization.CultureInfo.InvariantCulture),
                 $"{Threads}",
                 $"{Iterations}",
                 $"{MaxDepth}",
                 $"{NodesCreated}",
-                $"{BestValue:F4}",
+                BestValue.ToString("F4", System.Globalization.CultureInfo.InvariantCulture)
             }
         );
 }
