@@ -26,5 +26,5 @@ public class MoveUpdateData
     /// Gets or sets the list of Poms stolen by Team-Z during this phase.
     /// </summary>
     [JsonPropertyName("lostPoms")]
-    public List<Pom>? LostPoms { get; set; }
+    public required List<Pom> LostPoms { get; set; }
 }
