@@ -186,7 +186,7 @@ namespace PomomonServer.Network
                 {
                     SessionId = session.Id,
                     MaxPlayers = session.BoardConfig.MaxPlayers,
-                    ConnectedPlayers = session.Players.Count,
+                    ConnectedPlayers = session.ConnectedPlayersCount,
                     GameRunning = session.IsGameRunning,
                     MessageLimitPerSecond = session.MessageLimitPerSecond,
                     GameConfig = session.MatchConfig,
