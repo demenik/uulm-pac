@@ -60,13 +60,13 @@ public class SessionInfo
     /// </summary>
     [JsonRequired]
     [JsonPropertyName("gameConfig")]
-    public required MatchConfig? GameConfig { get; set; }
+    public required MatchConfig GameConfig { get; set; }
 
     /// <summary>
     /// Gets or sets the board configuration used in this session.
     /// </summary>
     [JsonRequired]
     [JsonPropertyName("boardConfig")]
-    public required BoardConfig? BoardConfig { get; set; }
+    public required BoardConfig BoardConfig { get; set; }
 }
 
