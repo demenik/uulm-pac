@@ -11,6 +11,7 @@ namespace PomomonServer.Ingame;
 public class PlacementPhase : IngamePhase
 {
     private readonly ConcurrentDictionary<Guid, (PomPlacementData Data, int Cost)> _pendingPlacements = new();
+    private readonly List<Pom> _placeUpdatePoms = [];
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PlacementPhase"/> class.
@@ -132,13 +133,36 @@ public class PlacementPhase : IngamePhase
                 }
             }
         }
+
+
+        List<BerryInfo> berriesAmountForPlaceUpdate = [];
+
+        foreach (var player in Ingame.Participants)
+        {
+            int spentInThisPhase = _pendingPlacements.TryGetValue(player.Client.PlayerId, out var placement) ? placement.Cost : 0;
+
+            berriesAmountForPlaceUpdate.Add(new BerryInfo
+            {
+                PlayerId = player.Client.PlayerId,
+                Gained = 0,
+                Spent = spentInThisPhase,
+                Total = player.Berries
+            });
+        }
+
+        await Session.BroadcastMessage(new PlaceUpdateData
+        {
+            Poms = _placeUpdatePoms,
+            BerriesAmount = berriesAmountForPlaceUpdate
+        });
+
     }
 
     private void AddPomsOfType(PlayerTeamState team, Guid ownerId, int x, int y, PomType type, int count)
     {
         for (int i = 0; i < count; i++)
         {
-            team.AddPom(new Pom
+            var addedPom = new Pom
             {
                 PomId = Guid.NewGuid(),
                 OwnerId = ownerId,
@@ -146,7 +170,9 @@ public class PlacementPhase : IngamePhase
                 X = x,
                 Y = y,
                 IsNewThisRound = true
-            });
+            };
+            team.AddPom(addedPom);
+            _placeUpdatePoms.Add(addedPom);
         }
     }
 
