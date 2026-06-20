@@ -7,15 +7,35 @@ public partial struct SimGameState
     /// <summary> Applies a GAMESTATE message. </summary>
     public void ApplyGameState(GameStateData gameState, Guid playerId)
     {
+        Span<Guid> disqualifiedIds = stackalloc Guid[EnemyCount + 1];
+        int dqCount = 0;
+        if (Player.IsDisqualified)
+            disqualifiedIds[dqCount++] = Player.PlayerId;
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            if (Enemies[i].IsDisqualified)
+                disqualifiedIds[dqCount++] = Enemies[i].PlayerId;
+        }
+
         EnemyCount = 0;
         PomCount = 0;
         TerritoryCount = 0;
 
         foreach (var p in gameState.Players)
         {
+            bool isDisqualified = false;
+            for (int d = 0; d < dqCount; d++)
+            {
+                if (disqualifiedIds[d] == p.PlayerId)
+                {
+                    isDisqualified = true;
+                    break;
+                }
+            }
+
             if (p.PlayerId == playerId)
             {
-                Player = new SimPlayer { PlayerId = p.PlayerId, OwnedBerries = p.Berries };
+                Player = new SimPlayer { PlayerId = p.PlayerId, OwnedBerries = p.Berries, IsDisqualified = isDisqualified };
             }
             else
             {
@@ -26,6 +46,7 @@ public partial struct SimGameState
                 {
                     PlayerId = p.PlayerId,
                     OwnedBerries = p.Berries,
+                    IsDisqualified = isDisqualified
                 };
             }
         }
@@ -59,11 +80,31 @@ public partial struct SimGameState
     /// <param name="playerId">The AI's own player ID to identify its berry info.</param>
     public void ApplySupplyUpdate(SupplyUpdateData supply, Guid playerId)
     {
+        Span<Guid> disqualifiedIds = stackalloc Guid[EnemyCount + 1];
+        int dqCount = 0;
+        if (Player.IsDisqualified)
+            disqualifiedIds[dqCount++] = Player.PlayerId;
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            if (Enemies[i].IsDisqualified)
+                disqualifiedIds[dqCount++] = Enemies[i].PlayerId;
+        }
+
         EnemyCount = 0;
         PomCount = 0;
 
         foreach (var b in supply.BerriesAmount)
         {
+            bool isDisqualified = false;
+            for (int d = 0; d < dqCount; d++)
+            {
+                if (disqualifiedIds[d] == b.PlayerId)
+                {
+                    isDisqualified = true;
+                    break;
+                }
+            }
+
             if (b.PlayerId == playerId)
             {
                 Player = new SimPlayer
@@ -72,6 +113,7 @@ public partial struct SimGameState
                     OwnedBerries = b.Total,
                     SpentBerries = b.Spent,
                     GainedBerries = b.Gained,
+                    IsDisqualified = isDisqualified
                 };
             }
             else
@@ -85,6 +127,7 @@ public partial struct SimGameState
                     OwnedBerries = b.Total,
                     SpentBerries = b.Spent,
                     GainedBerries = b.Gained,
+                    IsDisqualified = isDisqualified
                 };
             }
         }
@@ -225,15 +268,22 @@ public partial struct SimGameState
             }
         }
 
-        // Eliminate players
+        // Mark players as disqualified instead of removing them
         foreach (var elim in endMessage.EliminatedPlayers)
         {
-            for (int i = EnemyCount - 1; i >= 0; i--)
+            if (Player.PlayerId == elim)
             {
-                if (Enemies[i].PlayerId == elim)
+                Player.IsDisqualified = true;
+            }
+            else
+            {
+                for (int i = 0; i < EnemyCount; i++)
                 {
-                    Enemies[i] = Enemies[--EnemyCount];
-                    Enemies[EnemyCount] = default;
+                    if (Enemies[i].PlayerId == elim)
+                    {
+                        Enemies[i].IsDisqualified = true;
+                        break;
+                    }
                 }
             }
         }

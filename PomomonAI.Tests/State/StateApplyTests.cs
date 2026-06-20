@@ -160,7 +160,8 @@ public class StateApplyTests
 
         state.ApplyEndMessage(endMessage);
 
-        Assert.Equal(0, state.EnemyCount); // Enemy was eliminated
+        Assert.Equal(1, state.EnemyCount); // Player remains in array
+        Assert.True(state.Enemies[0].IsDisqualified); // But is marked as disqualified
         Assert.Equal(0, state.PomCount); // Pom was removed
         Assert.Equal(1, state.TerritoryCount);
         Assert.Equal(aiId, state.Territories[0].OwnerId); // Territory owner changed to AI

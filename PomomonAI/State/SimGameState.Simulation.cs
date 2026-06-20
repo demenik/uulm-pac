@@ -41,6 +41,9 @@ public partial struct SimGameState
     )
     {
         action = default;
+        if (IsPlayerDisqualified(playerId))
+            return false;
+
         config ??= MatchConfig.Default;
         random ??= Random.Shared;
 
@@ -187,6 +190,9 @@ public partial struct SimGameState
     )
     {
         action = default;
+        if (IsPlayerDisqualified(playerId))
+            return false;
+
         config ??= MatchConfig.Default;
         boardConfig ??= BoardConfig.Default;
         random ??= Random.Shared;
@@ -316,6 +322,9 @@ public partial struct SimGameState
     )
     {
         action = default;
+        if (IsPlayerDisqualified(playerId))
+            return false;
+
         random ??= Random.Shared;
 
         if (PomCount == 0)
@@ -412,5 +421,18 @@ public partial struct SimGameState
                 return Enemies[i].OwnedBerries;
         }
         return 0;
+    }
+
+    /// <summary> Returns true if the specified player is disqualified. </summary>
+    public readonly bool IsPlayerDisqualified(Guid playerId)
+    {
+        if (Player.PlayerId == playerId)
+            return Player.IsDisqualified;
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            if (Enemies[i].PlayerId == playerId)
+                return Enemies[i].IsDisqualified;
+        }
+        return false;
     }
 }
