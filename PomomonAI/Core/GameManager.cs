@@ -181,6 +181,12 @@ public class GameManager
                     if (_state.PlayerId.HasValue)
                     {
                         Log.Info($"[Game] {phaseStart.Phase} started. Executing MCTS search...");
+                        int baseTimeLimitMs = _config.ComplexityFactor * 95;
+                        long currentTimeMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                        long remainingTimeMs = phaseStart.ActionEnd - currentTimeMs;
+                        int actualTimeLimitMs = (int)Math.Min(baseTimeLimitMs, Math.Max(0, remainingTimeMs - 500));
+                        _searchManager.SetTimeLimitMs(actualTimeLimitMs);
+
                         var (action, stats) = _searchManager.Search(ref SimState, _state.PlayerId.Value, _state.MatchConfig!, _state.BoardConfig!);
                         _gameStats.Add(stats);
                         var payloadData = action.ToPayload(phaseStart.Phase, in SimState);

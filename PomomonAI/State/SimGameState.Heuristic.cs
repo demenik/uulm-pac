@@ -36,13 +36,18 @@ public partial struct SimGameState
         CalculateAllFactors(ref myFactors, enemyFactors, out int totalBerries);
 
         double bestEnemyScore = 0.0;
+        double sumEnemyScore = 0.0;
         for (int i = 0; i < EnemyCount; i++)
         {
+            sumEnemyScore += enemyFactors[i].Score;
             if (enemyFactors[i].Score > bestEnemyScore)
                 bestEnemyScore = enemyFactors[i].Score;
         }
 
-        return CalculateFinalValue(myFactors.Score, bestEnemyScore, myFactors);
+        double averageOtherEnemies = EnemyCount > 1 ? (sumEnemyScore - bestEnemyScore) / (EnemyCount - 1) : 0.0;
+        double effectiveEnemyScore = (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3);
+
+        return CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors);
     }
 
     /// <summary>
@@ -57,9 +62,11 @@ public partial struct SimGameState
         CalculateAllFactors(ref myFactors, enemyFactors, out int totalBerries);
 
         double bestEnemyScore = 0.0;
+        double sumEnemyScore = 0.0;
         int bestEnemyIndex = -1;
         for (int i = 0; i < EnemyCount; i++)
         {
+            sumEnemyScore += enemyFactors[i].Score;
             if (enemyFactors[i].Score > bestEnemyScore)
             {
                 bestEnemyScore = enemyFactors[i].Score;
@@ -67,8 +74,11 @@ public partial struct SimGameState
             }
         }
 
-        double finalValue = CalculateFinalValue(myFactors.Score, bestEnemyScore, myFactors);
-        double scoreDifference = myFactors.Score - bestEnemyScore;
+        double averageOtherEnemies = EnemyCount > 1 ? (sumEnemyScore - bestEnemyScore) / (EnemyCount - 1) : 0.0;
+        double effectiveEnemyScore = (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3);
+
+        double finalValue = CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors);
+        double scoreDifference = myFactors.Score - effectiveEnemyScore;
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
         double myBerryRatio = (double)myFactors.Berries / (totalBerries + 1.0);
@@ -87,7 +97,7 @@ public partial struct SimGameState
             new[] { "Farms", wFarms.ToString(), myFactors.Farms.ToString(), bestEnemyFarms, ((myFactors.Farms - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms : 0)) * wFarms).ToString("F1") },
             new[] { "Pom Ratio", wPoms.ToString(), myPomRatio.ToString("F2"), bestEnemyPomRatioStr, ((myPomRatio - (bestEnemyIndex >= 0 ? (PomCount > 0 ? (double)enemyFactors[bestEnemyIndex].Poms / PomCount : 0.0) : 0.0)) * wPoms).ToString("F1") },
             new[] { "Berry Ratio", wBerries.ToString(), myBerryRatio.ToString("F2"), bestEnemyBerryRatioStr, ((myBerryRatio - (bestEnemyIndex >= 0 ? (double)enemyFactors[bestEnemyIndex].Berries / (totalBerries + 1.0) : 0.0)) * wBerries).ToString("F1") },
-            new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), bestEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
+            new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), effectiveEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
             new[] { "Normalized", "-", "-", "-", finalValue.ToString("F4") }
         };
 
