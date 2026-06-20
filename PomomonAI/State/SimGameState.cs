@@ -36,6 +36,15 @@ public partial struct SimGameState
     /// <summary> Current game phase. </summary>
     public PhaseType CurrentPhase;
 
+    /// <summary> Cached cost for a Water Pomomon, updated at the start of the search. </summary>
+    public int CostWater = 2;
+    /// <summary> Cached cost for a Plant Pomomon, updated at the start of the search. </summary>
+    public int CostPlant = 3;
+    /// <summary> Cached cost for a Fire Pomomon, updated at the start of the search. </summary>
+    public int CostFire = 4;
+    /// <summary> Cached toll cost for using a water route, updated at the start of the search. </summary>
+    public int WaterRouteToll = 0;
+
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
     public static Dictionary<(int X, int Y), TileType> TileTypeMap = new();
 
@@ -81,22 +90,10 @@ public partial struct SimGameState
         target.CurrentPhase = CurrentPhase;
         target.CurrentRound = CurrentRound;
 
-        if (target.Enemies.Length >= EnemyCount)
-            Array.Copy(Enemies, target.Enemies, EnemyCount);
-        else
-            throw new ArgumentException("Target Enemies array is too small.");
-
-        if (target.Poms.Length >= PomCount)
-            Array.Copy(Poms, target.Poms, PomCount);
-        else
-            throw new ArgumentException("Target Poms array is too small.");
-        if (target.Territories.Length >= TerritoryCount)
-            Array.Copy(Territories, target.Territories, TerritoryCount);
-        else
-            throw new ArgumentException("Target Territories array is too small.");
+        Enemies.AsSpan(0, EnemyCount).CopyTo(target.Enemies);
+        Poms.AsSpan(0, PomCount).CopyTo(target.Poms);
+        Territories.AsSpan(0, TerritoryCount).CopyTo(target.Territories);
     }
-
-
 
     /// <summary> Applies a simulated MCTS action to update this state. </summary>
     /// <param name="playerId">The ID of the player performing the action.</param>
@@ -128,21 +125,10 @@ public partial struct SimGameState
         if (action.Type != ActionType.Placement)
             return;
 
-        int costWater = config.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
-        int costPlant = config.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
-        int costFire = config.Poms.TryGetValue(PomType.FIRE, out var fStats) ? fStats.Cost : 4;
-
-        if (costWater <= 0)
-            costWater = 2;
-        if (costPlant <= 0)
-            costPlant = 3;
-        if (costFire <= 0)
-            costFire = 4;
-
         int totalCost =
-            (action.PlaceWaterCount * costWater)
-            + (action.PlacePlantCount * costPlant)
-            + (action.PlaceFireCount * costFire);
+            (action.PlaceWaterCount * CostWater)
+            + (action.PlacePlantCount * CostPlant)
+            + (action.PlaceFireCount * CostFire);
 
         if (Player.PlayerId == playerId)
         {
@@ -219,7 +205,7 @@ public partial struct SimGameState
 
         if (action.MoveWaterRoute)
         {
-            int toll = config.Economy.Cost.WaterRoutes;
+            int toll = WaterRouteToll;
             if (Player.PlayerId == playerId)
             {
                 if (toll > Player.OwnedBerries) return;

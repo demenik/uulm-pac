@@ -63,4 +63,9 @@ public class MctsTree
     /// Gets the total number of allocated nodes in the tree.
     /// </summary>
     public int NodeCount => _allocatedNodes;
+
+    /// <summary>
+    /// Gets the raw array of nodes. Use with extreme caution.
+    /// </summary>
+    public MctsNode[] Nodes => _nodes;
 }

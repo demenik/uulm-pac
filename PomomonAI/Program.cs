@@ -21,6 +21,12 @@ Log.Info($"[CONFIG] SERVER_URL: {config.ServerUrl}");
 Log.Info($"[CONFIG] NAME: {config.Name}");
 Log.Info($"[CONFIG] COMPLEXITY_FACTOR: {config.ComplexityFactor}");
 
+if (!string.IsNullOrWhiteSpace(config.Benchmark))
+{
+    await BenchmarkRunner.RunAsync(config.Benchmark);
+    return;
+}
+
 var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (s, e) =>
 {
@@ -38,3 +44,4 @@ var serviceProvider = services.BuildServiceProvider();
 
 var sessionManager = serviceProvider.GetRequiredService<SessionManager>();
 await sessionManager.RunAsync(cts.Token);
+

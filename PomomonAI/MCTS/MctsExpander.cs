@@ -44,10 +44,12 @@ public static class MctsExpander
             if (childNodeIndex == -1)
                 break;
 
+            var nodes = tree.Nodes;
+
             if (lastChildIndex != -1)
-                tree.GetNode(lastChildIndex).NextSiblingIndex = childNodeIndex;
+                nodes[lastChildIndex].NextSiblingIndex = childNodeIndex;
             else
-                tree.GetNode(nodeIndex).FirstChildIndex = childNodeIndex;
+                nodes[nodeIndex].FirstChildIndex = childNodeIndex;
 
             lastChildIndex = childNodeIndex;
         }

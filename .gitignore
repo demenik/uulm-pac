@@ -11,5 +11,9 @@ stats/
 
 .direnv/
 
+benchmark_*
+*.speedscope
+*.speedscope.json
+
 .DS_Store
 Thumbs.db

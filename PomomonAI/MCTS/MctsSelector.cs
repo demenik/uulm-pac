@@ -13,26 +13,27 @@ public static class MctsSelector
     /// </summary>
     public static int SelectChild(MctsTree tree, int parentIndex)
     {
-        ref MctsNode parentNode = ref tree.GetNode(parentIndex);
+        var nodes = tree.Nodes;
+        ref MctsNode parentNode = ref nodes[parentIndex];
         int bestChildIndex = -1;
         double bestValue = double.NegativeInfinity;
 
-        double lnParentVisits = Math.Log(parentNode.Visits > 0 ? parentNode.Visits : 1);
+        double explorationBase = Sqrt2 * Math.Sqrt(Math.Log(parentNode.Visits > 0 ? parentNode.Visits : 1));
 
         int childIdx = parentNode.FirstChildIndex;
-        while (childIdx != -1)
+        while ((uint)childIdx < (uint)nodes.Length)
         {
-            ref MctsNode childNode = ref tree.GetNode(childIdx);
+            ref MctsNode childNode = ref nodes[childIdx];
+            int visits = childNode.Visits;
 
-            if (childNode.Visits == 0)
+            if (visits == 0)
             {
                 // Unvisited nodes have infinite UCB1 value and should be picked immediately
                 return childIdx;
             }
 
-            double exploitation = (childNode.TotalReward / childNode.Visits + 1.0) / 2.0;
-            double exploration = Sqrt2 * Math.Sqrt(lnParentVisits / childNode.Visits);
-            double ucb1 = exploitation + exploration;
+            double exploitation = (childNode.TotalReward / visits + 1.0) * 0.5;
+            double ucb1 = exploitation + (explorationBase / Math.Sqrt(visits));
 
             if (ucb1 > bestValue)
             {

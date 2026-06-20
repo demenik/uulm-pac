@@ -23,6 +23,8 @@ public class MctsSearchManager
     private readonly object _searchLock = new object();
     private volatile bool _stopSearch;
 
+    private readonly int? _seed;
+
     /// <summary>
     /// Initializes a new instance of the MctsSearchManager, pre-allocating MCTS trees for each thread.
     /// </summary>
@@ -30,11 +32,13 @@ public class MctsSearchManager
     /// <param name="batchSize">How many iterations to run before checking the stopwatch.</param>
     /// <param name="threadCount">The number of threads to use for root parallelization. Defaults to Environment.ProcessorCount if null.</param>
     /// <param name="maxNodesPerTree">The maximum number of nodes allocated for each thread's MCTS tree.</param>
+    /// <param name="seed">Optional seed for deterministic random number generation (used for testing).</param>
     public MctsSearchManager(
         int timeLimitMs = 950,
         int batchSize = 50,
         int? threadCount = null,
-        int maxNodesPerTree = 500000
+        int maxNodesPerTree = 500000,
+        int? seed = null
     )
     {
         int actualThreadCount = threadCount ?? Environment.ProcessorCount;
@@ -42,6 +46,7 @@ public class MctsSearchManager
         // Convert milliseconds to Stopwatch ticks
         _timeLimitTicks = timeLimitMs * Stopwatch.Frequency / 1000;
         _batchSize = batchSize;
+        _seed = seed;
 
         _trees = new MctsTree[actualThreadCount];
         for (int i = 0; i < actualThreadCount; i++)
@@ -70,6 +75,15 @@ public class MctsSearchManager
         {
             _stopSearch = false;
             long startTicks = Stopwatch.GetTimestamp();
+
+            state.CostWater = matchConfig.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
+            state.CostPlant = matchConfig.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
+            state.CostFire = matchConfig.Poms.TryGetValue(PomType.FIRE, out var fStats) ? fStats.Cost : 4;
+            if (state.CostWater <= 0) state.CostWater = 2;
+            if (state.CostPlant <= 0) state.CostPlant = 3;
+            if (state.CostFire <= 0) state.CostFire = 4;
+            state.WaterRouteToll = matchConfig.Economy.Cost.WaterRoutes;
+
             Task<(int iterations, int maxDepth)>[] tasks = new Task<(int iterations, int maxDepth)>[_trees.Length];
 
             if (
@@ -97,7 +111,10 @@ public class MctsSearchManager
                         new SimTerritory[state.Territories.Length]
                     );
                     _threadActionLookupTables[i] = new Action[500000];
-                    _threadRandoms[i] = new Random();
+                    if (_seed.HasValue)
+                        _threadRandoms[i] = new Random(_seed.Value + i);
+                    else
+                        _threadRandoms[i] = new Random();
                 }
             }
 
@@ -152,12 +169,13 @@ public class MctsSearchManager
             {
                 var tree = _trees[i];
                 var lookup = threadActionLookupTables[i];
-                if (tree.GetNode(0).FirstChildIndex != -1)
+                var nodes = tree.Nodes;
+                if (nodes[0].FirstChildIndex != -1)
                 {
-                    int childIdx = tree.GetNode(0).FirstChildIndex;
+                    int childIdx = nodes[0].FirstChildIndex;
                     while (childIdx != -1)
                     {
-                        var child = tree.GetNode(childIdx);
+                        var child = nodes[childIdx];
                         var action = lookup[child.MoveIndex];
                         if (rootVisits.ContainsKey(action))
                         {
@@ -245,26 +263,28 @@ public class MctsSearchManager
             // MCTS Selection
             int currentIdx = rootIdx;
             int currentDepth = 0;
-            while (tree.GetNode(currentIdx).FirstChildIndex != -1)
+            var nodes = tree.Nodes;
+
+            while (nodes[currentIdx].FirstChildIndex != -1)
             {
                 int nextIdx = MctsSelector.SelectChild(tree, currentIdx);
-                var move = actionLookupTable[tree.GetNode(nextIdx).MoveIndex];
+                var move = actionLookupTable[nodes[nextIdx].MoveIndex];
                 scratchState.ApplyAction(playerId, ref move, matchConfig, random);
                 currentIdx = nextIdx;
                 currentDepth++;
 
-                if (tree.GetNode(currentIdx).Visits == 0)
+                if (nodes[currentIdx].Visits == 0)
                     break;
             }
 
             // Expansion
-            if (tree.GetNode(currentIdx).FirstChildIndex == -1 && (tree.GetNode(currentIdx).Visits > 0 || currentIdx == rootIdx))
+            if (nodes[currentIdx].FirstChildIndex == -1 && (nodes[currentIdx].Visits > 0 || currentIdx == rootIdx))
             {
                 MctsExpander.Expand(tree, currentIdx, ref scratchState, playerId, matchConfig, actionLookupTable, ref actionCount);
-                if (tree.GetNode(currentIdx).FirstChildIndex != -1)
+                if (nodes[currentIdx].FirstChildIndex != -1)
                 {
-                    currentIdx = tree.GetNode(currentIdx).FirstChildIndex;
-                    var move = actionLookupTable[tree.GetNode(currentIdx).MoveIndex];
+                    currentIdx = nodes[currentIdx].FirstChildIndex;
+                    var move = actionLookupTable[nodes[currentIdx].MoveIndex];
                     scratchState.ApplyAction(playerId, ref move, matchConfig, random);
                     currentDepth++;
                 }
