@@ -1,5 +1,6 @@
 using PomomonAI.Configuration;
 using PomomonAI.Core;
+using PomomonAI.MCTS;
 using PomomonAI.Network;
 using PomomonShared.Models;
 
@@ -171,6 +172,38 @@ public class GameManagerTests
             manager.HandleMessageAsync(MessageType.PHASE_START, phaseStart));
 
         Assert.Null(exception);
+    }
+
+    [Fact]
+    public void SaveStatistics_CreatesCsvFileWithHeadersAndData()
+    {
+        var state = new ClientState();
+        var manager = CreateGameManager(state);
+
+        // Add a dummy stat via reflection since _gameStats is private
+        var statsField = typeof(GameManager).GetField(
+            "_gameStats",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var statsList = (System.Collections.IList)statsField!.GetValue(manager)!;
+        statsList.Add(new MctsSearchStats { Round = 1, Phase = PhaseType.SUPPLY_PHASE });
+
+        // SaveStatistics writes to a stats folder inside the current directory
+        var statsDir = Path.Combine(Directory.GetCurrentDirectory(), "stats");
+        if (Directory.Exists(statsDir))
+            Directory.Delete(statsDir, true);
+
+        manager.SaveStatistics();
+
+        Assert.True(Directory.Exists(statsDir));
+        var files = Directory.GetFiles(statsDir, "mcts_stats_*.csv");
+        Assert.Single(files);
+
+        var content = File.ReadAllText(files[0]);
+        Assert.Contains("Round,Phase,TimeTakenMs,Threads,Iterations,MaxDepth,NodesCreated,BestValue", content);
+
+        // Clean up
+        Directory.Delete(statsDir, true);
     }
 
     [Theory]

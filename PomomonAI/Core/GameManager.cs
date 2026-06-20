@@ -16,6 +16,7 @@ public class GameManager
     private readonly ServerConnectionService _network;
     private readonly AIConfig _config;
     private readonly MctsSearchManager _searchManager;
+    private readonly List<MctsSearchStats> _gameStats = new();
 
     /// <summary> Optimized simulation state for MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
@@ -180,14 +181,14 @@ public class GameManager
                     if (_state.PlayerId.HasValue)
                     {
                         Log.Info($"[Game] {phaseStart.Phase} started. Executing MCTS search...");
-
                         int baseTimeLimitMs = _config.ComplexityFactor * 95;
                         long currentTimeMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                         long remainingTimeMs = phaseStart.ActionEnd - currentTimeMs;
                         int actualTimeLimitMs = (int)Math.Min(baseTimeLimitMs, Math.Max(0, remainingTimeMs - 500));
                         _searchManager.SetTimeLimitMs(actualTimeLimitMs);
 
-                        var action = _searchManager.Search(ref SimState, _state.PlayerId.Value, _state.MatchConfig!, _state.BoardConfig!);
+                        var (action, stats) = _searchManager.Search(ref SimState, _state.PlayerId.Value, _state.MatchConfig!, _state.BoardConfig!);
+                        _gameStats.Add(stats);
                         var payloadData = action.ToPayload(phaseStart.Phase, in SimState);
 
                         if (payloadData != null)
@@ -240,6 +241,39 @@ public class GameManager
     {
         _isInitialized = false;
         IsPaused = false;
+        _gameStats.Clear();
         Initialize();
+    }
+
+    /// <summary>
+    /// Saves the accumulated MCTS statistics to a CSV file.
+    /// </summary>
+    public void SaveStatistics()
+    {
+        try
+        {
+            if (_gameStats.Count == 0)
+                return;
+
+            string dir = Path.Combine(Directory.GetCurrentDirectory(), "stats");
+            Directory.CreateDirectory(dir);
+
+            string filename = $"mcts_stats_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+            string path = Path.Combine(dir, filename);
+
+            using var writer = new StreamWriter(path);
+            writer.WriteLine("Round,Phase,TimeTakenMs,Threads,Iterations,MaxDepth,NodesCreated,BestValue");
+            foreach (var stat in _gameStats)
+            {
+                writer.WriteLine(
+                    $"{stat.Round},{stat.Phase},{stat.TimeTakenMs.ToString(System.Globalization.CultureInfo.InvariantCulture)},{stat.Threads},{stat.Iterations},{stat.MaxDepth},{stat.NodesCreated},{stat.BestValue.ToString(System.Globalization.CultureInfo.InvariantCulture)}"
+                );
+            }
+            Log.Info($"[GameManager] MCTS statistics saved to {path}");
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"[GameManager] Failed to save statistics: {ex.Message}");
+        }
     }
 }
