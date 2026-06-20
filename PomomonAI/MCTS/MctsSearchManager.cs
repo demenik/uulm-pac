@@ -11,7 +11,7 @@ namespace PomomonAI.MCTS;
 /// </summary>
 public class MctsSearchManager
 {
-    private readonly long _timeLimitTicks;
+    private long _timeLimitTicks;
     private readonly int _batchSize;
     private readonly MctsTree[] _trees;
 
@@ -49,6 +49,12 @@ public class MctsSearchManager
             _trees[i] = new MctsTree(maxNodesPerTree);
         }
     }
+
+    /// <summary>
+    /// Sets the time limit for the MCTS search.
+    /// </summary>
+    /// <param name="timeLimitMs">Maximum computation time in milliseconds.</param>
+    public void SetTimeLimitMs(int timeLimitMs) => _timeLimitTicks = timeLimitMs * Stopwatch.Frequency / 1000;
 
     /// <summary>
     /// Executes the parallel DUCT search and ensures it stops strictly within the time limit.

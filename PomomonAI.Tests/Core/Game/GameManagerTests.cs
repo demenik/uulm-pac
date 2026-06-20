@@ -172,4 +172,52 @@ public class GameManagerTests
 
         Assert.Null(exception);
     }
+
+    [Theory]
+    // 5000ms => expected limit is baseTimeLimitMs = 10 * 95 = 950ms
+    [InlineData(5000, 950)]
+    // 800ms => expected limit is 800 - 500 = 300ms
+    [InlineData(800, 300)]
+    // 300ms => expected limit is 0 (Math.Max(0, 300-500))
+    [InlineData(300, 0)]
+    public async Task HandleMessageAsync_PhaseStart_SetsDynamicTimeLimit(long remainingMs, int expectedLimitMs)
+    {
+        var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test", ComplexityFactor = 10 };
+        var state = new ClientState
+        {
+            PlayerId = Guid.NewGuid(),
+            MatchConfig = MatchConfig.Default,
+            BoardConfig = BoardConfig.Default
+        };
+        var network = new ServerConnectionService(config);
+        var manager = new GameManager(state, network, config);
+
+        var phaseStart = new PhaseStartData
+        {
+            Phase = PhaseType.MOVEMENT_PHASE,
+            ActionEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + remainingMs,
+            PhaseEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + remainingMs + 1000,
+            Round = 1
+        };
+
+        await manager.HandleMessageAsync(MessageType.PHASE_START, phaseStart);
+
+        long expectedTicks = expectedLimitMs * System.Diagnostics.Stopwatch.Frequency / 1000;
+
+        var searchManagerField = typeof(GameManager).GetField(
+            "_searchManager",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+        );
+        var searchManager = searchManagerField!.GetValue(manager);
+
+        var timeLimitField = searchManager!
+            .GetType()
+            .GetField(
+                "_timeLimitTicks",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance
+            );
+        long actualTicks = (long)timeLimitField!.GetValue(searchManager)!;
+
+        Assert.Equal(expectedTicks, actualTicks);
+    }
 }
