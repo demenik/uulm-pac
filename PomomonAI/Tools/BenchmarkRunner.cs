@@ -37,7 +37,7 @@ public static class BenchmarkRunner
 
         Log.Info("Running MCTS for 1 second...");
         var mctsManager = new MctsSearchManager(timeLimitMs: 1000, seed: 42);
-        MCTS.Action bestAction = mctsManager.Search(
+        var (bestAction, stats) = mctsManager.Search(
             ref state,
             playerId,
             MatchConfig.Default,
