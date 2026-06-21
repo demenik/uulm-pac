@@ -126,6 +126,9 @@ public struct Action : IEquatable<Action>
                             }
                         }
 
+                        if (fromX == action.MoveToX && fromY == action.MoveToY)
+                            continue;
+
                         movementData.Moves.Add(new MoveEntry
                         {
                             PomId = mapper.GetGuid(action.MovePomId),

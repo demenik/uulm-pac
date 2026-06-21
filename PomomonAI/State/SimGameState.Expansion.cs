@@ -226,6 +226,21 @@ public partial struct SimGameState
                         };
                     }
                 }
+
+                // "Stay" action to skip moving this Pom
+                if (count < buffer.Length)
+                {
+                    buffer[count++] = new Action
+                    {
+                        Type = ActionType.Movement,
+                        MovePomId = pom.PomId,
+                        MoveToX = pom.X,
+                        MoveToY = pom.Y,
+                        MoveWaterRoute = false,
+                    };
+                }
+
+                break;
             }
         }
     }

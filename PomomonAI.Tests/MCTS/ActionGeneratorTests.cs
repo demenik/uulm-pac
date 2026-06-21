@@ -99,7 +99,7 @@ public class ActionGeneratorTests
         Span<Action> buffer = stackalloc Action[10];
         int count = state.GetPossibleMoves(playerId, config, buffer);
 
-        Assert.Equal(4, count);
+        Assert.Equal(5, count);
         Assert.All(buffer.Slice(0, count).ToArray(), a =>
         {
             Assert.Equal(ActionType.Movement, a.Type);
