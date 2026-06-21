@@ -92,6 +92,7 @@ public class ComputeValueTests
         var enemyId = Guid.NewGuid();
 
         SimGameState.TotalArenas = 5;
+        SimGameState.DistToArenaMap.Clear();
 
         // Base state with equal berries/poms, but AI has a specific territory, enemy has nothing
         var stateAiHasTerritory = Helpers.CreateState(
@@ -135,5 +136,46 @@ public class ComputeValueTests
         double value = state.ComputeValue();
 
         Assert.Equal(1.0, value);
+    }
+
+    [Fact]
+    public void ComputeValue_PomsCloserToArena_ReturnsHigherValue()
+    {
+        var aiId = Guid.NewGuid();
+        var enemyId = Guid.NewGuid();
+
+        SimGameState.DistToArenaMap.Clear();
+        SimGameState.DistToArenaMap[(0, 0)] = 0; // Arena
+        SimGameState.DistToArenaMap[(1, 0)] = 1; // Close
+        SimGameState.DistToArenaMap[(2, 0)] = 5; // Far
+
+        // State 1: AI has Pom at (1,0) (close), Enemy has Pom at (2,0) (far)
+        var stateAiClose = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateAiClose.PomCount = 2;
+        stateAiClose.Poms[0] = new SimPom { OwnerId = aiId, X = 1, Y = 0 };
+        stateAiClose.Poms[1] = new SimPom { OwnerId = enemyId, X = 2, Y = 0 };
+
+        // State 2: AI has Pom at (2,0) (far), Enemy has Pom at (1,0) (close)
+        var stateAiFar = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateAiFar.PomCount = 2;
+        stateAiFar.Poms[0] = new SimPom { OwnerId = aiId, X = 2, Y = 0 };
+        stateAiFar.Poms[1] = new SimPom { OwnerId = enemyId, X = 1, Y = 0 };
+
+        double valAiClose = stateAiClose.ComputeValue();
+        double valAiFar = stateAiFar.ComputeValue();
+
+        Assert.True(valAiClose > valAiFar, "AI should have a higher score when its Pom is closer to an arena compared to the enemy.");
     }
 }
