@@ -70,17 +70,22 @@ public class StateApplyTests
     }
 
     [Fact]
-    public void AdvancePhase_ResetsActedThisPhase()
+    public void AdvancePhase_ResetsFlagsAndTolls()
     {
         var state = CreateEmptyState();
         state.Poms[0] = new SimPom { ActedThisPhase = true };
         state.Poms[1] = new SimPom { ActedThisPhase = true };
         state.PomCount = 2;
 
+        state.PaidWaterRoutes0 = ulong.MaxValue;
+        state.PaidWaterRoutes1 = ulong.MaxValue;
+
         state.AdvancePhase(MatchConfig.Default, new Random());
 
         Assert.False(state.Poms[0].ActedThisPhase);
         Assert.False(state.Poms[1].ActedThisPhase);
+        Assert.Equal(0ul, state.PaidWaterRoutes0);
+        Assert.Equal(0ul, state.PaidWaterRoutes1);
     }
 
     [Fact]

@@ -163,7 +163,7 @@ public class MovementStrategyTests
     }
 
     [Fact]
-    public void GenerateRandomMovementActions_ChecksWaterTollAndDeductsBerries()
+    public void GenerateRandomMovementActions_RespectsWaterToll()
     {
         var aiId = Guid.NewGuid();
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
@@ -184,19 +184,8 @@ public class MovementStrategyTests
         // Force seed that decides to move
         var random = new Random(1);
 
-        PomomonAI.MCTS.Action move1 = default;
-        for (int i = 0; i < 50; i++)
-        {
-            if (state.TryGetRandomMovementAction(aiId, config, board, random, out move1) && move1.Type == ActionType.Movement)
-            {
-                break;
-            }
-        }
-
-        // Cannot afford water route, and neighbor (0,0) does not exist (not in Poms or we assume only (3,3) is chosen if we force it, wait)
-        // If (0,0) is available, it might move there instead of (3,3) because (0,0) is free.
-        // Let's remove neighbor (0,0) from board config for tile (1,0) to force water route check!
         board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
+        state.WaterRouteToll = 2;
 
         bool foundMove = false;
         for (int i = 0; i < 50; i++)
@@ -207,7 +196,7 @@ public class MovementStrategyTests
                 break;
             }
         }
-        Assert.False(foundMove);
+        Assert.False(foundMove); // Cannot afford
 
         // Now increase berries to 3 (can afford toll)
         state.Player.OwnedBerries = 3;
@@ -226,6 +215,53 @@ public class MovementStrategyTests
         Assert.Equal(3, validMove.MoveToX);
         Assert.Equal(3, validMove.MoveToY);
         Assert.True(validMove.MoveWaterRoute);
+    }
+
+    [Fact]
+    public void GenerateRandomMovementActions_IgnoresTollIfAlreadyPaid()
+    {
+        var aiId = Guid.NewGuid();
+        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
+        state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 1 }; // Cannot afford toll
+
+        var pomId = Guid.NewGuid();
+        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
+        state.PomCount = 1;
+
+        var (config, board) = CreateConfigs();
+
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
+        SimGameState.TileTypeMap[(3, 3)] = TileType.NORMAL;
+
+        SimGameState.InitializeWaterRoutes(board.WaterRoutes);
+        state.WaterRouteToll = 2;
+
+        // Mark the route as paid
+        if (SimGameState.WaterRouteIdMap.TryGetValue(((1, 0), (3, 3)), out int routeId))
+        {
+            state.MarkWaterRoutePaid(routeId);
+        }
+
+        board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
+
+        var random = new Random(1);
+
+        bool foundMove = false;
+        PomomonAI.MCTS.Action move = default;
+        for (int i = 0; i < 50; i++)
+        {
+            if (state.TryGetRandomMovementAction(aiId, config, board, random, out move) && move.Type == ActionType.Movement)
+            {
+                foundMove = true;
+                break;
+            }
+        }
+
+        Assert.True(foundMove);
+        Assert.Equal(3, move.MoveToX);
+        Assert.Equal(3, move.MoveToY);
+        Assert.True(move.MoveWaterRoute);
     }
 
     [Fact]

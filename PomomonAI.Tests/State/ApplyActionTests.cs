@@ -64,6 +64,92 @@ public class ApplyActionTests
     }
 
     [Fact]
+    public void ApplyMovementAction_WaterRoute_DeductsBerriesAndMarksPaid()
+    {
+        var state = CreateEmptyState();
+        var ownerId = Guid.NewGuid();
+        var pomId = Guid.NewGuid();
+
+        state.Player = new SimPlayer { PlayerId = ownerId, OwnedBerries = 10, SpentBerries = 0 };
+        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
+        state.PomCount = 1;
+
+        SimGameState.InitializeWaterRoutes(new List<List<Coordinate>>
+        {
+            new List<Coordinate> { new Coordinate { X = 1, Y = 1 }, new Coordinate { X = 3, Y = 4 } }
+        });
+
+        var config = MatchConfig.Default;
+        config.Economy.Cost.WaterRoutes = 2;
+
+        var action = new Action
+        {
+            Type = ActionType.Movement,
+            MovePomId = pomId,
+            MoveToX = 3,
+            MoveToY = 4,
+            MoveWaterRoute = true
+        };
+
+        state.WaterRouteToll = 2;
+        state.ApplyMovementAction(ownerId, ref action, config);
+
+        Assert.Equal(3, state.Poms[0].X);
+        Assert.Equal(4, state.Poms[0].Y);
+        Assert.Equal(8, state.Player.OwnedBerries);
+        Assert.Equal(2, state.Player.SpentBerries);
+        Assert.True(state.IsWaterRoutePaid(0));
+    }
+
+    [Fact]
+    public void ApplyMovementAction_WaterRouteAlreadyPaid_DoesNotDeductBerries()
+    {
+        var state = CreateEmptyState();
+        var ownerId = Guid.NewGuid();
+        var pomId = Guid.NewGuid();
+
+        state.Player = new SimPlayer { PlayerId = ownerId, OwnedBerries = 10, SpentBerries = 0 };
+        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
+        state.PomCount = 1;
+
+        SimGameState.InitializeWaterRoutes(new List<List<Coordinate>>
+        {
+            new List<Coordinate> { new Coordinate { X = 1, Y = 1 }, new Coordinate { X = 3, Y = 4 } }
+        });
+        state.MarkWaterRoutePaid(0);
+
+        var config = MatchConfig.Default;
+        config.Economy.Cost.WaterRoutes = 2;
+
+        var action = new Action
+        {
+            Type = ActionType.Movement,
+            MovePomId = pomId,
+            MoveToX = 3,
+            MoveToY = 4,
+            MoveWaterRoute = true
+        };
+
+        state.WaterRouteToll = 2;
+        state.ApplyMovementAction(ownerId, ref action, config);
+
+        Assert.Equal(3, state.Poms[0].X);
+        Assert.Equal(4, state.Poms[0].Y);
+        Assert.Equal(10, state.Player.OwnedBerries);
+        Assert.Equal(0, state.Player.SpentBerries);
+    }
+
+    [Fact]
+    public void IsWaterRoutePaid_OutOfBounds_ReturnsTrue()
+    {
+        var state = CreateEmptyState();
+
+        // Ensure index out of bounds doesn't crash but correctly handles fallback
+        bool isPaid = state.IsWaterRoutePaid(128);
+        Assert.True(isPaid);
+    }
+
+    [Fact]
     public void ApplyFightingAction_CallsCombatEvaluator()
     {
         SimCombatEvaluator.ClearCache();
