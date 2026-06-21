@@ -45,6 +45,12 @@ public partial struct SimGameState
     /// <summary> Cached toll cost for using a water route, updated at the start of the search. </summary>
     public int WaterRouteToll = 0;
 
+    /// <summary> Bitmask for paid water routes (IDs 0-63). </summary>
+    public ulong PaidWaterRoutes0;
+
+    /// <summary> Bitmask for paid water routes (IDs 64-127). </summary>
+    public ulong PaidWaterRoutes1;
+
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
     public static Dictionary<(int X, int Y), TileType> TileTypeMap = new();
 
@@ -57,8 +63,30 @@ public partial struct SimGameState
     /// <summary> Global static water route connectivity matrix configured at session join. </summary>
     public static HashSet<((int X, int Y), (int X, int Y))> WaterRouteMap = new();
 
+    /// <summary> Global static water route ID map configured at session join. </summary>
+    public static Dictionary<((int X, int Y), (int X, int Y)), int> WaterRouteIdMap = new();
+
     /// <summary> Total number of arenas on the board. Configured at session join. </summary>
     public static int TotalArenas = 0;
+
+    /// <summary> Checks if the water route is already paid this phase. </summary>
+    public readonly bool IsWaterRoutePaid(int routeId)
+    {
+        if (routeId < 64)
+            return (PaidWaterRoutes0 & (1UL << routeId)) != 0;
+        else if (routeId < 128)
+            return (PaidWaterRoutes1 & (1UL << (routeId - 64))) != 0;
+        return true;
+    }
+
+    /// <summary> Marks a water route as paid. </summary>
+    public void MarkWaterRoutePaid(int routeId)
+    {
+        if (routeId < 64)
+            PaidWaterRoutes0 |= (1UL << routeId);
+        else if (routeId < 128)
+            PaidWaterRoutes1 |= (1UL << (routeId - 64));
+    }
 
     /// <summary>
     /// Creates a new state with externally pre-allocated arrays.
@@ -89,6 +117,8 @@ public partial struct SimGameState
         target.TerritoryCount = TerritoryCount;
         target.CurrentPhase = CurrentPhase;
         target.CurrentRound = CurrentRound;
+        target.PaidWaterRoutes0 = PaidWaterRoutes0;
+        target.PaidWaterRoutes1 = PaidWaterRoutes1;
 
         Enemies.AsSpan(0, EnemyCount).CopyTo(target.Enemies);
         Poms.AsSpan(0, PomCount).CopyTo(target.Poms);
@@ -205,25 +235,47 @@ public partial struct SimGameState
 
         if (action.MoveWaterRoute)
         {
-            int toll = WaterRouteToll;
-            if (Player.PlayerId == playerId)
+            int fromX = 0, fromY = 0;
+            for (int i = 0; i < PomCount; i++)
             {
-                if (toll > Player.OwnedBerries) return;
-                Player.OwnedBerries -= toll;
-                Player.SpentBerries += toll;
-            }
-            else
-            {
-                for (int i = 0; i < EnemyCount; i++)
+                if (Poms[i].PomId == action.MovePomId)
                 {
-                    if (Enemies[i].PlayerId == playerId)
-                    {
-                        if (toll > Enemies[i].OwnedBerries) return;
-                        Enemies[i].OwnedBerries -= toll;
-                        Enemies[i].SpentBerries += toll;
-                        break;
-                    }
+                    fromX = Poms[i].X;
+                    fromY = Poms[i].Y;
+                    break;
                 }
+            }
+
+            int routeId = -1;
+            if (WaterRouteIdMap.TryGetValue(((fromX, fromY), (action.MoveToX, action.MoveToY)), out int id))
+                routeId = id;
+
+            if (routeId != -1 && !IsWaterRoutePaid(routeId))
+            {
+                int toll = WaterRouteToll;
+                if (Player.PlayerId == playerId)
+                {
+                    if (toll > Player.OwnedBerries) return;
+                    Player.OwnedBerries -= toll;
+                    Player.SpentBerries += toll;
+                }
+                else
+                {
+                    bool found = false;
+                    for (int i = 0; i < EnemyCount; i++)
+                    {
+                        if (Enemies[i].PlayerId == playerId)
+                        {
+                            if (toll > Enemies[i].OwnedBerries) return;
+                            Enemies[i].OwnedBerries -= toll;
+                            Enemies[i].SpentBerries += toll;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) return;
+                }
+                MarkWaterRoutePaid(routeId);
             }
         }
 
@@ -255,11 +307,13 @@ public partial struct SimGameState
     /// <summary>
     /// Initializes the static water route connectivity matrix.
     /// </summary>
-    public static void InitializeWaterRoutes(System.Collections.Generic.List<System.Collections.Generic.List<Coordinate>>? waterRoutes)
+    public static void InitializeWaterRoutes(List<List<Coordinate>>? waterRoutes)
     {
         WaterRouteMap.Clear();
+        WaterRouteIdMap.Clear();
         if (waterRoutes != null)
         {
+            int currentId = 0;
             foreach (var route in waterRoutes)
             {
                 if (route.Count < 2) continue;
@@ -270,6 +324,9 @@ public partial struct SimGameState
 
                 WaterRouteMap.Add(((startX, startY), (endX, endY)));
                 WaterRouteMap.Add(((endX, endY), (startX, startY)));
+
+                WaterRouteIdMap[((startX, startY), (endX, endY))] = currentId++;
+                WaterRouteIdMap[((endX, endY), (startX, startY))] = currentId++;
             }
         }
     }
@@ -277,5 +334,9 @@ public partial struct SimGameState
     /// <summary>
     /// Clears the static water route map. Use only for testing.
     /// </summary>
-    public static void ClearWaterRoutes() => WaterRouteMap.Clear();
+    public static void ClearWaterRoutes()
+    {
+        WaterRouteMap.Clear();
+        WaterRouteIdMap.Clear();
+    }
 }

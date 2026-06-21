@@ -281,7 +281,19 @@ public partial struct SimGameState
 
                 bool isWater = WaterRouteMap.Contains(((pom.X, pom.Y), (neighbor.x, neighbor.y)));
 
-                if (isWater && remainingBerries < waterRouteToll)
+                bool routePaid = false;
+                if (
+                    isWater
+                    && WaterRouteIdMap.TryGetValue(
+                        ((pom.X, pom.Y), (neighbor.x, neighbor.y)),
+                        out int routeId
+                    )
+                )
+                {
+                    routePaid = IsWaterRoutePaid(routeId);
+                }
+
+                if (isWater && !routePaid && remainingBerries < waterRouteToll)
                     continue;
 
                 validNeighbors[validCount++] = (neighbor.x, neighbor.y);

@@ -333,6 +333,9 @@ public partial struct SimGameState
         for (int i = 0; i < PomCount; i++)
             Poms[i].ActedThisPhase = false;
 
+        PaidWaterRoutes0 = 0;
+        PaidWaterRoutes1 = 0;
+
         switch (CurrentPhase)
         {
             case PhaseType.SUPPLY_PHASE:

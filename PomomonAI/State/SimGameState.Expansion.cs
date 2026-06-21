@@ -170,7 +170,19 @@ public partial struct SimGameState
                                 ((pom.X, pom.Y), (neighbors[n].X, neighbors[n].Y))
                             );
 
-                        if (isWater && myBerries < waterRouteCost)
+                        bool routePaid = false;
+                        if (
+                            isWater
+                            && SimGameState.WaterRouteIdMap.TryGetValue(
+                                ((pom.X, pom.Y), (neighbors[n].X, neighbors[n].Y)),
+                                out int routeId
+                            )
+                        )
+                        {
+                            routePaid = IsWaterRoutePaid(routeId);
+                        }
+
+                        if (isWater && !routePaid && myBerries < waterRouteCost)
                             continue;
 
                         // Check team Pom capacity for the target territory
