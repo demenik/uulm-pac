@@ -21,7 +21,7 @@ public class ActionGeneratorTests
         var config = CreateMatchConfig();
         Span<Action> buffer = stackalloc Action[10];
 
-        int count = state.GetPossibleMoves(Guid.NewGuid(), config, buffer);
+        int count = state.GetPossibleMoves((short)Random.Shared.Next(1, 10000), config, buffer);
 
         Assert.Equal(1, count);
         Assert.Equal(ActionType.None, buffer[0].Type);
@@ -32,7 +32,7 @@ public class ActionGeneratorTests
     {
         var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
         var config = CreateMatchConfig();
-        var playerId = Guid.NewGuid();
+        short playerId = (short)Random.Shared.Next(1, 10000);
 
         state.Player = new SimPlayer { PlayerId = playerId, OwnedBerries = 8 };
         state.Territories[0] = new SimTerritory { OwnerId = playerId, X = 1, Y = 1 };
@@ -62,8 +62,8 @@ public class ActionGeneratorTests
     {
         var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
         var config = CreateMatchConfig();
-        var playerId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short playerId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
 
         state.Player = new SimPlayer { PlayerId = playerId, OwnedBerries = 0 };
         state.Enemies[0] = new SimPlayer { PlayerId = enemyId, OwnedBerries = 5 };
@@ -87,8 +87,8 @@ public class ActionGeneratorTests
     {
         var state = Helpers.CreateEmptyState(PhaseType.MOVEMENT_PHASE);
         var config = CreateMatchConfig();
-        var playerId = Guid.NewGuid();
-        var pomId = Guid.NewGuid();
+        short playerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
 
         SimGameState.NeighborMap = new Dictionary<(int, int), (int, int)[]>();
         SimGameState.NeighborMap[(2, 2)] = new[] { (2, 1), (3, 2), (2, 3), (1, 2) }; // 4 mock neighbors
@@ -117,8 +117,8 @@ public class ActionGeneratorTests
     {
         var state = Helpers.CreateEmptyState(PhaseType.FIGHT_PHASE);
         var config = CreateMatchConfig();
-        var playerId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short playerId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
 
         state.Poms[0] = new SimPom { OwnerId = playerId, X = 3, Y = 3 };
         state.Poms[1] = new SimPom { OwnerId = enemyId, X = 3, Y = 3 }; // Target

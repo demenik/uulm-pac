@@ -15,7 +15,7 @@ public class MctsExpanderTests
 
         var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
         var config = MatchConfig.Default;
-        var playerId = Guid.NewGuid();
+        short playerId = (short)Random.Shared.Next(1, 10000);
 
         state.Player = new SimPlayer { PlayerId = playerId, OwnedBerries = 10 };
         state.Territories[0] = new SimTerritory { OwnerId = playerId, X = 0, Y = 0 };
@@ -59,7 +59,7 @@ public class MctsExpanderTests
 
         var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
         var config = MatchConfig.Default;
-        var playerId = Guid.NewGuid();
+        short playerId = (short)Random.Shared.Next(1, 10000);
 
         state.Player = new SimPlayer { PlayerId = playerId, OwnedBerries = 10 };
         state.Territories[0] = new SimTerritory { OwnerId = playerId, X = 0, Y = 0 };
@@ -88,7 +88,7 @@ public class MctsExpanderTests
         int rootIndex = tree.AllocateNode(-1, -1);
 
         var state = Helpers.CreateEmptyState(PhaseType.PLACEMENT_PHASE);
-        state.Player = new SimPlayer { PlayerId = Guid.NewGuid(), OwnedBerries = 100 };
+        state.Player = new SimPlayer { PlayerId = (short)Random.Shared.Next(1, 10000), OwnedBerries = 100 };
         state.Territories[0] = new SimTerritory { OwnerId = state.Player.PlayerId, X = 0, Y = 0 };
         state.TerritoryCount = 1;
 

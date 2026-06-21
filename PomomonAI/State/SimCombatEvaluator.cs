@@ -102,7 +102,7 @@ public static class SimCombatEvaluator
     /// <param name="random">Random number generator.</param>
     public static void ResolveCombat(
         ref SimGameState state,
-        Guid attackerId,
+        short attackerId,
         ref MCTS.Action action,
         MatchConfig config,
         Random random
@@ -110,7 +110,7 @@ public static class SimCombatEvaluator
     {
         InitializeCache(config);
 
-        Guid defenderId = action.FightTargetId;
+        short defenderId = action.FightTargetId;
         int x = action.FightX;
         int y = action.FightY;
 
@@ -246,7 +246,7 @@ public static class SimCombatEvaluator
 
     private static void DistributeLosses(
         ref SimGameState state,
-        Guid ownerId,
+        short ownerId,
         int x,
         int y,
         float epvLoss,

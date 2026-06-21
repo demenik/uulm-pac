@@ -27,7 +27,7 @@ public class PlacementStrategyTests
     [Fact]
     public void GenerateRandomPlacementActions_NoOwnedTerritories_ReturnsEmpty()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
 
@@ -42,7 +42,7 @@ public class PlacementStrategyTests
     [Fact]
     public void GenerateRandomPlacementActions_NoBerries_ReturnsEmpty()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 0 };
         state.Territories[0] = new SimTerritory { X = 0, Y = 0, OwnerId = aiId };
@@ -59,7 +59,7 @@ public class PlacementStrategyTests
     [Fact]
     public void GenerateRandomPlacementActions_RespectsBerryBudget()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 7 }; // Can place at most 7 cost
         state.Territories[0] = new SimTerritory { X = 1, Y = 1, OwnerId = aiId };
@@ -88,16 +88,16 @@ public class PlacementStrategyTests
     [Fact]
     public void GenerateRandomPlacementActions_RespectsTerritoryCapacityLimit()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 100 }; // infinite budget
         state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = aiId };
         state.TerritoryCount = 1;
 
         // Current Poms: 3 Water Poms already on (2,2)
-        state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER };
-        state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER };
-        state.Poms[2] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER };
+        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER };
+        state.Poms[1] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER };
+        state.Poms[2] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER };
         state.PomCount = 3;
 
         // Static maps: NORMAL limit = 5. So we can add at most 2 new Poms.
@@ -122,7 +122,7 @@ public class PlacementStrategyTests
     [Fact]
     public void GenerateRandomPlacementActions_RoughlyRespectsTerrainType()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[100], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 20 };
         state.Territories[0] = new SimTerritory { X = 0, Y = 0, OwnerId = aiId };

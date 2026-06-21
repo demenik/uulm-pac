@@ -6,10 +6,10 @@ namespace PomomonAI.State;
 public struct SimPom
 {
     /// <summary> Unique identifier for this Pom. </summary>
-    public Guid PomId;
+    public short PomId;
 
     /// <summary> ID of the owning player. </summary>
-    public Guid OwnerId;
+    public short OwnerId;
 
     /// <summary> Element type (FIRE, WATER, PLANT). </summary>
     public PomType Type;
@@ -28,11 +28,12 @@ public struct SimPom
 
     /// <summary> Converts a PomomonShared Pom class to a SimPom struct. </summary>
     /// <param name="pom">The source Pom instance from PomomonShared.</param>
-    public static SimPom FromPom(Pom pom) =>
+    /// <param name="mapper">The GuidMapper to map the IDs.</param>
+    public static SimPom FromPom(Pom pom, GuidMapper mapper) =>
         new()
         {
-            PomId = pom.PomId,
-            OwnerId = pom.OwnerId,
+            PomId = mapper.GetOrAdd(pom.PomId),
+            OwnerId = mapper.GetOrAdd(pom.OwnerId),
             Type = pom.Type,
             X = pom.X,
             Y = pom.Y,

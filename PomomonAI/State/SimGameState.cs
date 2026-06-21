@@ -107,7 +107,7 @@ public partial struct SimGameState
         PomCount = 0;
         TerritoryCount = 0;
         CurrentPhase = PhaseType.SUPPLY_PHASE;
-        Player = default;
+        Player = new SimPlayer { PlayerId = -1 };
     }
 
     /// <summary> Fast-clones this state into a pre-allocated target (no heap alloc). </summary>
@@ -133,7 +133,7 @@ public partial struct SimGameState
     /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration to query Pom costs.</param>
     /// <param name="random">The random number generator to use.</param>
-    public void ApplyAction(Guid playerId, ref MCTS.Action action, MatchConfig config, Random random)
+    public void ApplyAction(short playerId, ref MCTS.Action action, MatchConfig config, Random random)
     {
         switch (action.Type)
         {
@@ -153,7 +153,7 @@ public partial struct SimGameState
     /// <param name="playerId">The ID of the player performing the action.</param>
     /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration to query Pom costs.</param>
-    public void ApplyPlacementAction(Guid playerId, ref MCTS.Action action, MatchConfig config)
+    public void ApplyPlacementAction(short playerId, ref MCTS.Action action, MatchConfig config)
     {
         if (action.Type != ActionType.Placement)
             return;
@@ -191,7 +191,7 @@ public partial struct SimGameState
         {
             Poms[PomCount++] = new SimPom
             {
-                PomId = Guid.NewGuid(),
+                PomId = (short)(1000 + PomCount),
                 OwnerId = playerId,
                 Type = PomType.WATER,
                 X = action.PlaceX,
@@ -204,7 +204,7 @@ public partial struct SimGameState
         {
             Poms[PomCount++] = new SimPom
             {
-                PomId = Guid.NewGuid(),
+                PomId = (short)(1000 + PomCount),
                 OwnerId = playerId,
                 Type = PomType.PLANT,
                 X = action.PlaceX,
@@ -217,7 +217,7 @@ public partial struct SimGameState
         {
             Poms[PomCount++] = new SimPom
             {
-                PomId = Guid.NewGuid(),
+                PomId = (short)(1000 + PomCount),
                 OwnerId = playerId,
                 Type = PomType.FIRE,
                 X = action.PlaceX,
@@ -231,7 +231,7 @@ public partial struct SimGameState
     /// <param name="playerId">The ID of the player performing the action.</param>
     /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration.</param>
-    public void ApplyMovementAction(Guid playerId, ref MCTS.Action action, MatchConfig config)
+    public void ApplyMovementAction(short playerId, ref MCTS.Action action, MatchConfig config)
     {
         if (action.Type != ActionType.Movement)
             return;
@@ -299,7 +299,12 @@ public partial struct SimGameState
     /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration.</param>
     /// <param name="random">The random number generator to use.</param>
-    public void ApplyFightingAction(Guid playerId, ref MCTS.Action action, MatchConfig config, Random random)
+    public void ApplyFightingAction(
+        short playerId,
+        ref MCTS.Action action,
+        MatchConfig config,
+        Random random
+    )
     {
         if (action.Type != ActionType.Fighting)
             return;

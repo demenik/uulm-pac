@@ -55,7 +55,7 @@ public class MovementStrategyTests
     [Fact]
     public void GenerateRandomMovementActions_NoOwnedPoms_ReturnsEmpty()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
 
@@ -70,10 +70,10 @@ public class MovementStrategyTests
     [Fact]
     public void GenerateRandomMovementActions_MovesToNeighboringFields()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
-        var pomId = Guid.NewGuid();
+        short pomId = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
         state.PomCount = 1;
 
@@ -99,10 +99,10 @@ public class MovementStrategyTests
     [Fact]
     public void GenerateRandomMovementActions_IgnoresPomsThatAlreadyActed()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
-        var pomId = Guid.NewGuid();
+        short pomId = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER, ActedThisPhase = true };
         state.PomCount = 1;
 
@@ -121,17 +121,17 @@ public class MovementStrategyTests
     [Fact]
     public void GenerateRandomMovementActions_RespectsTargetCapacityLimit()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
 
-        var pomToMove = Guid.NewGuid();
+        var pomToMove = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomToMove, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
 
         // Target territory (1,0) is already full (limit 5)
         for (int i = 1; i <= 5; i++)
         {
-            state.Poms[i] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
+            state.Poms[i] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
         }
         state.PomCount = 6;
         state.Territories[0] = new SimTerritory { X = 1, Y = 0 };
@@ -165,11 +165,11 @@ public class MovementStrategyTests
     [Fact]
     public void GenerateRandomMovementActions_RespectsWaterToll()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 1 }; // toll is 2, so cannot afford
 
-        var pomId = Guid.NewGuid();
+        short pomId = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
         state.PomCount = 1;
 
@@ -220,11 +220,11 @@ public class MovementStrategyTests
     [Fact]
     public void GenerateRandomMovementActions_IgnoresTollIfAlreadyPaid()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 1 }; // Cannot afford toll
 
-        var pomId = Guid.NewGuid();
+        short pomId = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
         state.PomCount = 1;
 
@@ -267,10 +267,10 @@ public class MovementStrategyTests
     [Fact]
     public void GenerateRandomMovementActions_LargeMatrix_UsesHeapAllocationFallback()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
-        var pomId = Guid.NewGuid();
+        short pomId = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
         state.PomCount = 1;
 

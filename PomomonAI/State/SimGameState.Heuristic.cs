@@ -167,15 +167,15 @@ public partial struct SimGameState
 
     private readonly void CalculateTerritoryFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors)
     {
-        Guid aiPlayerId = Player.PlayerId;
+        short aiPlayerId = Player.PlayerId;
 
         for (int i = 0; i < TerritoryCount; i++)
         {
             ref var t = ref Territories[i];
-            if (!t.OwnerId.HasValue) continue;
+            if (t.OwnerId == -1) continue;
             var type = t.TileType;
 
-            if (t.OwnerId.Value == aiPlayerId)
+            if (t.OwnerId == aiPlayerId)
             {
                 switch (type)
                 {
@@ -188,7 +188,7 @@ public partial struct SimGameState
             {
                 for (int e = 0; e < EnemyCount; e++)
                 {
-                    if (Enemies[e].PlayerId == t.OwnerId.Value)
+                    if (Enemies[e].PlayerId == t.OwnerId)
                     {
                         switch (type)
                         {
@@ -205,7 +205,7 @@ public partial struct SimGameState
 
     private readonly void CalculatePomFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors)
     {
-        Guid aiPlayerId = Player.PlayerId;
+        short aiPlayerId = Player.PlayerId;
         int maxDistReward = 10; // Max reward for a pom directly on the arena
 
         int myFire = 0, myWater = 0, myPlant = 0;

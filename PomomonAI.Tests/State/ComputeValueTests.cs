@@ -9,7 +9,7 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_NoEnemies_ReturnsPositive()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(aiId, aiBerries: 10, enemies: [], pomsByOwner: [(aiId, 2)]);
 
         double value = state.ComputeValue();
@@ -22,7 +22,7 @@ public class ComputeValueTests
     [InlineData(0, 10)]
     public void ComputeValue_Eliminated_ReturnsMinValue(int pomCount, int berries)
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(aiId, berries, enemies: [], pomsByOwner: [(aiId, pomCount)]);
 
         double value = state.ComputeValue();
@@ -33,8 +33,8 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_AheadOfEnemy_ReturnsPositive()
     {
-        var aiId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(
             aiId,
             aiBerries: 10,
@@ -50,8 +50,8 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_BehindEnemy_ReturnsNegative()
     {
-        var aiId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(
             aiId,
             aiBerries: 5,
@@ -67,9 +67,9 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_MultipleEnemies_ComparesWithStrongestEnemy()
     {
-        var aiId = Guid.NewGuid();
-        var enemyWeak = Guid.NewGuid();
-        var enemyStrong = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyWeak = 1;
+        short enemyStrong = 2;
         var state = Helpers.CreateState(
             aiId,
             aiBerries: 5,
@@ -88,8 +88,8 @@ public class ComputeValueTests
     [InlineData(TileType.NORMAL)]
     public void ComputeValue_WithTerritories_CorrectlyPrioritizes(TileType tileType)
     {
-        var aiId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
 
         SimGameState.TotalArenas = 5;
         SimGameState.DistToArenaMap.Clear();
@@ -122,7 +122,7 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_ControlsAllArenas_ReturnsOne()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         SimGameState.TotalArenas = 2;
 
         var state = Helpers.CreateState(
@@ -141,8 +141,8 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_PomsCloserToArena_ReturnsHigherValue()
     {
-        var aiId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
 
         SimGameState.DistToArenaMap.Clear();
         SimGameState.DistToArenaMap[(0, 0)] = 0; // Arena
@@ -182,8 +182,8 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_PomOnFavorableTerrain_ReturnsHigherValue()
     {
-        var aiId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
 
         SimGameState.TerrainTypeMap.Clear();
         SimGameState.TerrainTypeMap[(1, 0)] = TerrainType.SAVANNA; // Favorable for FIRE
@@ -222,8 +222,8 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_TypeAdvantage_ReturnsHigherValue()
     {
-        var aiId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
 
         // State 1: AI has WATER, Enemy has FIRE (AI has advantage)
         var stateAiAdvantage = Helpers.CreateState(

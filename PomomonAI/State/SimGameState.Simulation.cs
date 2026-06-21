@@ -34,7 +34,7 @@ public partial struct SimGameState
     /// <param name="action">The generated placement action, if successful.</param>
     /// <returns>True if a valid placement action was generated, false otherwise.</returns>
     public readonly bool TryGetRandomPlacementAction(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Random random,
         out MCTS.Action action
@@ -182,7 +182,7 @@ public partial struct SimGameState
     /// <param name="action">The generated movement action, if successful.</param>
     /// <returns>True if a valid movement action was generated, false otherwise.</returns>
     public readonly bool TryGetRandomMovementAction(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         BoardConfig boardConfig,
         Random random,
@@ -328,7 +328,7 @@ public partial struct SimGameState
     /// <param name="action">The generated fight action, if successful.</param>
     /// <returns>True if a valid fight action was generated, false otherwise.</returns>
     public readonly bool TryGetRandomFightAction(
-        Guid playerId,
+        short playerId,
         Random random,
         out MCTS.Action action
     )
@@ -351,7 +351,7 @@ public partial struct SimGameState
             matrixSize <= 16384 ? stackalloc int[matrixSize] : new int[matrixSize];
         playerPomCounts.Clear();
 
-        int GetPlayerIndex(Guid id)
+        int GetPlayerIndex(short id)
         {
             if (id == playerId)
                 return 0;
@@ -383,7 +383,8 @@ public partial struct SimGameState
             }
         }
 
-        Span<(int x, int y, Guid enemyId)> candidates = stackalloc (int, int, Guid)[TerritoryCount * enemyCount];
+        Span<(int x, int y, short enemyId)> candidates =
+            stackalloc (int, int, short)[TerritoryCount * enemyCount];
         int candidatesCount = 0;
 
         for (int t = 0; t < TerritoryCount; t++)
@@ -426,7 +427,7 @@ public partial struct SimGameState
         };
     }
 
-    private readonly int GetPlayerBerries(Guid playerId)
+    private readonly int GetPlayerBerries(short playerId)
     {
         if (Player.PlayerId == playerId)
             return Player.OwnedBerries;
@@ -439,7 +440,7 @@ public partial struct SimGameState
     }
 
     /// <summary> Returns true if the specified player is disqualified. </summary>
-    public readonly bool IsPlayerDisqualified(Guid playerId)
+    public readonly bool IsPlayerDisqualified(short playerId)
     {
         if (Player.PlayerId == playerId)
             return Player.IsDisqualified;

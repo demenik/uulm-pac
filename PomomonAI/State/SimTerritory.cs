@@ -5,8 +5,8 @@ namespace PomomonAI.State;
 /// <summary> Struct representing a territory on the board. </summary>
 public struct SimTerritory
 {
-    /// <summary> ID of the owning player. Is null if unclaimed. </summary>
-    public Guid? OwnerId;
+    /// <summary> ID of the owning player. Is -1 if unclaimed. </summary>
+    public short OwnerId;
 
     /// <summary> X-coordinate on the board. </summary>
     public int X;
@@ -22,14 +22,17 @@ public struct SimTerritory
 
     /// <summary> Converts a PomomonShared Territory class to a SimTerritory struct. </summary>
     /// <param name="territory">The source Territory instance from PomomonShared.</param>
-    public static SimTerritory FromTerritory(Territory territory)
+    /// <param name="mapper">The GuidMapper to map the IDs.</param>
+    public static SimTerritory FromTerritory(Territory territory, GuidMapper mapper)
     {
         SimGameState.TileTypeMap.TryGetValue((territory.X, territory.Y), out var tileType);
         SimGameState.TerrainTypeMap.TryGetValue((territory.X, territory.Y), out var terrainType);
 
         return new SimTerritory
         {
-            OwnerId = territory.OwnerId,
+            OwnerId = territory.OwnerId.HasValue
+                ? mapper.GetOrAdd(territory.OwnerId.Value)
+                : (short)-1,
             X = territory.X,
             Y = territory.Y,
             TileType = tileType,

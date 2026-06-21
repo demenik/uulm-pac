@@ -15,8 +15,8 @@ public class ApplyActionTests
     public void ApplyMovementAction_UpdatesPomCoordinates()
     {
         var state = CreateEmptyState();
-        var ownerId = Guid.NewGuid();
-        var pomId = Guid.NewGuid();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
         state.PomCount = 1;
@@ -40,9 +40,9 @@ public class ApplyActionTests
     public void ApplyMovementAction_IgnoresIfPomDoesNotBelongToPlayer()
     {
         var state = CreateEmptyState();
-        var ownerId = Guid.NewGuid();
-        var otherPlayerId = Guid.NewGuid();
-        var pomId = Guid.NewGuid();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short otherPlayerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
         state.PomCount = 1;
@@ -67,8 +67,8 @@ public class ApplyActionTests
     public void ApplyMovementAction_WaterRoute_DeductsBerriesAndMarksPaid()
     {
         var state = CreateEmptyState();
-        var ownerId = Guid.NewGuid();
-        var pomId = Guid.NewGuid();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Player = new SimPlayer { PlayerId = ownerId, OwnedBerries = 10, SpentBerries = 0 };
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
@@ -105,8 +105,8 @@ public class ApplyActionTests
     public void ApplyMovementAction_WaterRouteAlreadyPaid_DoesNotDeductBerries()
     {
         var state = CreateEmptyState();
-        var ownerId = Guid.NewGuid();
-        var pomId = Guid.NewGuid();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Player = new SimPlayer { PlayerId = ownerId, OwnedBerries = 10, SpentBerries = 0 };
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
@@ -154,8 +154,8 @@ public class ApplyActionTests
     {
         SimCombatEvaluator.ClearCache();
         var state = CreateEmptyState();
-        var attackerId = Guid.NewGuid();
-        var defenderId = Guid.NewGuid();
+        short attackerId = (short)Random.Shared.Next(1, 10000);
+        short defenderId = (short)Random.Shared.Next(1, 10000);
 
         state.Poms[0] = new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 2, Y = 2 };
         state.Poms[1] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 2, Y = 2 };
@@ -187,8 +187,8 @@ public class ApplyActionTests
     public void ApplyAction_RoutesCorrectly()
     {
         var state = CreateEmptyState();
-        var ownerId = Guid.NewGuid();
-        var pomId = Guid.NewGuid();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 0, Y = 0 };
         state.PomCount = 1;
@@ -211,7 +211,7 @@ public class ApplyActionTests
     public void ApplyPlacementAction_WithAffordableCost_UpdatesState()
     {
         // Arrange
-        var aiPlayerId = Guid.NewGuid();
+        short aiPlayerId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
         state.Player = new SimPlayer
         {
@@ -264,7 +264,7 @@ public class ApplyActionTests
     public void ApplyPlacementAction_WithUnaffordableCost_AbortsAndDoesNotUpdateState()
     {
         // Arrange
-        var aiPlayerId = Guid.NewGuid();
+        short aiPlayerId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
         state.Player = new SimPlayer
         {
@@ -299,8 +299,8 @@ public class ApplyActionTests
     public void ApplyPlacementAction_EnemyAction_UpdatesEnemyStateAndPoms()
     {
         // Apply
-        var aiPlayerId = Guid.NewGuid();
-        var enemyPlayerId = Guid.NewGuid();
+        short aiPlayerId = (short)Random.Shared.Next(1, 10000);
+        short enemyPlayerId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
         state.EnemyCount = 1;
         state.Player = new SimPlayer { PlayerId = aiPlayerId, OwnedBerries = 10 };

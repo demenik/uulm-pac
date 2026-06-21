@@ -25,12 +25,12 @@ public class SimCombatEvaluatorTests
         var action = new Action
         {
             Type = ActionType.Fighting,
-            FightTargetId = Guid.NewGuid(),
+            FightTargetId = (short)Random.Shared.Next(1, 10000),
             FightX = 0,
             FightY = 0
         };
 
-        SimCombatEvaluator.ResolveCombat(ref state, Guid.NewGuid(), ref action, _config, new Random(42));
+        SimCombatEvaluator.ResolveCombat(ref state, (short)Random.Shared.Next(1, 10000), ref action, _config, new Random(42));
 
         Assert.Equal(0, state.PomCount);
     }
@@ -41,8 +41,8 @@ public class SimCombatEvaluatorTests
     [InlineData(5, 10, false)] // Attacker loses
     public void ResolveCombat_EvaluatesCorrectlyAndRemovesPoms(int attStrength, int defStrength, bool expectedAttackerWins)
     {
-        var attackerId = Guid.NewGuid();
-        var defenderId = Guid.NewGuid();
+        short attackerId = (short)Random.Shared.Next(1, 10000);
+        short defenderId = (short)Random.Shared.Next(1, 10000);
         var customConfig = MatchConfig.Default;
         customConfig.Poms[PomType.FIRE].Strength = attStrength; // Used by attacker
         customConfig.Poms[PomType.PLANT].Strength = defStrength; // Used by defender
@@ -112,8 +112,8 @@ public class SimCombatEvaluatorTests
         customConfig.Poms[PomType.WATER].Strength = 5;
         customConfig.Poms[PomType.PLANT].Strength = 6;
 
-        var attackerId = Guid.NewGuid();
-        var defenderId = Guid.NewGuid();
+        short attackerId = (short)Random.Shared.Next(1, 10000);
+        short defenderId = (short)Random.Shared.Next(1, 10000);
 
         var state = Helpers.CreateEmptyState(PhaseType.FIGHT_PHASE, 2, 30, 10);
 
@@ -157,8 +157,8 @@ public class SimCombatEvaluatorTests
     [Fact]
     public void DistributeLosses_DepletesAllPomsIfLossTooHigh()
     {
-        var attackerId = Guid.NewGuid();
-        var defenderId = Guid.NewGuid();
+        short attackerId = (short)Random.Shared.Next(1, 10000);
+        short defenderId = (short)Random.Shared.Next(1, 10000);
         var customConfig = MatchConfig.Default;
         // Make attacker super strong
         customConfig.Poms[PomType.FIRE].Strength = 1000;

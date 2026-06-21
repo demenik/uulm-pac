@@ -4,7 +4,7 @@ namespace PomomonAI.State;
 public struct SimPlayer
 {
     /// <summary> Player identifier. </summary>
-    public Guid PlayerId;
+    public short PlayerId;
 
     /// <summary> Total berries owned. Budget cap for placement. </summary>
     public int OwnedBerries;

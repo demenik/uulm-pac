@@ -12,7 +12,7 @@ public partial struct SimGameState
     /// Returns the number of actions generated.
     /// </summary>
     public int GetPossibleMoves(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Span<Action> buffer
     )
@@ -41,7 +41,7 @@ public partial struct SimGameState
     }
 
     private void GeneratePlacementMoves(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Span<Action> buffer,
         ref int count
@@ -141,7 +141,7 @@ public partial struct SimGameState
     }
 
     private void GenerateMovementMoves(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Span<Action> buffer,
         ref int count
@@ -231,7 +231,7 @@ public partial struct SimGameState
     }
 
     private void GenerateFightMoves(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Span<Action> buffer,
         ref int count
@@ -260,7 +260,7 @@ public partial struct SimGameState
             {
                 ref var enemyPom = ref Poms[j];
                 if (
-                    enemyPom.OwnerId != Guid.Empty
+                    enemyPom.OwnerId != -1
                     && enemyPom.OwnerId != playerId
                     && enemyPom.X == myPom.X
                     && enemyPom.Y == myPom.Y
@@ -294,7 +294,7 @@ public partial struct SimGameState
         }
     }
 
-    private int GetEnemyBerries(Guid playerId)
+    private int GetEnemyBerries(short playerId)
     {
         for (int i = 0; i < EnemyCount; i++)
         {

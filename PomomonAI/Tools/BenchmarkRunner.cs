@@ -33,7 +33,7 @@ public static class BenchmarkRunner
         Log.Info($"Starting benchmark for scenario: '{scenario}'...");
 
         SimGameState state = CreateDummyState(scenario);
-        Guid playerId = state.Player.PlayerId;
+        short playerId = state.Player.PlayerId;
 
         string traceFileName = $"benchmark_{scenario}";
         string speedscopeJsonFile = $"{traceFileName}.speedscope.json";
@@ -162,8 +162,8 @@ public static class BenchmarkRunner
 
     private static SimGameState CreateDummyState(string scenario)
     {
-        Guid player1 = Guid.NewGuid();
-        Guid player2 = Guid.NewGuid();
+        short player1 = 1;
+        short player2 = 2;
 
         // 1. Setup Static Maps (Global Board)
         SimGameState.TileTypeMap.Clear();
@@ -227,13 +227,13 @@ public static class BenchmarkRunner
         state.TerritoryCount = 4;
 
         // 4. Add Poms
-        state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player1, Type = PomType.FIRE, X = 1, Y = 1, Fed = true };
-        state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player1, Type = PomType.FIRE, X = 2, Y = 1, Fed = true };
-        state.Poms[2] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player1, Type = PomType.WATER, X = 2, Y = 2, Fed = true };
+        state.Poms[0] = new SimPom { PomId = 1, OwnerId = player1, Type = PomType.FIRE, X = 1, Y = 1, Fed = true };
+        state.Poms[1] = new SimPom { PomId = 2, OwnerId = player1, Type = PomType.FIRE, X = 2, Y = 1, Fed = true };
+        state.Poms[2] = new SimPom { PomId = 3, OwnerId = player1, Type = PomType.WATER, X = 2, Y = 2, Fed = true };
 
-        state.Poms[3] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player2, Type = PomType.PLANT, X = 3, Y = 3, Fed = true };
-        state.Poms[4] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player2, Type = PomType.WATER, X = 0, Y = 4, Fed = true };
-        state.Poms[5] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player2, Type = PomType.PLANT, X = 4, Y = 3, Fed = true };
+        state.Poms[3] = new SimPom { PomId = 4, OwnerId = player2, Type = PomType.PLANT, X = 3, Y = 3, Fed = true };
+        state.Poms[4] = new SimPom { PomId = 5, OwnerId = player2, Type = PomType.WATER, X = 0, Y = 4, Fed = true };
+        state.Poms[5] = new SimPom { PomId = 6, OwnerId = player2, Type = PomType.PLANT, X = 4, Y = 3, Fed = true };
         state.PomCount = 6;
 
         switch (scenario.ToLower())

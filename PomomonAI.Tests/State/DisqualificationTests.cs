@@ -10,9 +10,9 @@ public class DisqualificationTests
     [Fact]
     public void ComputeValue_DisqualifiedEnemy_IsIgnored()
     {
-        var aiId = Guid.NewGuid();
-        var activeEnemyId = Guid.NewGuid();
-        var disqualifiedEnemyId = Guid.NewGuid();
+        short aiId = 1;
+        short activeEnemyId = 2;
+        short disqualifiedEnemyId = 3;
 
         // Disqualified enemy is much stronger than the active one
         var state = Helpers.CreateState(
@@ -42,7 +42,7 @@ public class DisqualificationTests
     [Fact]
     public void ComputeValue_AiDisqualified_ReturnsMinusOne()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = 1;
         var state = Helpers.CreateState(
             aiId,
             aiBerries: 100,
@@ -60,7 +60,7 @@ public class DisqualificationTests
     [Fact]
     public void TryGetRandomAction_DisqualifiedPlayer_ReturnsFalse()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = 1;
         var state = Helpers.CreateState(
             aiId,
             aiBerries: 100,

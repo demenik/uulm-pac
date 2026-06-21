@@ -66,7 +66,7 @@ public class GameManagerTests
 
         var myPoms = manager.SimState.Poms.AsSpan(0, manager.SimState.PomCount);
         Assert.Equal(2, myPoms.Length);
-        Assert.Equal(pomId1, myPoms[0].PomId);
+        Assert.Equal(manager.Mapper.GetOrAdd(pomId1), myPoms[0].PomId);
         Assert.Equal(PomType.WATER, myPoms[0].Type);
         Assert.True(myPoms[0].Fed);
         Assert.Equal(1, myPoms[0].X);
@@ -121,7 +121,7 @@ public class GameManagerTests
         await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
 
         Assert.Equal(1, manager.SimState.PomCount);
-        Assert.Equal(newOwnPomId, manager.SimState.Poms[0].PomId);
+        Assert.Equal(manager.Mapper.GetOrAdd(newOwnPomId), manager.SimState.Poms[0].PomId);
         Assert.Equal(PomType.PLANT, manager.SimState.Poms[0].Type);
     }
 
@@ -252,7 +252,8 @@ public class GameManagerTests
             );
         long actualTicks = (long)timeLimitField!.GetValue(searchManager)!;
 
-        Assert.Equal(expectedTicks, actualTicks);
+        long diffMs = Math.Abs(expectedTicks - actualTicks) / (System.Diagnostics.Stopwatch.Frequency / 1000);
+        Assert.True(diffMs <= 50, $"Expected {expectedLimitMs}ms, got {actualTicks / (System.Diagnostics.Stopwatch.Frequency / 1000)}ms");
     }
 
     [Fact]

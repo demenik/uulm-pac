@@ -10,7 +10,7 @@ public class MctsSearchManagerTests
     private static SimGameState CreateDummyState()
     {
         var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 1, 4, 0);
-        state.Player = new SimPlayer { PlayerId = Guid.NewGuid(), OwnedBerries = 10 };
+        state.Player = new SimPlayer { PlayerId = (short)Random.Shared.Next(1, 10000), OwnedBerries = 10 };
         return state;
     }
 

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using PomomonAI.State;
 using PomomonShared.Models;
 
 namespace PomomonAI.MCTS;
@@ -46,7 +47,7 @@ public struct Action : IEquatable<Action>
 
     // Movement
     /// <summary> ID of the Pom being moved. </summary>
-    [FieldOffset(4)] public Guid MovePomId;
+    [FieldOffset(4)] public short MovePomId;
     /// <summary> Destination X coordinate for movement. </summary>
     [FieldOffset(20)] public int MoveToX;
     /// <summary> Destination Y coordinate for movement. </summary>
@@ -56,7 +57,7 @@ public struct Action : IEquatable<Action>
 
     // Fighting
     /// <summary> Target player ID for the fight. </summary>
-    [FieldOffset(4)] public Guid FightTargetId;
+    [FieldOffset(4)] public short FightTargetId;
     /// <summary> X coordinate of the combat territory. </summary>
     [FieldOffset(20)] public int FightX;
     /// <summary> Y coordinate of the combat territory. </summary>
@@ -66,7 +67,12 @@ public struct Action : IEquatable<Action>
     /// Aggregates a sequence of actions into a single data payload based on the phase.
     /// </summary>
     /// <returns>A standard-compliant DTO (Data Transfer Object) that can be sent directly to the server.</returns>
-    public static object AggregateToPayload(IEnumerable<Action> actions, PhaseType phase, in State.SimGameState state)
+    public static object AggregateToPayload(
+        IEnumerable<Action> actions,
+        PhaseType phase,
+        in SimGameState state,
+        State.GuidMapper mapper
+    )
     {
         switch (phase)
         {
@@ -122,7 +128,7 @@ public struct Action : IEquatable<Action>
 
                         movementData.Moves.Add(new MoveEntry
                         {
-                            PomId = action.MovePomId,
+                            PomId = mapper.GetGuid(action.MovePomId),
                             From = new Coordinate { X = fromX, Y = fromY },
                             To = new Coordinate { X = action.MoveToX, Y = action.MoveToY },
                             WaterRoute = action.MoveWaterRoute
@@ -139,7 +145,7 @@ public struct Action : IEquatable<Action>
                     {
                         fightData.Attacks.Add(new FightRequestEntry
                         {
-                            Target = action.FightTargetId,
+                            Target = mapper.GetGuid(action.FightTargetId),
                             X = action.FightX,
                             Y = action.FightY
                         });

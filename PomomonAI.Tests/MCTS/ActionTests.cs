@@ -11,6 +11,7 @@ public class ActionTests
     [Fact]
     public void AggregateToPayload_PlacementPhase_AggregatesCorrectly()
     {
+        var mapper = new GuidMapper();
         var actions = new List<Action>
         {
             new Action { Type = ActionType.Placement, PlaceX = 0, PlaceY = 0, PlaceWaterCount = 1, PlacePlantCount = 0, PlaceFireCount = 0 },
@@ -20,7 +21,7 @@ public class ActionTests
 
         var state = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
 
-        var payload = Action.AggregateToPayload(actions, PhaseType.PLACEMENT_PHASE, in state);
+        var payload = Action.AggregateToPayload(actions, PhaseType.PLACEMENT_PHASE, in state, mapper);
 
         var placeUpdate = Assert.IsType<PomPlacementData>(payload);
         Assert.Equal(2, placeUpdate.Placements.Count);
@@ -38,18 +39,19 @@ public class ActionTests
     [Fact]
     public void AggregateToPayload_MovementPhase_AggregatesCorrectly()
     {
+        var mapper = new GuidMapper();
         var pomId1 = Guid.NewGuid();
         var pomId2 = Guid.NewGuid();
 
         var actions = new List<Action>
         {
-            new Action { Type = ActionType.Movement, MovePomId = pomId1, MoveToX = 2, MoveToY = 2, MoveWaterRoute = true },
-            new Action { Type = ActionType.Movement, MovePomId = pomId2, MoveToX = 3, MoveToY = 3, MoveWaterRoute = false }
+            new Action { Type = ActionType.Movement, MovePomId = mapper.GetOrAdd(pomId1), MoveToX = 2, MoveToY = 2, MoveWaterRoute = true },
+            new Action { Type = ActionType.Movement, MovePomId = mapper.GetOrAdd(pomId2), MoveToX = 3, MoveToY = 3, MoveWaterRoute = false }
         };
 
         var state = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
 
-        var payload = Action.AggregateToPayload(actions, PhaseType.MOVEMENT_PHASE, in state);
+        var payload = Action.AggregateToPayload(actions, PhaseType.MOVEMENT_PHASE, in state, mapper);
 
         var moveUpdate = Assert.IsType<PomMovementData>(payload);
         Assert.Equal(2, moveUpdate.Moves.Count);
@@ -68,18 +70,19 @@ public class ActionTests
     [Fact]
     public void AggregateToPayload_FightPhase_ReturnsFirstFightAction()
     {
+        var mapper = new GuidMapper();
         var target1 = Guid.NewGuid();
         var target2 = Guid.NewGuid();
 
         var actions = new List<Action>
         {
-            new Action { Type = ActionType.Fighting, FightTargetId = target1, FightX = 1, FightY = 1 },
-            new Action { Type = ActionType.Fighting, FightTargetId = target2, FightX = 2, FightY = 2 }
+            new Action { Type = ActionType.Fighting, FightTargetId = mapper.GetOrAdd(target1), FightX = 1, FightY = 1 },
+            new Action { Type = ActionType.Fighting, FightTargetId = mapper.GetOrAdd(target2), FightX = 2, FightY = 2 }
         };
 
         var state = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
 
-        var payload = Action.AggregateToPayload(actions, PhaseType.FIGHT_PHASE, in state);
+        var payload = Action.AggregateToPayload(actions, PhaseType.FIGHT_PHASE, in state, mapper);
 
         var fightUpdate = Assert.IsType<PomFightData>(payload);
         Assert.Single(fightUpdate.Attacks);
@@ -91,9 +94,10 @@ public class ActionTests
     [Fact]
     public void AggregateToPayload_UnexpectedPhase_ThrowsInvalidOperationException()
     {
+        var mapper = new GuidMapper();
         var actions = new List<Action>();
         var state = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
 
-        Assert.Throws<InvalidOperationException>(() => Action.AggregateToPayload(actions, PhaseType.SUPPLY_PHASE, in state));
+        Assert.Throws<InvalidOperationException>(() => Action.AggregateToPayload(actions, PhaseType.SUPPLY_PHASE, in state, mapper));
     }
 }

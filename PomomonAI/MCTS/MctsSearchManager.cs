@@ -69,7 +69,12 @@ public class MctsSearchManager
     /// <param name="matchConfig">The current match configuration containing rules and costs.</param>
     /// <param name="boardConfig">The current board configuration.</param>
     /// <returns>The best action found across all threads and search statistics.</returns>
-    public (List<Action> actions, MctsSearchStats stats) Search(ref SimGameState state, Guid playerId, MatchConfig matchConfig, BoardConfig boardConfig)
+    public (List<Action> actions, MctsSearchStats stats) Search(
+        ref SimGameState state,
+        short playerId,
+        MatchConfig matchConfig,
+        BoardConfig boardConfig
+    )
     {
         lock (_searchLock)
         {
@@ -297,7 +302,7 @@ public class MctsSearchManager
         SimGameState rootState,
         SimGameState scratchState,
         long startTicks,
-        Guid playerId,
+        short playerId,
         MatchConfig matchConfig,
         BoardConfig boardConfig,
         Action[] actionLookupTable,
