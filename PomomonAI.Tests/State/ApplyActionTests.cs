@@ -33,6 +33,7 @@ public class ApplyActionTests
 
         Assert.Equal(3, state.Poms[0].X);
         Assert.Equal(4, state.Poms[0].Y);
+        Assert.True(state.Poms[0].ActedThisPhase);
     }
 
     [Fact]
@@ -93,6 +94,7 @@ public class ApplyActionTests
 
         Assert.Equal(1, state.PomCount);
         Assert.Equal(attackerId, state.Poms[0].OwnerId);
+        Assert.True(state.Poms[0].ActedThisPhase);
     }
 
     [Fact]

@@ -72,22 +72,33 @@ public struct Action : IEquatable<Action>
         {
             case PhaseType.PLACEMENT_PHASE:
                 var placementData = new PomPlacementData { Placements = new List<PlacementEntry>() };
+                var groupedPlacements = new Dictionary<(int X, int Y), PomAmount>();
+
                 foreach (var action in actions)
                 {
                     if (action.Type == ActionType.Placement)
                     {
-                        placementData.Placements.Add(new PlacementEntry
+                        var key = (action.PlaceX, action.PlaceY);
+                        if (!groupedPlacements.TryGetValue(key, out var amount))
                         {
-                            X = action.PlaceX,
-                            Y = action.PlaceY,
-                            Amount = new PomAmount
-                            {
-                                Water = action.PlaceWaterCount,
-                                Plant = action.PlacePlantCount,
-                                Fire = action.PlaceFireCount
-                            }
-                        });
+                            amount = new PomAmount { Water = 0, Plant = 0, Fire = 0 };
+                            groupedPlacements[key] = amount;
+                        }
+
+                        amount.Water += action.PlaceWaterCount;
+                        amount.Plant += action.PlacePlantCount;
+                        amount.Fire += action.PlaceFireCount;
                     }
+                }
+
+                foreach (var kvp in groupedPlacements)
+                {
+                    placementData.Placements.Add(new PlacementEntry
+                    {
+                        X = kvp.Key.X,
+                        Y = kvp.Key.Y,
+                        Amount = kvp.Value
+                    });
                 }
                 return placementData;
 
@@ -132,6 +143,7 @@ public struct Action : IEquatable<Action>
                             X = action.FightX,
                             Y = action.FightY
                         });
+                        break;
                     }
                 }
                 return fightData;

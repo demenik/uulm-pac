@@ -97,6 +97,28 @@ public class MovementStrategyTests
     }
 
     [Fact]
+    public void GenerateRandomMovementActions_IgnoresPomsThatAlreadyActed()
+    {
+        var aiId = Guid.NewGuid();
+        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
+        state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
+        var pomId = Guid.NewGuid();
+        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER, ActedThisPhase = true };
+        state.PomCount = 1;
+
+        var (config, board) = CreateConfigs();
+
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(0, 0)] = TileType.NORMAL;
+        SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
+
+        var random = new Random(1);
+        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
+
+        Assert.False(success);
+    }
+
+    [Fact]
     public void GenerateRandomMovementActions_RespectsTargetCapacityLimit()
     {
         var aiId = Guid.NewGuid();

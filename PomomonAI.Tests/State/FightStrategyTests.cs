@@ -182,4 +182,28 @@ public class FightStrategyTests
         Assert.Equal(0, attack.FightX);
         Assert.Equal(0, attack.FightY);
     }
+
+    [Fact]
+    public void GenerateRandomFightActions_IgnoresPomsThatAlreadyActed()
+    {
+        var aiId = Guid.NewGuid();
+        var enemyId = Guid.NewGuid();
+        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
+        state.Player = new SimPlayer { PlayerId = aiId };
+        state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
+        state.EnemyCount = 1;
+        state.Territories[0] = new SimTerritory { X = 1, Y = 1 };
+        state.TerritoryCount = 1;
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+
+        // AI pom has already acted
+        state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 1, Y = 1, Type = PomType.WATER, ActedThisPhase = true };
+        state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = enemyId, X = 1, Y = 1, Type = PomType.WATER };
+        state.PomCount = 2;
+
+        var random = new Random(42);
+        bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
+
+        Assert.False(success);
+    }
 }

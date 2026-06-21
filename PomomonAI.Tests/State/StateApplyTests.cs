@@ -70,6 +70,20 @@ public class StateApplyTests
     }
 
     [Fact]
+    public void AdvancePhase_ResetsActedThisPhase()
+    {
+        var state = CreateEmptyState();
+        state.Poms[0] = new SimPom { ActedThisPhase = true };
+        state.Poms[1] = new SimPom { ActedThisPhase = true };
+        state.PomCount = 2;
+
+        state.AdvancePhase(MatchConfig.Default, new Random());
+
+        Assert.False(state.Poms[0].ActedThisPhase);
+        Assert.False(state.Poms[1].ActedThisPhase);
+    }
+
+    [Fact]
     public void ApplyMoveUpdate_UpdatesBerriesAndMovesPoms()
     {
         var aiId = Guid.NewGuid();
