@@ -225,6 +225,8 @@ public partial struct SimGameState
                 Fed = true,
             };
         }
+
+        UpdateTerritoryOwnership(action.PlaceX, action.PlaceY, config);
     }
 
     /// <summary> Applies a simulated movement action to update this state. </summary>
@@ -282,15 +284,24 @@ public partial struct SimGameState
             }
         }
 
+        int moveFromX = -1, moveFromY = -1;
         for (int i = 0; i < PomCount; i++)
         {
             if (Poms[i].PomId == action.MovePomId && Poms[i].OwnerId == playerId)
             {
+                moveFromX = Poms[i].X;
+                moveFromY = Poms[i].Y;
                 Poms[i].X = action.MoveToX;
                 Poms[i].Y = action.MoveToY;
                 Poms[i].ActedThisPhase = true;
                 break;
             }
+        }
+
+        if (moveFromX != -1)
+        {
+            UpdateTerritoryOwnership(moveFromX, moveFromY, config);
+            UpdateTerritoryOwnership(action.MoveToX, action.MoveToY, config);
         }
     }
 
@@ -310,6 +321,74 @@ public partial struct SimGameState
             return;
 
         SimCombatEvaluator.ResolveCombat(ref this, playerId, ref action, config, random);
+        UpdateTerritoryOwnership(action.FightX, action.FightY, config);
+    }
+
+    /// <summary> Updates territory ownership dynamically based on Pom counts. Used internally by MCTS. </summary>
+    public void UpdateTerritoryOwnership(int x, int y, MatchConfig config)
+    {
+        int terrIndex = -1;
+        for (int i = 0; i < TerritoryCount; i++)
+        {
+            if (Territories[i].X == x && Territories[i].Y == y)
+            {
+                terrIndex = i;
+                break;
+            }
+        }
+        if (terrIndex == -1)
+            return;
+
+        ref var t = ref Territories[terrIndex];
+
+        Span<int> pomCounts = stackalloc int[EnemyCount + 1];
+
+        for (int i = 0; i < PomCount; i++)
+        {
+            if (Poms[i].X == x && Poms[i].Y == y)
+            {
+                if (Poms[i].OwnerId == Player.PlayerId)
+                    pomCounts[0]++;
+                else
+                {
+                    for (int e = 0; e < EnemyCount; e++)
+                    {
+                        if (Poms[i].OwnerId == Enemies[e].PlayerId)
+                        {
+                            pomCounts[e + 1]++;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        int requiredPoms = config.Match.PomsToCaptureTile.GetValueOrDefault(t.TileType, 999);
+
+        int maxPoms = 0;
+        int maxPlayerIdx = -1;
+        bool tie = false;
+
+        for (int i = 0; i < pomCounts.Length; i++)
+        {
+            if (pomCounts[i] > maxPoms)
+            {
+                maxPoms = pomCounts[i];
+                maxPlayerIdx = i;
+                tie = false;
+            }
+            else if (pomCounts[i] == maxPoms && maxPoms > 0)
+            {
+                tie = true;
+            }
+        }
+
+        if (!tie && maxPoms >= requiredPoms)
+        {
+            short newOwner =
+                maxPlayerIdx == 0 ? Player.PlayerId : Enemies[maxPlayerIdx - 1].PlayerId;
+            t.OwnerId = newOwner;
+        }
     }
 
     /// <summary>
