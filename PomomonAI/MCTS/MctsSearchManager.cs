@@ -81,13 +81,13 @@ public class MctsSearchManager
             _stopSearch = false;
             long startTicks = Stopwatch.GetTimestamp();
 
-            state.CostWater = matchConfig.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
-            state.CostPlant = matchConfig.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
-            state.CostFire = matchConfig.Poms.TryGetValue(PomType.FIRE, out var fStats) ? fStats.Cost : 4;
-            if (state.CostWater <= 0) state.CostWater = 2;
-            if (state.CostPlant <= 0) state.CostPlant = 3;
-            if (state.CostFire <= 0) state.CostFire = 4;
-            state.WaterRouteToll = matchConfig.Economy.Cost.WaterRoutes;
+            SimGameState.CostWater = matchConfig.Poms.TryGetValue(PomType.WATER, out var wStats) ? wStats.Cost : 2;
+            SimGameState.CostPlant = matchConfig.Poms.TryGetValue(PomType.PLANT, out var pStats) ? pStats.Cost : 3;
+            SimGameState.CostFire = matchConfig.Poms.TryGetValue(PomType.FIRE, out var fStats) ? fStats.Cost : 4;
+            if (SimGameState.CostWater <= 0) SimGameState.CostWater = 2;
+            if (SimGameState.CostPlant <= 0) SimGameState.CostPlant = 3;
+            if (SimGameState.CostFire <= 0) SimGameState.CostFire = 4;
+            SimGameState.WaterRouteToll = matchConfig.Economy.Cost.WaterRoutes;
 
             Task<(int iterations, int maxDepth)>[] tasks = new Task<(int iterations, int maxDepth)>[_trees.Length];
 

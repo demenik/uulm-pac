@@ -91,7 +91,7 @@ public class ApplyActionTests
             MoveWaterRoute = true
         };
 
-        state.WaterRouteToll = 2;
+        SimGameState.WaterRouteToll = 2;
         state.ApplyMovementAction(ownerId, ref action, config);
 
         Assert.Equal(3, state.Poms[0].X);
@@ -130,7 +130,7 @@ public class ApplyActionTests
             MoveWaterRoute = true
         };
 
-        state.WaterRouteToll = 2;
+        SimGameState.WaterRouteToll = 2;
         state.ApplyMovementAction(ownerId, ref action, config);
 
         Assert.Equal(3, state.Poms[0].X);

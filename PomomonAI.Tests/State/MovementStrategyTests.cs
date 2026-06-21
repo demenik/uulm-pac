@@ -185,7 +185,7 @@ public class MovementStrategyTests
         var random = new Random(1);
 
         board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
-        state.WaterRouteToll = 2;
+        SimGameState.WaterRouteToll = 2;
 
         bool foundMove = false;
         for (int i = 0; i < 50; i++)
@@ -235,7 +235,7 @@ public class MovementStrategyTests
         SimGameState.TileTypeMap[(3, 3)] = TileType.NORMAL;
 
         SimGameState.InitializeWaterRoutes(board.WaterRoutes);
-        state.WaterRouteToll = 2;
+        SimGameState.WaterRouteToll = 2;
 
         // Mark the route as paid
         if (SimGameState.WaterRouteIdMap.TryGetValue(((1, 0), (3, 3)), out int routeId))

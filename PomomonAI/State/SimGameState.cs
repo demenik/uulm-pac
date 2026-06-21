@@ -37,13 +37,13 @@ public partial struct SimGameState
     public PhaseType CurrentPhase;
 
     /// <summary> Cached cost for a Water Pomomon, updated at the start of the search. </summary>
-    public int CostWater = 2;
+    public static int CostWater = 2;
     /// <summary> Cached cost for a Plant Pomomon, updated at the start of the search. </summary>
-    public int CostPlant = 3;
+    public static int CostPlant = 3;
     /// <summary> Cached cost for a Fire Pomomon, updated at the start of the search. </summary>
-    public int CostFire = 4;
+    public static int CostFire = 4;
     /// <summary> Cached toll cost for using a water route, updated at the start of the search. </summary>
-    public int WaterRouteToll = 0;
+    public static int WaterRouteToll = 0;
 
     /// <summary> Bitmask for paid water routes (IDs 0-63). </summary>
     public ulong PaidWaterRoutes0;
