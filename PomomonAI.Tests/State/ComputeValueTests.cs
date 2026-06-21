@@ -178,4 +178,44 @@ public class ComputeValueTests
 
         Assert.True(valAiClose > valAiFar, "AI should have a higher score when its Pom is closer to an arena compared to the enemy.");
     }
+
+    [Fact]
+    public void ComputeValue_PomOnFavorableTerrain_ReturnsHigherValue()
+    {
+        var aiId = Guid.NewGuid();
+        var enemyId = Guid.NewGuid();
+
+        SimGameState.TerrainTypeMap.Clear();
+        SimGameState.TerrainTypeMap[(1, 0)] = TerrainType.SAVANNA; // Favorable for FIRE
+        SimGameState.TerrainTypeMap[(2, 0)] = TerrainType.GLACIER; // Favorable for WATER
+
+        // State 1: AI has FIRE on SAVANNA (Favorable), Enemy has FIRE on GLACIER (Neutral)
+        var stateAiFavorable = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateAiFavorable.PomCount = 2;
+        stateAiFavorable.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.FIRE, X = 1, Y = 0 };
+        stateAiFavorable.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.FIRE, X = 2, Y = 0 };
+
+        // State 2: AI has FIRE on GLACIER (Neutral), Enemy has FIRE on SAVANNA (Favorable)
+        var stateEnemyFavorable = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateEnemyFavorable.PomCount = 2;
+        stateEnemyFavorable.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.FIRE, X = 2, Y = 0 };
+        stateEnemyFavorable.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.FIRE, X = 1, Y = 0 };
+
+        double valAiFavorable = stateAiFavorable.ComputeValue();
+        double valEnemyFavorable = stateEnemyFavorable.ComputeValue();
+
+        Assert.True(valAiFavorable > valEnemyFavorable, "AI should have a higher score when its Pom is on favorable terrain.");
+    }
 }
