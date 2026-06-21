@@ -64,23 +64,6 @@ public partial struct SimGameState
         if (ownedCount == 0)
             return false;
 
-        Span<int> currentPomsCount = stackalloc int[TerritoryCount];
-        currentPomsCount.Clear();
-        for (int i = 0; i < PomCount; i++)
-        {
-            if (Poms[i].OwnerId == playerId)
-            {
-                for (int t = 0; t < TerritoryCount; t++)
-                {
-                    if (Territories[t].X == Poms[i].X && Territories[t].Y == Poms[i].Y)
-                    {
-                        currentPomsCount[t]++;
-                        break;
-                    }
-                }
-            }
-        }
-
         // Shuffle owned territories
         for (int i = 0; i < ownedCount; i++)
         {
@@ -104,7 +87,14 @@ public partial struct SimGameState
             )
                 maxPoms = limit;
 
-            if (currentPomsCount[ownedIndices[j]] >= maxPoms)
+            int myPomsOnTarget = 0;
+            for (int p = 0; p < PomCount; p++)
+            {
+                if (Poms[p].OwnerId == playerId && Poms[p].X == t.X && Poms[p].Y == t.Y)
+                    myPomsOnTarget++;
+            }
+
+            if (myPomsOnTarget >= maxPoms)
                 continue;
 
             int affordableCount = 0;
@@ -150,7 +140,7 @@ public partial struct SimGameState
             }
 
             int costChosen = GetCost(chosenType, CostWater, CostPlant, CostFire);
-            int maxPomsForTile = maxPoms - currentPomsCount[ownedIndices[j]];
+            int maxPomsForTile = maxPoms - myPomsOnTarget;
             int maxAffordable = remainingBerries / costChosen;
             int maxToPlace = Math.Min(maxPomsForTile, maxAffordable);
 
@@ -200,25 +190,13 @@ public partial struct SimGameState
         int remainingBerries = GetPlayerBerries(playerId);
         int waterRouteToll = config.Economy.Cost.WaterRoutes;
 
-        Span<int> territoryCounts = stackalloc int[TerritoryCount];
-        territoryCounts.Clear();
         Span<int> myPomIndices = stackalloc int[PomCount];
         int myPomsCount = 0;
 
         for (int i = 0; i < PomCount; i++)
         {
             if (Poms[i].OwnerId == playerId && !Poms[i].ActedThisPhase)
-            {
-                for (int t = 0; t < TerritoryCount; t++)
-                {
-                    if (Territories[t].X == Poms[i].X && Territories[t].Y == Poms[i].Y)
-                    {
-                        territoryCounts[t]++;
-                        break;
-                    }
-                }
                 myPomIndices[myPomsCount++] = i;
-            }
         }
 
         if (myPomsCount == 0)
@@ -242,16 +220,6 @@ public partial struct SimGameState
             )
                 continue;
 
-            int currentTerritoryIdx = -1;
-            for (int t = 0; t < TerritoryCount; t++)
-            {
-                if (Territories[t].X == pom.X && Territories[t].Y == pom.Y)
-                {
-                    currentTerritoryIdx = t;
-                    break;
-                }
-            }
-
             Span<(int x, int y)> validNeighbors = stackalloc (int, int)[neighbors.Count];
             int validCount = 0;
 
@@ -259,6 +227,7 @@ public partial struct SimGameState
             {
                 if (!TileTypeMap.TryGetValue((neighbor.x, neighbor.y), out var tileType))
                     continue;
+
                 int maxPoms = 5;
                 if (
                     config.Match.MaxPoms != null
@@ -266,17 +235,14 @@ public partial struct SimGameState
                 )
                     maxPoms = limit;
 
-                int neighborTerritoryIdx = -1;
-                for (int t = 0; t < TerritoryCount; t++)
+                int myPomsOnTarget = 0;
+                for (int p = 0; p < PomCount; p++)
                 {
-                    if (Territories[t].X == neighbor.x && Territories[t].Y == neighbor.y)
-                    {
-                        neighborTerritoryIdx = t;
-                        break;
-                    }
+                    if (Poms[p].OwnerId == playerId && Poms[p].X == neighbor.x && Poms[p].Y == neighbor.y)
+                        myPomsOnTarget++;
                 }
 
-                if (neighborTerritoryIdx != -1 && territoryCounts[neighborTerritoryIdx] >= maxPoms)
+                if (myPomsOnTarget >= maxPoms)
                     continue;
 
                 bool isWater = WaterRouteMap.Contains(((pom.X, pom.Y), (neighbor.x, neighbor.y)));
