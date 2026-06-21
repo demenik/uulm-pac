@@ -16,6 +16,7 @@ public class LobbyManager
     private readonly Random _random;
 
     private bool _hasChosenCharacter;
+    private bool _hasSentReady;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LobbyManager"/> class.
@@ -37,6 +38,7 @@ public class LobbyManager
     public void Reset()
     {
         _hasChosenCharacter = false;
+        _hasSentReady = false;
     }
 
     /// <summary>
@@ -73,8 +75,9 @@ public class LobbyManager
                 Log.Info($"[Lobby] Successfully chose character: {myPlayer.Character}");
             }
 
-            if (!myPlayer.Ready)
+            if (!myPlayer.Ready && !_hasSentReady)
             {
+                _hasSentReady = true;
                 Log.Debug("[Lobby] Sending READY status...");
                 await _network.SendMessageAsync(new ReadyData { Ready = true });
             }
