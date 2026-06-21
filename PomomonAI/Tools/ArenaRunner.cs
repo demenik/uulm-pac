@@ -232,8 +232,7 @@ public static class ArenaRunner
 
         if (winner == 0)
         {
-            double s1 = state.ComputeValue();
-            winner = s1 > 0 ? 1 : 2;
+            winner = DetermineWinnerByTiebreakers(ref state, p1Id, p2Id);
         }
 
         int p1Poms = 0, p2Poms = 0;
@@ -251,6 +250,59 @@ public static class ArenaRunner
             p1Poms,
             p2Poms
         );
+    }
+
+    private static int DetermineWinnerByTiebreakers(ref SimGameState state, Guid p1Id, Guid p2Id)
+    {
+        int p1Arenas = 0, p2Arenas = 0;
+        int p1Territories = 0, p2Territories = 0;
+
+        for (int i = 0; i < state.TerritoryCount; i++)
+        {
+            if (state.Territories[i].OwnerId == p1Id)
+            {
+                p1Territories++;
+                if (state.Territories[i].TileType == TileType.ARENA) p1Arenas++;
+            }
+            else if (state.Territories[i].OwnerId == p2Id)
+            {
+                p2Territories++;
+                if (state.Territories[i].TileType == TileType.ARENA) p2Arenas++;
+            }
+        }
+
+        if (p1Arenas != p2Arenas)
+            return p1Arenas > p2Arenas ? 1 : 2;
+        if (p1Territories != p2Territories)
+            return p1Territories > p2Territories ? 1 : 2;
+
+        int p1Poms = 0, p2Poms = 0;
+        for (int i = 0; i < state.PomCount; i++)
+        {
+            if (state.Poms[i].OwnerId == p1Id)
+                p1Poms++;
+            else if (state.Poms[i].OwnerId == p2Id)
+                p2Poms++;
+        }
+
+        if (p1Poms != p2Poms)
+            return p1Poms > p2Poms ? 1 : 2;
+
+        int p1Berries = 0, p2Berries = 0;
+        if (state.Player.PlayerId == p1Id)
+        {
+            p1Berries = state.Player.OwnedBerries;
+            p2Berries = state.Enemies[0].OwnedBerries;
+        }
+        else
+        {
+            p2Berries = state.Player.OwnedBerries;
+            p1Berries = state.Enemies[0].OwnedBerries;
+        }
+
+        if (p1Berries != p2Berries) return p1Berries > p2Berries ? 1 : 2;
+
+        return 1; // tiebreaker
     }
 
     private static void TakeActions(ref SimGameState state, Guid playerId, MctsSearchManager? mcts, Random rnd)
