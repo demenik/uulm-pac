@@ -7,6 +7,19 @@ public static class MctsSelector
 {
     private const double Sqrt2 = 1.41421356237; // sqrt(2)
 
+    private const int CacheSize = 4096; // 32KB per array (fits in L1 cache)
+    private static readonly double[] InvSqrtCache = new double[CacheSize];
+    private static readonly double[] SqrtLogCache = new double[CacheSize];
+
+    static MctsSelector()
+    {
+        for (int i = 1; i < CacheSize; i++)
+        {
+            InvSqrtCache[i] = 1.0 / Math.Sqrt(i);
+            SqrtLogCache[i] = Sqrt2 * Math.Sqrt(Math.Log(i));
+        }
+    }
+
     /// <summary>
     /// Selects the best child node using the UCB1 formula.
     /// Returns the index of the selected child.
@@ -18,7 +31,8 @@ public static class MctsSelector
         int bestChildIndex = -1;
         double bestValue = double.NegativeInfinity;
 
-        double explorationBase = Sqrt2 * Math.Sqrt(Math.Log(parentNode.Visits > 0 ? parentNode.Visits : 1));
+        int parentVisits = parentNode.Visits > 0 ? parentNode.Visits : 1;
+        double explorationBase = (uint)parentVisits < (uint)CacheSize ? SqrtLogCache[parentVisits] : (Sqrt2 * Math.Sqrt(Math.Log(parentVisits)));
 
         int childIdx = parentNode.FirstChildIndex;
         while ((uint)childIdx < (uint)nodes.Length)
@@ -33,7 +47,9 @@ public static class MctsSelector
             }
 
             double exploitation = (childNode.TotalReward / visits + 1.0) * 0.5;
-            double ucb1 = exploitation + (explorationBase / Math.Sqrt(visits));
+            double invSqrt =
+                (uint)visits < (uint)CacheSize ? InvSqrtCache[visits] : (1.0 / Math.Sqrt(visits));
+            double ucb1 = exploitation + (explorationBase * invSqrt);
 
             if (ucb1 > bestValue)
             {
