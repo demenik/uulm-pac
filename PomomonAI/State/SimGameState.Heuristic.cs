@@ -4,14 +4,14 @@ namespace PomomonAI.State;
 
 public partial struct SimGameState
 {
-    private const int wArenas = 100;
-    private const int wTiles = 10;
-    private const int wFarms = 50;
-    private const int wPoms = 30;
-    private const int wBerries = 1;
-    private const int wDist = 20;
-    private const int wTerrain = 10;
-    private const int wTypeAdv = 5;
+    private const int wArenas = 200;
+    private const int wFarms = 60;
+    private const int wTiles = 30;
+    private const int wPoms = 100;
+    private const int wBerries = 40;
+    private const int wDist = 15;
+    private const int wTerrain = 15;
+    private const int wTypeAdv = 10;
     private const double k = 500;
 
     /// <summary>
