@@ -17,18 +17,20 @@ public static class ArenaRunner
     public static async Task RunAsync(AIConfig config)
     {
         string mode = config.Arena?.ToLower() ?? "baseline";
+        string opponent = config.ArenaOpponent?.ToLower() ?? "random";
+        bool useMctsOpponent = opponent == "mcts";
 
         if (mode == "weights")
-            RunEvolution();
+            RunEvolution(useMctsOpponent);
         else
-            RunBaseline();
+            RunBaseline(useMctsOpponent);
 
         await Task.CompletedTask;
     }
 
-    private static void RunBaseline()
+    private static void RunBaseline(bool useMctsOpponent)
     {
-        Log.Info("Starting Baseline Arena: MCTS (Complexity 10) vs Random AI");
+        Log.Info($"Starting Baseline Arena: MCTS (Complexity 10) vs {(useMctsOpponent ? "MCTS (Baseline)" : "Random AI")}");
         int matches = 5;
         int mctsWins = 0;
         int totalRounds = 0;
@@ -38,7 +40,11 @@ public static class ArenaRunner
         for (int i = 0; i < matches; i++)
         {
             Log.Info($"Match {i + 1}/{matches} is starting...");
-            var result = PlayMatch(useMctsForPlayer1: true, useMctsForPlayer2: false, timeLimitMs: 200);
+            var result = PlayMatch(
+                useMctsForPlayer1: true,
+                useMctsForPlayer2: useMctsOpponent,
+                timeLimitMs: 200
+            );
 
             if (result.Winner == 1) mctsWins++;
             totalRounds += result.Rounds - 1;
@@ -81,9 +87,9 @@ public static class ArenaRunner
         );
     }
 
-    private static void RunEvolution()
+    private static void RunEvolution(bool useMctsOpponent)
     {
-        Log.Info("Starting Evolutionary Optimization for Heuristic Weights...");
+        Log.Info($"Starting Evolutionary Optimization for Heuristic Weights against {(useMctsOpponent ? "MCTS" : "Random AI")}...");
         int popSize = 10;
         int generations = 5;
         Random rnd = new Random(42);
@@ -118,8 +124,15 @@ public static class ArenaRunner
                 int matches = 2;
                 for (int m = 0; m < matches; m++)
                 {
-                    var result = PlayMatch(useMctsForPlayer1: true, useMctsForPlayer2: false, timeLimitMs: 50); // Fast MCTS
-                    if (result.Winner == 1) wins++;
+                    var result = PlayMatch(
+                        useMctsForPlayer1: true,
+                        useMctsForPlayer2: useMctsOpponent,
+                        timeLimitMs: 50
+                    ); // Fast MCTS
+
+                    if (result.Winner == 1)
+                        wins++;
+
                     berryDiff += (result.P1Berries - result.P2Berries);
                 }
                 double score = (wins * 1000) + berryDiff;

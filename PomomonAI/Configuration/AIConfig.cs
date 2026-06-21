@@ -44,6 +44,12 @@ public class AIConfig
     public string? Arena { get; set; }
 
     /// <summary>
+    /// The opponent AI for the arena mode ('random' or 'mcts').
+    /// </summary>
+    [Option('o', "arena-opponent", Required = false, HelpText = "The opponent AI for the arena mode ('random' or 'mcts'). Default is 'random'.")]
+    public string ArenaOpponent { get; set; } = "random";
+
+    /// <summary>
     /// Validates if all mandatory parameters are set and valid.
     /// </summary>
     /// <param name="errorMessage">Returns a detailed error message if validation fails.</param>
