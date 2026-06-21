@@ -265,7 +265,7 @@ public static class ArenaRunner
         );
     }
 
-    private static int DetermineWinnerByTiebreakers(ref SimGameState state, Guid p1Id, Guid p2Id)
+    internal static int DetermineWinnerByTiebreakers(ref SimGameState state, Guid p1Id, Guid p2Id)
     {
         int p1Arenas = 0, p2Arenas = 0;
         int p1Territories = 0, p2Territories = 0;
@@ -414,7 +414,7 @@ public static class ArenaRunner
         };
     }
 
-    private static bool CheckGameOver(ref SimGameState state, Guid p1Id, Guid p2Id, out int winner)
+    internal static bool CheckGameOver(ref SimGameState state, Guid p1Id, Guid p2Id, out int winner)
     {
         winner = 0;
         int p1Arenas = 0, p2Arenas = 0;
@@ -471,7 +471,7 @@ public static class ArenaRunner
         return false;
     }
 
-    private static SimGameState CreateBalancedState()
+    internal static SimGameState CreateBalancedState()
     {
         Guid player1 = Guid.NewGuid();
         Guid player2 = Guid.NewGuid();
