@@ -330,6 +330,9 @@ public partial struct SimGameState
     /// </summary>
     public void AdvancePhase(MatchConfig config, Random random)
     {
+        for (int i = 0; i < PomCount; i++)
+            Poms[i].ActedThisPhase = false;
+
         switch (CurrentPhase)
         {
             case PhaseType.SUPPLY_PHASE:

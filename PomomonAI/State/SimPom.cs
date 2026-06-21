@@ -23,6 +23,9 @@ public struct SimPom
     /// <summary> Whether the Pom was fed this round. New Poms start fed=true. </summary>
     public bool Fed;
 
+    /// <summary> Whether the Pom has already acted in the current phase. </summary>
+    public bool ActedThisPhase;
+
     /// <summary> Converts a PomomonShared Pom class to a SimPom struct. </summary>
     /// <param name="pom">The source Pom instance from PomomonShared.</param>
     public static SimPom FromPom(Pom pom) =>

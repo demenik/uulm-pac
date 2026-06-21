@@ -130,6 +130,7 @@ public static class SimCombatEvaluator
             {
                 if (pom.OwnerId == attackerId)
                 {
+                    pom.ActedThisPhase = true;
                     if (pom.Type == PomType.WATER)
                         attWater++;
                     else if (pom.Type == PomType.PLANT)

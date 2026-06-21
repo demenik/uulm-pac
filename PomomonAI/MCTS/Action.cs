@@ -63,71 +63,81 @@ public struct Action : IEquatable<Action>
     [FieldOffset(24)] public int FightY;
 
     /// <summary>
-    /// Converts the action to its corresponding data payload based on the phase.
+    /// Aggregates a sequence of actions into a single data payload based on the phase.
     /// </summary>
-    public readonly object? ToPayload(PhaseType phase, in State.SimGameState state)
+    /// <returns>A standard-compliant DTO (Data Transfer Object) that can be sent directly to the server.</returns>
+    public static object AggregateToPayload(IEnumerable<Action> actions, PhaseType phase, in State.SimGameState state)
     {
         switch (phase)
         {
             case PhaseType.PLACEMENT_PHASE:
                 var placementData = new PomPlacementData { Placements = new List<PlacementEntry>() };
-                if (Type == ActionType.Placement)
+                foreach (var action in actions)
                 {
-                    placementData.Placements.Add(new PlacementEntry
+                    if (action.Type == ActionType.Placement)
                     {
-                        X = PlaceX,
-                        Y = PlaceY,
-                        Amount = new PomAmount
+                        placementData.Placements.Add(new PlacementEntry
                         {
-                            Water = PlaceWaterCount,
-                            Plant = PlacePlantCount,
-                            Fire = PlaceFireCount
-                        }
-                    });
+                            X = action.PlaceX,
+                            Y = action.PlaceY,
+                            Amount = new PomAmount
+                            {
+                                Water = action.PlaceWaterCount,
+                                Plant = action.PlacePlantCount,
+                                Fire = action.PlaceFireCount
+                            }
+                        });
+                    }
                 }
                 return placementData;
 
             case PhaseType.MOVEMENT_PHASE:
                 var movementData = new PomMovementData { Moves = new List<MoveEntry>() };
-                if (Type == ActionType.Movement)
+                foreach (var action in actions)
                 {
-                    int fromX = 0;
-                    int fromY = 0;
-                    for (int i = 0; i < state.PomCount; i++)
+                    if (action.Type == ActionType.Movement)
                     {
-                        if (state.Poms[i].PomId == MovePomId)
+                        int fromX = 0;
+                        int fromY = 0;
+                        for (int i = 0; i < state.PomCount; i++)
                         {
-                            fromX = state.Poms[i].X;
-                            fromY = state.Poms[i].Y;
-                            break;
+                            if (state.Poms[i].PomId == action.MovePomId)
+                            {
+                                fromX = state.Poms[i].X;
+                                fromY = state.Poms[i].Y;
+                                break;
+                            }
                         }
-                    }
 
-                    movementData.Moves.Add(new MoveEntry
-                    {
-                        PomId = MovePomId,
-                        From = new Coordinate { X = fromX, Y = fromY },
-                        To = new Coordinate { X = MoveToX, Y = MoveToY },
-                        WaterRoute = MoveWaterRoute
-                    });
+                        movementData.Moves.Add(new MoveEntry
+                        {
+                            PomId = action.MovePomId,
+                            From = new Coordinate { X = fromX, Y = fromY },
+                            To = new Coordinate { X = action.MoveToX, Y = action.MoveToY },
+                            WaterRoute = action.MoveWaterRoute
+                        });
+                    }
                 }
                 return movementData;
 
             case PhaseType.FIGHT_PHASE:
                 var fightData = new PomFightData { Attacks = new List<FightRequestEntry>() };
-                if (Type == ActionType.Fighting)
+                foreach (var action in actions)
                 {
-                    fightData.Attacks.Add(new FightRequestEntry
+                    if (action.Type == ActionType.Fighting)
                     {
-                        Target = FightTargetId,
-                        X = FightX,
-                        Y = FightY
-                    });
+                        fightData.Attacks.Add(new FightRequestEntry
+                        {
+                            Target = action.FightTargetId,
+                            X = action.FightX,
+                            Y = action.FightY
+                        });
+                    }
                 }
                 return fightData;
 
             default:
-                return null;
+                throw new InvalidOperationException($"Cannot aggregate actions for phase: {phase}");
         }
     }
 

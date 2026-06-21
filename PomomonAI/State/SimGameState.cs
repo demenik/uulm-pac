@@ -233,6 +233,7 @@ public partial struct SimGameState
             {
                 Poms[i].X = action.MoveToX;
                 Poms[i].Y = action.MoveToY;
+                Poms[i].ActedThisPhase = true;
                 break;
             }
         }

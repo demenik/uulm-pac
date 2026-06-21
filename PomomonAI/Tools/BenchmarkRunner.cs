@@ -37,13 +37,13 @@ public static class BenchmarkRunner
 
         Log.Info("Running MCTS for 1 second...");
         var mctsManager = new MctsSearchManager(timeLimitMs: 1000, seed: 42);
-        var (bestAction, stats) = mctsManager.Search(
+        var (pv, stats) = mctsManager.Search(
             ref state,
             playerId,
             MatchConfig.Default,
             BoardConfig.Default
         );
-        Log.Info($"MCTS finished. Best action: {bestAction.Type}");
+        Log.Info($"MCTS finished. Actions in PV: {pv.Count}, First action: {(pv.Count > 0 ? pv[0].Type.ToString() : "None")}");
 
         StopDotnetTrace(traceProcess);
         PrintFormattedTraceOutput(traceOutput);

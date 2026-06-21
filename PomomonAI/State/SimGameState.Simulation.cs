@@ -207,7 +207,7 @@ public partial struct SimGameState
 
         for (int i = 0; i < PomCount; i++)
         {
-            if (Poms[i].OwnerId == playerId)
+            if (Poms[i].OwnerId == playerId && !Poms[i].ActedThisPhase)
             {
                 for (int t = 0; t < TerritoryCount; t++)
                 {
@@ -354,6 +354,9 @@ public partial struct SimGameState
         for (int i = 0; i < PomCount; i++)
         {
             var pom = Poms[i];
+            if (pom.ActedThisPhase)
+                continue;
+
             int pIdx = GetPlayerIndex(pom.OwnerId);
             if (pIdx == -1)
                 continue;

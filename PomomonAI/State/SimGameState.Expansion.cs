@@ -154,7 +154,7 @@ public partial struct SimGameState
         for (int i = 0; i < PomCount; i++)
         {
             ref var pom = ref Poms[i];
-            if (pom.OwnerId == playerId)
+            if (pom.OwnerId == playerId && !pom.ActedThisPhase)
             {
                 if (
                     SimGameState.NeighborMap != null
@@ -228,7 +228,7 @@ public partial struct SimGameState
         for (int i = 0; i < PomCount; i++)
         {
             ref var myPom = ref Poms[i];
-            if (myPom.OwnerId != playerId)
+            if (myPom.OwnerId != playerId || myPom.ActedThisPhase)
                 continue;
 
             // Only process the first Pom of our player on this tile to avoid duplicate actions
