@@ -4,22 +4,27 @@ namespace PomomonAI.State;
 
 public partial struct SimGameState
 {
+    // NOTE: You can use `dotnet run --project PomomonAI/PomomonAI.csproj -- --arena weights` to find weights based
+    // on a evolutionary algorithm.
+    // Add `--arena-opponent mcts` if the enemy should be a baseline MCTS AI, which will slow down the simulation
+    // but yield greater results.
+
     /// <summary> Weight for controlling Arenas. </summary>
-    public static double wArenas = 100.0;
+    public static double wArenas = 149.7;
     /// <summary> Weight for controlling standard Tiles. </summary>
-    public static double wTiles = 10.0;
+    public static double wTiles = 15.2;
     /// <summary> Weight for controlling Berry Farms. </summary>
-    public static double wFarms = 50.0;
+    public static double wFarms = 22.7;
     /// <summary> Weight for the ratio of Poms. </summary>
-    public static double wPoms = 30.0;
+    public static double wPoms = 46.4;
     /// <summary> Weight for the ratio of Berries. </summary>
-    public static double wBerries = 1.0;
+    public static double wBerries = 0.5;
     /// <summary> Weight for the distance of Poms to Arenas. </summary>
-    public static double wDist = 20.0;
+    public static double wDist = 39.9;
     /// <summary> Weight for Terrain advantages of Poms. </summary>
-    public static double wTerrain = 10.0;
+    public static double wTerrain = 28.1;
     /// <summary> Weight for Type advantages against enemies. </summary>
-    public static double wTypeAdv = 5.0;
+    public static double wTypeAdv = 6.0;
     /// <summary> Normalization constant for the final score. </summary>
     public static double k = 500.0;
 
