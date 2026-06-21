@@ -342,6 +342,8 @@ public partial struct SimGameState
         };
     }
 
+
+
     private readonly double CalculateFinalValue(double myScore, double bestEnemyScore, PlayerFactors myFactors)
     {
         if (Player.IsDisqualified)
