@@ -13,8 +13,22 @@ public static class BenchmarkRunner
     /// <summary>
     /// Starts the benchmark for the given scenario, running MCTS and collecting a speedscope profile.
     /// </summary>
-    /// <param name="scenario">The name of the scenario to run (e.g. 'simple', 'difficult').</param>
+    /// <param name="scenario">The name of the scenario to run ('placement', 'movement', 'fighting', or 'all').</param>
     public static async Task RunAsync(string scenario)
+    {
+        if (scenario.ToLower() == "all")
+        {
+            await RunSingleScenarioAsync("placement");
+            await RunSingleScenarioAsync("movement");
+            await RunSingleScenarioAsync("fighting");
+        }
+        else
+        {
+            await RunSingleScenarioAsync(scenario);
+        }
+    }
+
+    private static async Task RunSingleScenarioAsync(string scenario)
     {
         Log.Info($"Starting benchmark for scenario: '{scenario}'...");
 
@@ -151,42 +165,78 @@ public static class BenchmarkRunner
         Guid player1 = Guid.NewGuid();
         Guid player2 = Guid.NewGuid();
 
-        SimPlayer[] enemies = new SimPlayer[1];
-        enemies[0] = new SimPlayer { PlayerId = player2, OwnedBerries = 10 };
+        // 1. Setup Static Maps (Global Board)
+        SimGameState.TileTypeMap.Clear();
+        SimGameState.TerrainTypeMap.Clear();
+        SimGameState.DistToArenaMap.Clear();
+        SimGameState.NeighborMap.Clear();
+        SimGameState.TotalArenas = 2;
 
-        SimPom[] poms = new SimPom[10];
-        SimTerritory[] territories = new SimTerritory[5];
+        // Create a 5x5 grid
+        for (int x = 0; x < 5; x++)
+        {
+            for (int y = 0; y < 5; y++)
+            {
+                var type = (x == 2 && y == 2) || (x == 0 && y == 4) ? TileType.ARENA : ((x + y) % 3 == 0 ? TileType.BERRYFARM : TileType.NORMAL);
+                var terrain = (x + y) % 2 == 0 ? TerrainType.SAVANNA : TerrainType.GLACIER;
+                SimGameState.TileTypeMap[(x, y)] = type;
+                SimGameState.TerrainTypeMap[(x, y)] = terrain;
+
+                // Simple Manhattan distance to nearest arena
+                int d1 = Math.Abs(x - 2) + Math.Abs(y - 2);
+                int d2 = Math.Abs(x - 0) + Math.Abs(y - 4);
+                SimGameState.DistToArenaMap[(x, y)] = Math.Min(d1, d2);
+            }
+        }
+
+        // Neighbors
+        for (int x = 0; x < 5; x++)
+        {
+            for (int y = 0; y < 5; y++)
+            {
+                var neighbors = new List<(int, int)>();
+                if (x > 0) neighbors.Add((x - 1, y));
+                if (x < 4) neighbors.Add((x + 1, y));
+                if (y > 0) neighbors.Add((x, y - 1));
+                if (y < 4) neighbors.Add((x, y + 1));
+                SimGameState.NeighborMap[(x, y)] = neighbors.ToArray();
+            }
+        }
+
+        // 2. Setup Players and State
+        SimPlayer[] enemies = new SimPlayer[1];
+        enemies[0] = new SimPlayer { PlayerId = player2, OwnedBerries = 50 };
+
+        SimPom[] poms = new SimPom[100];
+        SimTerritory[] territories = new SimTerritory[50];
 
         var state = new SimGameState(enemies, poms, territories)
         {
             EnemyCount = 1,
             PomCount = 0,
             TerritoryCount = 0,
-            Player = new SimPlayer { PlayerId = player1, OwnedBerries = 10 },
+            Player = new SimPlayer { PlayerId = player1, OwnedBerries = 50 },
             CurrentPhase = PhaseType.SUPPLY_PHASE,
         };
 
-        state.Poms[0] = new SimPom
-        {
-            PomId = Guid.NewGuid(),
-            OwnerId = player1,
-            Type = PomType.FIRE,
-            X = 1,
-            Y = 1,
-            Fed = true,
-        };
-        state.Poms[1] = new SimPom
-        {
-            PomId = Guid.NewGuid(),
-            OwnerId = player2,
-            Type = PomType.PLANT,
-            X = 1,
-            Y = 1,
-            Fed = true,
-        };
-        state.PomCount = 2;
+        // 3. Add Territories
+        state.Territories[0] = new SimTerritory { X = 2, Y = 2, TileType = TileType.ARENA, OwnerId = player1 };
+        state.Territories[1] = new SimTerritory { X = 0, Y = 4, TileType = TileType.ARENA, OwnerId = player2 };
+        state.Territories[2] = new SimTerritory { X = 1, Y = 1, TileType = TileType.BERRYFARM, OwnerId = player1 };
+        state.Territories[3] = new SimTerritory { X = 3, Y = 3, TileType = TileType.BERRYFARM, OwnerId = player2 };
+        state.TerritoryCount = 4;
 
-        switch (scenario)
+        // 4. Add Poms
+        state.Poms[0] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player1, Type = PomType.FIRE, X = 1, Y = 1, Fed = true };
+        state.Poms[1] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player1, Type = PomType.FIRE, X = 2, Y = 1, Fed = true };
+        state.Poms[2] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player1, Type = PomType.WATER, X = 2, Y = 2, Fed = true };
+
+        state.Poms[3] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player2, Type = PomType.PLANT, X = 3, Y = 3, Fed = true };
+        state.Poms[4] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player2, Type = PomType.WATER, X = 0, Y = 4, Fed = true };
+        state.Poms[5] = new SimPom { PomId = Guid.NewGuid(), OwnerId = player2, Type = PomType.PLANT, X = 4, Y = 3, Fed = true };
+        state.PomCount = 6;
+
+        switch (scenario.ToLower())
         {
             case "placement":
                 state.CurrentPhase = PhaseType.PLACEMENT_PHASE;
@@ -199,7 +249,7 @@ public static class BenchmarkRunner
                 break;
             default:
                 throw new ArgumentException(
-                    $"Invalid scenario '{scenario}'. Please use either 'placement', 'movement' or 'fighting'."
+                    $"Invalid scenario '{scenario}'. Please use 'placement', 'movement', 'fighting' or 'all'."
                 );
         }
 
