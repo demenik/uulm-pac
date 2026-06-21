@@ -11,6 +11,7 @@ public partial struct SimGameState
     private const int wBerries = 1;
     private const int wDist = 20;
     private const int wTerrain = 10;
+    private const int wTypeAdv = 5;
     private const double k = 500;
 
     /// <summary>
@@ -25,6 +26,7 @@ public partial struct SimGameState
         public int Berries;
         public int PomDistReward;
         public int PomTerrainReward;
+        public int TypeAdvantage;
         public double Score;
     }
 
@@ -99,6 +101,7 @@ public partial struct SimGameState
         string bestEnemyFarms = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms.ToString() : "0";
         string bestEnemyDistReward = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomDistReward.ToString() : "0";
         string bestEnemyTerrainReward = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomTerrainReward.ToString() : "0";
+        string bestEnemyTypeAdv = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].TypeAdvantage.ToString() : "0";
 
         var headers = new[] { "Factor", "Weight", "My AI", "Best Enemy", "Impact (Me - Enemy) * Weight" };
         var rows = new[]
@@ -110,6 +113,7 @@ public partial struct SimGameState
             new[] { "Berry Ratio", wBerries.ToString(), myBerryRatio.ToString("F2"), bestEnemyBerryRatioStr, ((myBerryRatio - (bestEnemyIndex >= 0 ? (double)enemyFactors[bestEnemyIndex].Berries / (totalBerries + 1.0) : 0.0)) * wBerries).ToString("F1") },
             new[] { "Dist Reward", wDist.ToString(), myFactors.PomDistReward.ToString(), bestEnemyDistReward, ((myFactors.PomDistReward - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomDistReward : 0)) * wDist).ToString("F1") },
             new[] { "Terrain Reward", wTerrain.ToString(), myFactors.PomTerrainReward.ToString(), bestEnemyTerrainReward, ((myFactors.PomTerrainReward - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomTerrainReward : 0)) * wTerrain).ToString("F1") },
+            new[] { "Type Adv", wTypeAdv.ToString(), myFactors.TypeAdvantage.ToString(), bestEnemyTypeAdv, ((myFactors.TypeAdvantage - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].TypeAdvantage : 0)) * wTypeAdv).ToString("F1") },
             new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), effectiveEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
             new[] { "Normalized", "-", "-", "-", finalValue.ToString("F4") }
         };
@@ -141,7 +145,8 @@ public partial struct SimGameState
             + wPoms * myPomRatio
             + wBerries * myBerryRatio
             + wDist * myFactors.PomDistReward
-            + wTerrain * myFactors.PomTerrainReward;
+            + wTerrain * myFactors.PomTerrainReward
+            + wTypeAdv * myFactors.TypeAdvantage;
 
         for (int i = 0; i < EnemyCount; i++)
         {
@@ -155,7 +160,8 @@ public partial struct SimGameState
                 + wPoms * enemyPomRatio
                 + wBerries * enemyBerryRatio
                 + wDist * enemyFactors[i].PomDistReward
-                + wTerrain * enemyFactors[i].PomTerrainReward;
+                + wTerrain * enemyFactors[i].PomTerrainReward
+                + wTypeAdv * enemyFactors[i].TypeAdvantage;
         }
     }
 
@@ -202,6 +208,11 @@ public partial struct SimGameState
         Guid aiPlayerId = Player.PlayerId;
         int maxDistReward = 10; // Max reward for a pom directly on the arena
 
+        int myFire = 0, myWater = 0, myPlant = 0;
+        Span<int> enemyFire = stackalloc int[EnemyCount];
+        Span<int> enemyWater = stackalloc int[EnemyCount];
+        Span<int> enemyPlant = stackalloc int[EnemyCount];
+
         for (int i = 0; i < PomCount; i++)
         {
             int distReward = 0;
@@ -221,6 +232,12 @@ public partial struct SimGameState
                 myFactors.Poms++;
                 myFactors.PomDistReward += distReward;
                 myFactors.PomTerrainReward += terrainReward;
+                switch (Poms[i].Type)
+                {
+                    case PomType.FIRE: myFire++; break;
+                    case PomType.WATER: myWater++; break;
+                    case PomType.PLANT: myPlant++; break;
+                }
             }
             else
             {
@@ -231,8 +248,32 @@ public partial struct SimGameState
                         enemyFactors[e].Poms++;
                         enemyFactors[e].PomDistReward += distReward;
                         enemyFactors[e].PomTerrainReward += terrainReward;
+                        switch (Poms[i].Type)
+                        {
+                            case PomType.FIRE: enemyFire[e]++; break;
+                            case PomType.WATER: enemyWater[e]++; break;
+                            case PomType.PLANT: enemyPlant[e]++; break;
+                        }
                         break;
                     }
+                }
+            }
+        }
+
+        for (int e = 0; e < EnemyCount; e++)
+        {
+            // My advantage against this enemy
+            myFactors.TypeAdvantage += (myWater * enemyFire[e]) + (myFire * enemyPlant[e]) + (myPlant * enemyWater[e]);
+
+            // Enemy advantage against me
+            enemyFactors[e].TypeAdvantage += (enemyWater[e] * myFire) + (enemyFire[e] * myPlant) + (enemyPlant[e] * myWater);
+
+            // Enemy advantage against other enemies
+            for (int other = 0; other < EnemyCount; other++)
+            {
+                if (e != other)
+                {
+                    enemyFactors[e].TypeAdvantage += (enemyWater[e] * enemyFire[other]) + (enemyFire[e] * enemyPlant[other]) + (enemyPlant[e] * enemyWater[other]);
                 }
             }
         }

@@ -218,4 +218,43 @@ public class ComputeValueTests
 
         Assert.True(valAiFavorable > valEnemyFavorable, "AI should have a higher score when its Pom is on favorable terrain.");
     }
+
+    [Fact]
+    public void ComputeValue_TypeAdvantage_ReturnsHigherValue()
+    {
+        var aiId = Guid.NewGuid();
+        var enemyId = Guid.NewGuid();
+
+        // State 1: AI has WATER, Enemy has FIRE (AI has advantage)
+        var stateAiAdvantage = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateAiAdvantage.PomCount = 2;
+        stateAiAdvantage.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.WATER, X = 1, Y = 0 };
+        stateAiAdvantage.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.FIRE, X = 2, Y = 0 };
+
+        // State 2: AI has FIRE, Enemy has WATER (Enemy has advantage)
+        var stateEnemyAdvantage = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateEnemyAdvantage.PomCount = 2;
+        stateEnemyAdvantage.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.FIRE, X = 1, Y = 0 };
+        stateEnemyAdvantage.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.WATER, X = 2, Y = 0 };
+
+        double valAiAdv = stateAiAdvantage.ComputeValue();
+        double valEnemyAdv = stateEnemyAdvantage.ComputeValue();
+
+        Assert.True(
+            valAiAdv > valEnemyAdv,
+            "AI should have a higher score when having a type advantage (e.g., Water vs Fire) compared to a disadvantage."
+        );
+    }
 }
