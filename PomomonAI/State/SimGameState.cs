@@ -69,6 +69,9 @@ public partial struct SimGameState
     /// <summary> Total number of arenas on the board. Configured at session join. </summary>
     public static int TotalArenas = 0;
 
+    /// <summary> Global static map for shortest distance from each tile to the nearest arena. </summary>
+    public static Dictionary<(int X, int Y), int> DistToArenaMap = new();
+
     /// <summary> Checks if the water route is already paid this phase. </summary>
     public readonly bool IsWaterRoutePaid(int routeId)
     {

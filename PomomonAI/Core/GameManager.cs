@@ -150,6 +150,35 @@ public class GameManager
             SimGameState.NeighborMap[(kvp.Key.x, kvp.Key.y)] = kvp.Value.Select(v => (v.x, v.y)).ToArray();
         }
 
+        SimGameState.DistToArenaMap.Clear();
+        var queue = new Queue<(int x, int y)>();
+        foreach (var kvp in SimGameState.TileTypeMap)
+        {
+            if (kvp.Value == TileType.ARENA)
+            {
+                queue.Enqueue((kvp.Key.X, kvp.Key.Y));
+                SimGameState.DistToArenaMap[(kvp.Key.X, kvp.Key.Y)] = 0;
+            }
+        }
+
+        while (queue.Count > 0)
+        {
+            var curr = queue.Dequeue();
+            int currDist = SimGameState.DistToArenaMap[curr];
+
+            if (SimGameState.NeighborMap.TryGetValue(curr, out var neighbors))
+            {
+                foreach (var n in neighbors)
+                {
+                    if (!SimGameState.DistToArenaMap.ContainsKey(n))
+                    {
+                        SimGameState.DistToArenaMap[n] = currDist + 1;
+                        queue.Enqueue(n);
+                    }
+                }
+            }
+        }
+
         _isInitialized = true;
     }
 

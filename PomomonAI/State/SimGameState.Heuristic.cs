@@ -9,6 +9,7 @@ public partial struct SimGameState
     private const int wFarms = 50;
     private const int wPoms = 30;
     private const int wBerries = 1;
+    private const int wDist = 20;
     private const double k = 500;
 
     /// <summary>
@@ -21,6 +22,7 @@ public partial struct SimGameState
         public int Farms;
         public int Poms;
         public int Berries;
+        public int PomDistReward;
         public double Score;
     }
 
@@ -93,6 +95,7 @@ public partial struct SimGameState
         string bestEnemyArenas = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Arenas.ToString() : "0";
         string bestEnemyTiles = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Tiles.ToString() : "0";
         string bestEnemyFarms = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms.ToString() : "0";
+        string bestEnemyDistReward = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomDistReward.ToString() : "0";
 
         var headers = new[] { "Factor", "Weight", "My AI", "Best Enemy", "Impact (Me - Enemy) * Weight" };
         var rows = new[]
@@ -102,6 +105,7 @@ public partial struct SimGameState
             new[] { "Farms", wFarms.ToString(), myFactors.Farms.ToString(), bestEnemyFarms, ((myFactors.Farms - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms : 0)) * wFarms).ToString("F1") },
             new[] { "Pom Ratio", wPoms.ToString(), myPomRatio.ToString("F2"), bestEnemyPomRatioStr, ((myPomRatio - (bestEnemyIndex >= 0 ? (PomCount > 0 ? (double)enemyFactors[bestEnemyIndex].Poms / PomCount : 0.0) : 0.0)) * wPoms).ToString("F1") },
             new[] { "Berry Ratio", wBerries.ToString(), myBerryRatio.ToString("F2"), bestEnemyBerryRatioStr, ((myBerryRatio - (bestEnemyIndex >= 0 ? (double)enemyFactors[bestEnemyIndex].Berries / (totalBerries + 1.0) : 0.0)) * wBerries).ToString("F1") },
+            new[] { "Dist Reward", "1", myFactors.PomDistReward.ToString(), bestEnemyDistReward, (myFactors.PomDistReward - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomDistReward : 0)).ToString("F1") },
             new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), effectiveEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
             new[] { "Normalized", "-", "-", "-", finalValue.ToString("F4") }
         };
@@ -131,7 +135,8 @@ public partial struct SimGameState
             + wTiles * myFactors.Tiles
             + wFarms * myFactors.Farms
             + wPoms * myPomRatio
-            + wBerries * myBerryRatio;
+            + wBerries * myBerryRatio
+            + wDist * myFactors.PomDistReward;
 
         for (int i = 0; i < EnemyCount; i++)
         {
@@ -143,7 +148,8 @@ public partial struct SimGameState
                 + wTiles * enemyFactors[i].Tiles
                 + wFarms * enemyFactors[i].Farms
                 + wPoms * enemyPomRatio
-                + wBerries * enemyBerryRatio;
+                + wBerries * enemyBerryRatio
+                + wDist * enemyFactors[i].PomDistReward;
         }
     }
 
@@ -188,12 +194,22 @@ public partial struct SimGameState
     private readonly void CalculatePomFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors)
     {
         Guid aiPlayerId = Player.PlayerId;
+        int maxDistReward = 10; // Max reward for a pom directly on the arena
 
         for (int i = 0; i < PomCount; i++)
         {
+            int distReward = 0;
+            if (DistToArenaMap.TryGetValue((Poms[i].X, Poms[i].Y), out int dist))
+            {
+                // dist=0 (on arena) => maxDistReward
+                // dist=1 (next to) => maxDistReward - 1
+                distReward = Math.Max(0, maxDistReward - dist);
+            }
+
             if (Poms[i].OwnerId == aiPlayerId)
             {
                 myFactors.Poms++;
+                myFactors.PomDistReward += distReward;
             }
             else
             {
@@ -202,6 +218,7 @@ public partial struct SimGameState
                     if (Poms[i].OwnerId == Enemies[e].PlayerId)
                     {
                         enemyFactors[e].Poms++;
+                        enemyFactors[e].PomDistReward += distReward;
                         break;
                     }
                 }
