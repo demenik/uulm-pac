@@ -335,4 +335,93 @@ public class ApplyActionTests
             Assert.Equal(5, state.Poms[i].Y);
         }
     }
+
+    [Fact]
+    public void UpdateTerritoryOwnership_CapturesIfThresholdMet()
+    {
+        var state = CreateEmptyState();
+        short p1Id = 1;
+        short p2Id = 2;
+
+        state.Player = new SimPlayer { PlayerId = p1Id };
+        state.Enemies[0] = new SimPlayer { PlayerId = p2Id };
+        state.EnemyCount = 1;
+
+        state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
+        state.TerritoryCount = 1;
+
+        // Player 1 has 3 Poms on (2,2)
+        state.Poms[0] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.Poms[1] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.Poms[2] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        // Player 2 has 1 Pom on (2,2)
+        state.Poms[3] = new SimPom { OwnerId = p2Id, X = 2, Y = 2 };
+        state.PomCount = 4;
+
+        var config = MatchConfig.Default;
+        config.Match.PomsToCaptureTile = new Dictionary<TileType, int> { { TileType.NORMAL, 2 } };
+
+        state.UpdateTerritoryOwnership(2, 2, config);
+
+        Assert.Equal(p1Id, state.Territories[0].OwnerId);
+    }
+
+    [Fact]
+    public void UpdateTerritoryOwnership_DoesNotCaptureIfTie()
+    {
+        var state = CreateEmptyState();
+        short p1Id = 1;
+        short p2Id = 2;
+
+        state.Player = new SimPlayer { PlayerId = p1Id };
+        state.Enemies[0] = new SimPlayer { PlayerId = p2Id };
+        state.EnemyCount = 1;
+
+        state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
+        state.TerritoryCount = 1;
+
+        // Player 1 has 2 Poms on (2,2)
+        state.Poms[0] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.Poms[1] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        // Player 2 has 2 Poms on (2,2)
+        state.Poms[2] = new SimPom { OwnerId = p2Id, X = 2, Y = 2 };
+        state.Poms[3] = new SimPom { OwnerId = p2Id, X = 2, Y = 2 };
+        state.PomCount = 4;
+
+        var config = MatchConfig.Default;
+        config.Match.PomsToCaptureTile = new Dictionary<TileType, int> { { TileType.NORMAL, 2 } };
+
+        state.UpdateTerritoryOwnership(2, 2, config);
+
+        // Remains p2Id because it was a tie
+        Assert.Equal(p2Id, state.Territories[0].OwnerId);
+    }
+
+    [Fact]
+    public void UpdateTerritoryOwnership_DoesNotCaptureIfThresholdNotMet()
+    {
+        var state = CreateEmptyState();
+        short p1Id = 1;
+        short p2Id = 2;
+
+        state.Player = new SimPlayer { PlayerId = p1Id };
+        state.Enemies[0] = new SimPlayer { PlayerId = p2Id };
+        state.EnemyCount = 1;
+
+        state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
+        state.TerritoryCount = 1;
+
+        // Player 1 has 2 Poms on (2,2)
+        state.Poms[0] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.Poms[1] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.PomCount = 2;
+
+        var config = MatchConfig.Default;
+        config.Match.PomsToCaptureTile = new Dictionary<TileType, int> { { TileType.NORMAL, 3 } };
+
+        state.UpdateTerritoryOwnership(2, 2, config);
+
+        // Remains p2Id because Player 1 does not meet threshold 3
+        Assert.Equal(p2Id, state.Territories[0].OwnerId);
+    }
 }
