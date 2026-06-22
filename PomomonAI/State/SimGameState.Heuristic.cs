@@ -19,6 +19,8 @@ public partial struct SimGameState
     public static double wPoms = 46.4;
     /// <summary> Weight for the ratio of Berries. </summary>
     public static double wBerries = 0.5;
+    /// <summary> Weight for the starvation penalty. </summary>
+    public static double wStarvation = 50.0;
     /// <summary> Weight for the distance of Poms to Arenas. </summary>
     public static double wDist = 39.9;
     /// <summary> Weight for Terrain advantages of Poms. </summary>
@@ -117,7 +119,7 @@ public partial struct SimGameState
         string bestEnemyTypeAdv = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].TypeAdvantage.ToString() : "0";
 
         var headers = new[] { "Factor", "Weight", "My AI", "Best Enemy", "Impact (Me - Enemy) * Weight" };
-        var rows = new[]
+        var rows = new string[][]
         {
             new[] { "Arenas", wArenas.ToString(), myFactors.Arenas.ToString(), bestEnemyArenas, ((myFactors.Arenas - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Arenas : 0)) * wArenas).ToString("F1") },
             new[] { "Tiles", wTiles.ToString(), myFactors.Tiles.ToString(), bestEnemyTiles, ((myFactors.Tiles - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Tiles : 0)) * wTiles).ToString("F1") },

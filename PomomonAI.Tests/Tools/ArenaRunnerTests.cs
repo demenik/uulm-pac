@@ -29,8 +29,8 @@ public class ArenaRunnerTests
     public void CheckGameOver_ArenaCapture_ShouldReturnCorrectWinner(int p1Arenas, int p2Arenas, int expectedWinner)
     {
         var state = ArenaRunner.CreateBalancedState();
-        Guid p1 = state.Player.PlayerId;
-        Guid p2 = state.Enemies[0].PlayerId;
+        short p1 = state.Player.PlayerId;
+        short p2 = state.Enemies[0].PlayerId;
 
         // Clear default territories
         state.TerritoryCount = 0;
@@ -62,8 +62,8 @@ public class ArenaRunnerTests
     public void CheckGameOver_Elimination_ShouldReturnCorrectWinner(bool p1Alive, bool p2Alive, int expectedWinner)
     {
         var state = ArenaRunner.CreateBalancedState();
-        Guid p1 = state.Player.PlayerId;
-        Guid p2 = state.Enemies[0].PlayerId;
+        short p1 = state.Player.PlayerId;
+        short p2 = state.Enemies[0].PlayerId;
 
         // Reset state
         state.TerritoryCount = 0;
@@ -111,8 +111,8 @@ public class ArenaRunnerTests
     )
     {
         var state = ArenaRunner.CreateBalancedState();
-        Guid p1 = state.Player.PlayerId;
-        Guid p2 = state.Enemies[0].PlayerId;
+        short p1 = state.Player.PlayerId;
+        short p2 = state.Enemies[0].PlayerId;
 
         state.TerritoryCount = 0;
         state.PomCount = 0;

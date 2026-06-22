@@ -223,8 +223,8 @@ public static class ArenaRunner
     ) PlayMatch(bool useMctsForPlayer1, bool useMctsForPlayer2, int timeLimitMs)
     {
         var state = CreateBalancedState();
-        Guid p1Id = state.Player.PlayerId;
-        Guid p2Id = state.Enemies[0].PlayerId;
+        short p1Id = state.Player.PlayerId;
+        short p2Id = state.Enemies[0].PlayerId;
 
         var mcts1 = new MctsSearchManager(timeLimitMs, seed: Environment.TickCount);
         var mcts2 = new MctsSearchManager(timeLimitMs, seed: Environment.TickCount + 1);
@@ -265,7 +265,7 @@ public static class ArenaRunner
         );
     }
 
-    internal static int DetermineWinnerByTiebreakers(ref SimGameState state, Guid p1Id, Guid p2Id)
+    internal static int DetermineWinnerByTiebreakers(ref SimGameState state, short p1Id, short p2Id)
     {
         int p1Arenas = 0, p2Arenas = 0;
         int p1Territories = 0, p2Territories = 0;
@@ -318,7 +318,7 @@ public static class ArenaRunner
         return 1; // tiebreaker
     }
 
-    private static void TakeActions(ref SimGameState state, Guid playerId, MctsSearchManager? mcts, Random rnd)
+    private static void TakeActions(ref SimGameState state, short playerId, MctsSearchManager? mcts, Random rnd)
     {
         int maxActions = 3;
         bool swapped = false;
@@ -386,7 +386,7 @@ public static class ArenaRunner
 
     private static bool TryGetRandomActionForPhase(
         ref SimGameState state,
-        Guid pId,
+        short pId,
         MatchConfig matchConfig,
         BoardConfig boardConfig,
         Random random,
@@ -414,7 +414,7 @@ public static class ArenaRunner
         };
     }
 
-    internal static bool CheckGameOver(ref SimGameState state, Guid p1Id, Guid p2Id, out int winner)
+    internal static bool CheckGameOver(ref SimGameState state, short p1Id, short p2Id, out int winner)
     {
         winner = 0;
         int p1Arenas = 0, p2Arenas = 0;
@@ -473,8 +473,8 @@ public static class ArenaRunner
 
     internal static SimGameState CreateBalancedState()
     {
-        Guid player1 = Guid.NewGuid();
-        Guid player2 = Guid.NewGuid();
+        short player1 = 1;
+        short player2 = 2;
 
         SimGameState.TileTypeMap.Clear();
         SimGameState.TerrainTypeMap.Clear();
@@ -522,10 +522,7 @@ public static class ArenaRunner
             TerritoryCount = 0,
             Player = new SimPlayer { PlayerId = player1, OwnedBerries = 50 },
             CurrentPhase = PhaseType.SUPPLY_PHASE,
-            CurrentRound = 1,
-            CostWater = 2,
-            CostPlant = 3,
-            CostFire = 4
+            CurrentRound = 1
         };
 
         state.Territories[0] = new SimTerritory { X = 2, Y = 0, TileType = TileType.ARENA, OwnerId = player1 };

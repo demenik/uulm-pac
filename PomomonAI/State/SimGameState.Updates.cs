@@ -492,7 +492,7 @@ public partial struct SimGameState
         {
             int px = Poms[p].X;
             int py = Poms[p].Y;
-            Guid pOwner = Poms[p].OwnerId;
+            short pOwner = Poms[p].OwnerId;
 
             bool contested = false;
             int pomCountOnTile = 0;
