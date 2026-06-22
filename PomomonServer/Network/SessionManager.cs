@@ -346,6 +346,16 @@ namespace PomomonServer.Network
                         client.SessionId = Guid.Empty;
                     }
                     await session.RemovePlayerAsync(playerId);
+
+                    if (session.Players.Count == 0)
+                    {
+                        _logger?.LogInformation(
+                            "Session {SessionId} is now empty. ",
+                            sessionId
+                        );
+
+                        session.EndSessionAsync();
+                    }
                 }
 
                 // If they were NOT kicked, we remove their token and player info
