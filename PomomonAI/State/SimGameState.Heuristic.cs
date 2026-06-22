@@ -4,15 +4,24 @@ namespace PomomonAI.State;
 
 public partial struct SimGameState
 {
-    private const int wArenas = 200;
-    private const int wFarms = 60;
-    private const int wTiles = 30;
-    private const int wPoms = 100;
-    private const int wStarvation = -100;
-    private const int wDist = 15;
-    private const int wTerrain = 15;
-    private const int wTypeAdv = 10;
-    private const double k = 500;
+    /// <summary> Weight for controlling Arenas. </summary>
+    public static double wArenas = 100.0;
+    /// <summary> Weight for controlling standard Tiles. </summary>
+    public static double wTiles = 10.0;
+    /// <summary> Weight for controlling Berry Farms. </summary>
+    public static double wFarms = 50.0;
+    /// <summary> Weight for the ratio of Poms. </summary>
+    public static double wPoms = 30.0;
+    /// <summary> Weight for the ratio of Berries. </summary>
+    public static double wBerries = 1.0;
+    /// <summary> Weight for the distance of Poms to Arenas. </summary>
+    public static double wDist = 20.0;
+    /// <summary> Weight for Terrain advantages of Poms. </summary>
+    public static double wTerrain = 10.0;
+    /// <summary> Weight for Type advantages against enemies. </summary>
+    public static double wTypeAdv = 5.0;
+    /// <summary> Normalization constant for the final score. </summary>
+    public static double k = 500.0;
 
     /// <summary>
     /// Holds the individual evaluation factors for a specific player.

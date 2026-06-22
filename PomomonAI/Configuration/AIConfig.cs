@@ -38,6 +38,12 @@ public class AIConfig
     public string? Benchmark { get; set; }
 
     /// <summary>
+    /// Run isolated arena matches ('baseline' or 'weights') without connecting to a server.
+    /// </summary>
+    [Option('a', "arena", Required = false, HelpText = "Run local arena ('baseline' or 'weights').")]
+    public string? Arena { get; set; }
+
+    /// <summary>
     /// Validates if all mandatory parameters are set and valid.
     /// </summary>
     /// <param name="errorMessage">Returns a detailed error message if validation fails.</param>
@@ -46,7 +52,7 @@ public class AIConfig
     {
         var missingParams = new List<string>();
 
-        if (string.IsNullOrWhiteSpace(Benchmark))
+        if (string.IsNullOrWhiteSpace(Benchmark) && string.IsNullOrWhiteSpace(Arena))
         {
             if (string.IsNullOrWhiteSpace(ServerUrl))
             {
@@ -69,7 +75,7 @@ public class AIConfig
         if (missingParams.Count > 0)
         {
             errorMessage =
-                $"Missing or invalid parameters:\n- {string.Join("\n- ", missingParams)}\n\nUsage: PomomonAI --url <URL> [--name <Name>] [--complexity <1-10>] [--session <Guid>] [--benchmark <scenario>]";
+                $"Missing or invalid parameters:\n- {string.Join("\n- ", missingParams)}\n\nUsage: PomomonAI --url <URL> [--name <Name>] [--complexity <1-10>] [--session <Guid>] [--benchmark <scenario>] [--arena <mode>]";
             return false;
         }
 
