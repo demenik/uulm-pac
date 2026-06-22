@@ -209,7 +209,10 @@ public partial struct SimGameState
                 {
                     case TileType.ARENA: myFactors.Arenas++; break;
                     case TileType.BERRYFARM: myFactors.Farms++; break;
-                    case TileType.NORMAL: myFactors.Tiles++; break;
+                    case TileType.NORMAL:
+                    case TileType.STARTFIELD:
+                        myFactors.Tiles++;
+                        break;
                 }
             }
             else
@@ -222,7 +225,10 @@ public partial struct SimGameState
                         {
                             case TileType.ARENA: enemyFactors[e].Arenas++; break;
                             case TileType.BERRYFARM: enemyFactors[e].Farms++; break;
-                            case TileType.NORMAL: enemyFactors[e].Tiles++; break;
+                            case TileType.NORMAL:
+                            case TileType.STARTFIELD:
+                                enemyFactors[e].Tiles++;
+                                break;
                         }
                         break;
                     }
