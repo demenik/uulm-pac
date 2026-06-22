@@ -103,7 +103,7 @@ public class ActionGeneratorTests
         Assert.All(buffer.Slice(0, count).ToArray(), a =>
         {
             Assert.Equal(ActionType.Movement, a.Type);
-            Assert.Equal(pomId, a.MovePomId);
+            Assert.Equal(2, a.MoveFromX);
         });
 
         Assert.Equal(2, buffer[0].MoveToX);

@@ -90,7 +90,7 @@ public class MovementStrategyTests
         bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
 
         Assert.True(success);
-        Assert.Equal(pomId, move.MovePomId);
+        Assert.Equal(0, move.MoveFromX);
         Assert.Equal(1, move.MoveToX);
         Assert.Equal(0, move.MoveToY);
         Assert.False(move.MoveWaterRoute);
@@ -300,7 +300,7 @@ public class MovementStrategyTests
         }
 
         Assert.True(foundMove);
-        Assert.Equal(pomId, move.MovePomId);
+        Assert.Equal(0, move.MoveFromX);
         Assert.Equal(1, move.MoveToX);
         Assert.Equal(0, move.MoveToY);
         Assert.False(move.MoveWaterRoute);

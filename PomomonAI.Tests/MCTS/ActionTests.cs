@@ -45,11 +45,38 @@ public class ActionTests
 
         var actions = new List<Action>
         {
-            new Action { Type = ActionType.Movement, MovePomId = mapper.GetOrAdd(pomId1), MoveToX = 2, MoveToY = 2, MoveWaterRoute = true },
-            new Action { Type = ActionType.Movement, MovePomId = mapper.GetOrAdd(pomId2), MoveToX = 3, MoveToY = 3, MoveWaterRoute = false }
+            new Action
+            {
+                Type = ActionType.Movement,
+                MoveFromX = 0,
+                MoveFromY = 0,
+                MovePomType = PomType.WATER,
+                MoveCount = 1,
+                MoveToX = 2,
+                MoveToY = 2,
+                MoveWaterRoute = true,
+            },
+            new Action
+            {
+                Type = ActionType.Movement,
+                MoveFromX = 0,
+                MoveFromY = 0,
+                MovePomType = PomType.WATER,
+                MoveCount = 1,
+                MoveToX = 3,
+                MoveToY = 3,
+                MoveWaterRoute = false,
+            },
         };
 
-        var state = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
+        var poms = new SimPom[]
+        {
+            new SimPom { PomId = mapper.GetOrAdd(pomId1), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER },
+            new SimPom { PomId = mapper.GetOrAdd(pomId2), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER }
+        };
+
+        var state = new SimGameState(new SimPlayer[0], poms, new SimTerritory[0]);
+        state.PomCount = 2;
 
         var payload = Action.AggregateToPayload(actions, PhaseType.MOVEMENT_PHASE, in state, mapper);
 

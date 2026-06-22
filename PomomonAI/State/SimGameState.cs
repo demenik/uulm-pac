@@ -240,19 +240,13 @@ public partial struct SimGameState
 
         if (action.MoveWaterRoute)
         {
-            int fromX = 0, fromY = 0;
-            for (int i = 0; i < PomCount; i++)
-            {
-                if (Poms[i].PomId == action.MovePomId)
-                {
-                    fromX = Poms[i].X;
-                    fromY = Poms[i].Y;
-                    break;
-                }
-            }
-
             int routeId = -1;
-            if (WaterRouteIdMap.TryGetValue(((fromX, fromY), (action.MoveToX, action.MoveToY)), out int id))
+            if (
+                WaterRouteIdMap.TryGetValue(
+                    ((action.MoveFromX, action.MoveFromY), (action.MoveToX, action.MoveToY)),
+                    out int id
+                )
+            )
                 routeId = id;
 
             if (routeId != -1 && !IsWaterRoutePaid(routeId))
@@ -284,23 +278,27 @@ public partial struct SimGameState
             }
         }
 
-        int moveFromX = -1, moveFromY = -1;
-        for (int i = 0; i < PomCount; i++)
+        int movedCount = 0;
+        for (int i = 0; i < PomCount && movedCount < action.MoveCount; i++)
         {
-            if (Poms[i].PomId == action.MovePomId && Poms[i].OwnerId == playerId)
+            if (
+                Poms[i].OwnerId == playerId
+                && Poms[i].X == action.MoveFromX
+                && Poms[i].Y == action.MoveFromY
+                && Poms[i].Type == action.MovePomType
+                && !Poms[i].ActedThisPhase
+            )
             {
-                moveFromX = Poms[i].X;
-                moveFromY = Poms[i].Y;
                 Poms[i].X = action.MoveToX;
                 Poms[i].Y = action.MoveToY;
                 Poms[i].ActedThisPhase = true;
-                break;
+                movedCount++;
             }
         }
 
-        if (moveFromX != -1)
+        if (movedCount > 0)
         {
-            UpdateTerritoryOwnership(moveFromX, moveFromY, config);
+            UpdateTerritoryOwnership(action.MoveFromX, action.MoveFromY, config);
             UpdateTerritoryOwnership(action.MoveToX, action.MoveToY, config);
         }
     }

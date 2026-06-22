@@ -46,8 +46,14 @@ public struct Action : IEquatable<Action>
     [FieldOffset(20)] public int PlaceFireCount;
 
     // Movement
-    /// <summary> ID of the Pom being moved. </summary>
-    [FieldOffset(4)] public short MovePomId;
+    /// <summary> The type of Poms to move. </summary>
+    [FieldOffset(12)] public PomType MovePomType;
+    /// <summary> How many Poms of that type to move. </summary>
+    [FieldOffset(16)] public int MoveCount;
+    /// <summary> Origin X coordinate. </summary>
+    [FieldOffset(4)] public int MoveFromX;
+    /// <summary> Origin Y coordinate. </summary>
+    [FieldOffset(8)] public int MoveFromY;
     /// <summary> Destination X coordinate for movement. </summary>
     [FieldOffset(20)] public int MoveToX;
     /// <summary> Destination Y coordinate for movement. </summary>
@@ -110,32 +116,37 @@ public struct Action : IEquatable<Action>
 
             case PhaseType.MOVEMENT_PHASE:
                 var movementData = new PomMovementData { Moves = new List<MoveEntry>() };
+                bool[] assignedPoms = new bool[state.PomCount];
+
                 foreach (var action in actions)
                 {
                     if (action.Type == ActionType.Movement)
                     {
-                        int fromX = 0;
-                        int fromY = 0;
-                        for (int i = 0; i < state.PomCount; i++)
-                        {
-                            if (state.Poms[i].PomId == action.MovePomId)
-                            {
-                                fromX = state.Poms[i].X;
-                                fromY = state.Poms[i].Y;
-                                break;
-                            }
-                        }
-
-                        if (fromX == action.MoveToX && fromY == action.MoveToY)
+                        if (action.MoveFromX == action.MoveToX && action.MoveFromY == action.MoveToY)
                             continue;
 
-                        movementData.Moves.Add(new MoveEntry
+                        int assignedCount = 0;
+                        for (int i = 0; i < state.PomCount && assignedCount < action.MoveCount; i++)
                         {
-                            PomId = mapper.GetGuid(action.MovePomId),
-                            From = new Coordinate { X = fromX, Y = fromY },
-                            To = new Coordinate { X = action.MoveToX, Y = action.MoveToY },
-                            WaterRoute = action.MoveWaterRoute
-                        });
+                            if (!assignedPoms[i] &&
+                                state.Poms[i].X == action.MoveFromX &&
+                                state.Poms[i].Y == action.MoveFromY &&
+                                state.Poms[i].Type == action.MovePomType)
+                            {
+                                assignedPoms[i] = true;
+                                assignedCount++;
+
+                                movementData.Moves.Add(
+                                    new MoveEntry
+                                    {
+                                        PomId = mapper.GetGuid(state.Poms[i].PomId),
+                                        From = new Coordinate { X = action.MoveFromX, Y = action.MoveFromY },
+                                        To = new Coordinate { X = action.MoveToX, Y = action.MoveToY },
+                                        WaterRoute = action.MoveWaterRoute
+                                    }
+                                );
+                            }
+                        }
                     }
                 }
                 return movementData;
@@ -175,7 +186,10 @@ public struct Action : IEquatable<Action>
                     && PlacePlantCount == other.PlacePlantCount
                     && PlaceFireCount == other.PlaceFireCount;
             case ActionType.Movement:
-                return MovePomId == other.MovePomId
+                return MoveFromX == other.MoveFromX
+                    && MoveFromY == other.MoveFromY
+                    && MovePomType == other.MovePomType
+                    && MoveCount == other.MoveCount
                     && MoveToX == other.MoveToX
                     && MoveToY == other.MoveToY
                     && MoveWaterRoute == other.MoveWaterRoute;
@@ -206,7 +220,10 @@ public struct Action : IEquatable<Action>
                 hash.Add(PlaceFireCount);
                 break;
             case ActionType.Movement:
-                hash.Add(MovePomId);
+                hash.Add(MoveFromX);
+                hash.Add(MoveFromY);
+                hash.Add(MovePomType);
+                hash.Add(MoveCount);
                 hash.Add(MoveToX);
                 hash.Add(MoveToY);
                 hash.Add(MoveWaterRoute);

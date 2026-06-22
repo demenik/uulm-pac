@@ -24,7 +24,10 @@ public class ApplyActionTests
         var action = new Action
         {
             Type = ActionType.Movement,
-            MovePomId = pomId,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 1,
+            MoveFromY = 1,
             MoveToX = 3,
             MoveToY = 4
         };
@@ -50,7 +53,10 @@ public class ApplyActionTests
         var action = new Action
         {
             Type = ActionType.Movement,
-            MovePomId = pomId,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 1,
+            MoveFromY = 1,
             MoveToX = 3,
             MoveToY = 4
         };
@@ -85,7 +91,10 @@ public class ApplyActionTests
         var action = new Action
         {
             Type = ActionType.Movement,
-            MovePomId = pomId,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 1,
+            MoveFromY = 1,
             MoveToX = 3,
             MoveToY = 4,
             MoveWaterRoute = true
@@ -124,7 +133,10 @@ public class ApplyActionTests
         var action = new Action
         {
             Type = ActionType.Movement,
-            MovePomId = pomId,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 1,
+            MoveFromY = 1,
             MoveToX = 3,
             MoveToY = 4,
             MoveWaterRoute = true
@@ -196,7 +208,10 @@ public class ApplyActionTests
         var action = new Action
         {
             Type = ActionType.Movement,
-            MovePomId = pomId,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 0,
+            MoveFromY = 0,
             MoveToX = 5,
             MoveToY = 5
         };

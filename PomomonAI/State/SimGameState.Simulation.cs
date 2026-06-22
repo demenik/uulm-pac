@@ -271,10 +271,50 @@ public partial struct SimGameState
             var chosenNeighbor = validNeighbors[random.Next(validCount)];
             bool chosenIsWater = WaterRouteMap.Contains(((pom.X, pom.Y), (chosenNeighbor.x, chosenNeighbor.y)));
 
+            // Calculate max allowed for target
+            int chosenMaxPoms = 5;
+            if (TileTypeMap.TryGetValue((chosenNeighbor.x, chosenNeighbor.y), out var chosenTileType))
+            {
+                if (
+                    config.Match.MaxPoms != null
+                    && config.Match.MaxPoms.TryGetValue(chosenTileType, out var limit)
+                )
+                    chosenMaxPoms = limit;
+            }
+            int chosenMyPomsOnTarget = 0;
+            for (int p = 0; p < PomCount; p++)
+            {
+                if (
+                    Poms[p].OwnerId == playerId
+                    && Poms[p].X == chosenNeighbor.x
+                    && Poms[p].Y == chosenNeighbor.y
+                )
+                    chosenMyPomsOnTarget++;
+            }
+
+            int availableCount = 0;
+            for (int k = 0; k < PomCount; k++)
+            {
+                if (
+                    Poms[k].OwnerId == playerId
+                    && !Poms[k].ActedThisPhase
+                    && Poms[k].X == pom.X
+                    && Poms[k].Y == pom.Y
+                    && Poms[k].Type == pom.Type
+                )
+                    availableCount++;
+            }
+
+            int maxAllowed = Math.Min(availableCount, chosenMaxPoms - chosenMyPomsOnTarget);
+            int moveCount = maxAllowed > 1 ? random.Next(1, maxAllowed + 1) : 1;
+
             action = new MCTS.Action
             {
                 Type = ActionType.Movement,
-                MovePomId = pom.PomId,
+                MoveFromX = pom.X,
+                MoveFromY = pom.Y,
+                MovePomType = pom.Type,
+                MoveCount = moveCount,
                 MoveToX = chosenNeighbor.x,
                 MoveToY = chosenNeighbor.y,
                 MoveWaterRoute = chosenIsWater,

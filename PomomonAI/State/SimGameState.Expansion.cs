@@ -156,6 +156,19 @@ public partial struct SimGameState
             ref var pom = ref Poms[i];
             if (pom.OwnerId == playerId && !pom.ActedThisPhase)
             {
+                int availableCount = 0;
+                for (int k = i; k < PomCount; k++)
+                {
+                    if (
+                        Poms[k].OwnerId == playerId
+                        && !Poms[k].ActedThisPhase
+                        && Poms[k].X == pom.X
+                        && Poms[k].Y == pom.Y
+                        && Poms[k].Type == pom.Type
+                    )
+                        availableCount++;
+                }
+
                 if (
                     SimGameState.NeighborMap != null
                     && SimGameState.NeighborMap.TryGetValue((pom.X, pom.Y), out var neighbors)
@@ -210,34 +223,44 @@ public partial struct SimGameState
                             }
                         }
 
-                        if (myPomsOnTarget >= maxCapacity)
-                            continue;
-
-                        if (count >= buffer.Length)
-                            return;
-
-                        buffer[count++] = new Action
+                        int maxAllowed = Math.Min(availableCount, maxCapacity - myPomsOnTarget);
+                        for (int c = 1; c <= maxAllowed; c++)
                         {
-                            Type = ActionType.Movement,
-                            MovePomId = pom.PomId,
-                            MoveToX = neighbors[n].X,
-                            MoveToY = neighbors[n].Y,
-                            MoveWaterRoute = isWater,
-                        };
+                            if (count >= buffer.Length)
+                                return;
+
+                            buffer[count++] = new Action
+                            {
+                                Type = ActionType.Movement,
+                                MoveFromX = pom.X,
+                                MoveFromY = pom.Y,
+                                MovePomType = pom.Type,
+                                MoveCount = c,
+                                MoveToX = neighbors[n].X,
+                                MoveToY = neighbors[n].Y,
+                                MoveWaterRoute = isWater,
+                            };
+                        }
                     }
                 }
 
-                // "Stay" action to skip moving this Pom
-                if (count < buffer.Length)
+                // "Stay" actions
+                for (int c = 1; c <= availableCount; c++)
                 {
-                    buffer[count++] = new Action
+                    if (count < buffer.Length)
                     {
-                        Type = ActionType.Movement,
-                        MovePomId = pom.PomId,
-                        MoveToX = pom.X,
-                        MoveToY = pom.Y,
-                        MoveWaterRoute = false,
-                    };
+                        buffer[count++] = new Action
+                        {
+                            Type = ActionType.Movement,
+                            MoveFromX = pom.X,
+                            MoveFromY = pom.Y,
+                            MovePomType = pom.Type,
+                            MoveCount = c,
+                            MoveToX = pom.X,
+                            MoveToY = pom.Y,
+                            MoveWaterRoute = false,
+                        };
+                    }
                 }
 
                 break;
