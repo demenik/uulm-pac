@@ -17,8 +17,6 @@ public partial struct SimGameState
     public static double wFarms = 22.7;
     /// <summary> Weight for the ratio of Poms. </summary>
     public static double wPoms = 46.4;
-    /// <summary> Weight for the ratio of Berries. </summary>
-    public static double wBerries = 0.5;
     /// <summary> Weight for the starvation penalty. </summary>
     public static double wStarvation = 50.0;
     /// <summary> Weight for the distance of Poms to Arenas. </summary>

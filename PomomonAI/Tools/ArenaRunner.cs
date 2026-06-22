@@ -94,7 +94,7 @@ public static class ArenaRunner
         int generations = 5;
         Random rnd = new Random(42);
 
-        // Individual: [wArenas, wTiles, wFarms, wPoms, wBerries, wDist, wTerrain, wTypeAdv]
+        // Individual: [wArenas, wTiles, wFarms, wPoms, wStarvation, wDist, wTerrain, wTypeAdv]
         List<double[]> population = new List<double[]>();
         for (int i = 0; i < popSize; i++)
         {
@@ -103,7 +103,7 @@ public static class ArenaRunner
                 rnd.NextDouble() * 50,  // wTiles
                 rnd.NextDouble() * 100, // wFarms
                 rnd.NextDouble() * 100, // wPoms
-                rnd.NextDouble() * 10,  // wBerries
+                rnd.NextDouble() * 100, // wStarvation
                 rnd.NextDouble() * 50,  // wDist
                 rnd.NextDouble() * 50,  // wTerrain
                 rnd.NextDouble() * 20   // wTypeAdv
@@ -178,7 +178,7 @@ public static class ArenaRunner
                     "wTiles",
                     "wFarms",
                     "wPoms",
-                    "wBerries",
+                    "wStarvation",
                     "wDist",
                     "wTerrain",
                     "wTypeAdv",
@@ -207,7 +207,7 @@ public static class ArenaRunner
         SimGameState.wTiles = w[1];
         SimGameState.wFarms = w[2];
         SimGameState.wPoms = w[3];
-        SimGameState.wBerries = w[4];
+        SimGameState.wStarvation = w[4];
         SimGameState.wDist = w[5];
         SimGameState.wTerrain = w[6];
         SimGameState.wTypeAdv = w[7];
