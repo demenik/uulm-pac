@@ -127,7 +127,20 @@ public class SessionManager
             {
                 if (type == MessageType.VICTORY)
                 {
-                    Log.Info("[State] Match ended (VICTORY).");
+                    if (payload is VictoryData victory)
+                    {
+                        if (victory.PomomonArenaChampion == State.PlayerId)
+                            Log.Success($"[State] Match ended (VICTORY) - Reason: {victory.WinReason}");
+                        else
+                        {
+                            var winner = State.Players.Find(p => p.PlayerId == victory.PomomonArenaChampion);
+                            string winnerInfo = winner != null ? $"{winner.Name} ({winner.Character})" : victory.PomomonArenaChampion.ToString();
+                            Log.Error($"[State] Match ended (LOST) - Winner: {winnerInfo} - Reason: {victory.WinReason}");
+                        }
+                    }
+                    else
+                        Log.Info("[State] Match ended");
+
                     _gameManager.SaveStatistics();
 
                     if (_config.SessionId.HasValue)

@@ -59,6 +59,7 @@ public class LobbyManager
 
     private async Task HandlePlayerInfoAsync(PlayerInfoData playerInfo)
     {
+        _state.Players = playerInfo.Players;
         var myPlayer = playerInfo.Players.FirstOrDefault(p => p.PlayerId == _state.PlayerId);
 
         if (myPlayer == null)
