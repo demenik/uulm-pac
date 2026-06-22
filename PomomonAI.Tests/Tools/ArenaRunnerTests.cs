@@ -89,19 +89,19 @@ public class ArenaRunnerTests
 
     [Theory]
     // 1. Arenas Test
-    [InlineData(2, 1,   0, 0,   0, 0,   0, 0,   1)] // P1 has more arenas
-    [InlineData(1, 2,   0, 0,   0, 0,   0, 0,   2)] // P2 has more arenas
+    [InlineData(2, 1, 0, 0, 0, 0, 0, 0, 1)] // P1 has more arenas
+    [InlineData(1, 2, 0, 0, 0, 0, 0, 0, 2)] // P2 has more arenas
     // 2. Territories Test
-    [InlineData(1, 1,   5, 3,   0, 0,   0, 0,   1)] // Equal arenas, P1 more territories
-    [InlineData(1, 1,   3, 5,   0, 0,   0, 0,   2)] // Equal arenas, P2 more territories
+    [InlineData(1, 1, 5, 3, 0, 0, 0, 0, 1)] // Equal arenas, P1 more territories
+    [InlineData(1, 1, 3, 5, 0, 0, 0, 0, 2)] // Equal arenas, P2 more territories
     // 3. Poms Test
-    [InlineData(1, 1,   3, 3,   10, 5,  0, 0,   1)] // Equal arenas/territories, P1 more poms
-    [InlineData(1, 1,   3, 3,   5, 10,  0, 0,   2)] // Equal arenas/territories, P2 more poms
+    [InlineData(1, 1, 3, 3, 10, 5, 0, 0, 1)] // Equal arenas/territories, P1 more poms
+    [InlineData(1, 1, 3, 3, 5, 10, 0, 0, 2)] // Equal arenas/territories, P2 more poms
     // 4. Berries Test
-    [InlineData(1, 1,   3, 3,   5, 5,   20, 10, 1)] // Equal arenas/territories/poms, P1 more berries
-    [InlineData(1, 1,   3, 3,   5, 5,   10, 20, 2)] // Equal arenas/territories/poms, P2 more berries
+    [InlineData(1, 1, 3, 3, 5, 5, 20, 10, 1)] // Equal arenas/territories/poms, P1 more berries
+    [InlineData(1, 1, 3, 3, 5, 5, 10, 20, 2)] // Equal arenas/territories/poms, P2 more berries
     // 5. Total Tie
-    [InlineData(1, 1,   3, 3,   5, 5,   10, 10, 1)] // Total tie defaults to P1
+    [InlineData(1, 1, 3, 3, 5, 5, 10, 10, 1)] // Total tie defaults to P1
     public void DetermineWinnerByTiebreakers_ShouldFollowLastenheftCascade(
         int p1Arenas, int p2Arenas,
         int p1Territories, int p2Territories,
