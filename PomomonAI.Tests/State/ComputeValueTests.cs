@@ -225,6 +225,9 @@ public class ComputeValueTests
         short aiId = (short)Random.Shared.Next(1, 10000);
         short enemyId = (short)Random.Shared.Next(1, 10000);
 
+        SimGameState.TerrainTypeMap.Clear();
+        SimGameState.DistToArenaMap.Clear();
+
         // State 1: AI has WATER, Enemy has FIRE (AI has advantage)
         var stateAiAdvantage = Helpers.CreateState(
             aiId,
