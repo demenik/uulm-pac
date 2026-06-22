@@ -467,7 +467,7 @@ public class IngameClass
     {
         return new GameStateData
         {
-            Players = Participants
+            Players = AllParticipants
                 .Select(p => new GameStatePlayer
                 {
                     PlayerId = p.Client.PlayerId,
