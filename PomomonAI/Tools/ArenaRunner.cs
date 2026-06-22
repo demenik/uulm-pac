@@ -1,3 +1,4 @@
+using System.Text.Json;
 using PomomonAI.Configuration;
 using PomomonAI.MCTS;
 using PomomonAI.State;
@@ -17,20 +18,33 @@ public static class ArenaRunner
     public static async Task RunAsync(AIConfig config)
     {
         string mode = config.Arena?.ToLower() ?? "baseline";
-        string opponent = config.ArenaOpponent?.ToLower() ?? "random";
-        bool useMctsOpponent = opponent == "mcts";
+
+        string matchConfigPath =
+            config.ArenaRuleset
+            ?? Path.Combine("config", "pac-server", "games", "partie_short_duration.json");
+        string boardConfigPath =
+            config.ArenaBoard
+            ?? Path.Combine("config", "pac-server", "boards", "board_3_teams.json");
+
+        var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        MatchConfig matchConfig =
+            JsonSerializer.Deserialize<MatchConfig>(File.ReadAllText(matchConfigPath), jsonOptions)
+            ?? MatchConfig.Default;
+        BoardConfig boardConfig =
+            JsonSerializer.Deserialize<BoardConfig>(File.ReadAllText(boardConfigPath), jsonOptions)
+            ?? BoardConfig.Default;
 
         if (mode == "weights")
-            RunEvolution(useMctsOpponent);
+            RunEvolution(matchConfig, boardConfig);
         else
-            RunBaseline(useMctsOpponent);
+            RunBaseline(matchConfig, boardConfig);
 
         await Task.CompletedTask;
     }
 
-    private static void RunBaseline(bool useMctsOpponent)
+    private static void RunBaseline(MatchConfig matchConfig, BoardConfig boardConfig)
     {
-        Log.Info($"Starting Baseline Arena: MCTS (Complexity 10) vs {(useMctsOpponent ? "MCTS (Baseline)" : "Random AI")}");
+        Log.Info($"Starting Baseline Arena: MCTS (Complexity 10) vs MCTS (Baseline) vs Random AIs");
         int matches = 5;
         int mctsWins = 0;
         int totalRounds = 0;
@@ -42,15 +56,16 @@ public static class ArenaRunner
             Log.Info($"Match {i + 1}/{matches} is starting...");
             var result = PlayMatch(
                 useMctsForPlayer1: true,
-                useMctsForPlayer2: useMctsOpponent,
-                timeLimitMs: 200
+                timeLimitMs: 200,
+                matchConfig,
+                boardConfig
             );
 
             if (result.Winner == 1) mctsWins++;
             totalRounds += result.Rounds - 1;
             totalBerryDiff += result.P1Berries - result.P2Berries;
             totalPomDiff += result.P1Poms - result.P2Poms;
-            Log.Info($"Match {i + 1} finished. Winner: {(result.Winner == 1 ? "MCTS" : "Random")}, Rounds: {result.Rounds}");
+            Log.Info($"Match {i + 1} finished. Winner: {(result.Winner == 1 ? "MCTS" : "Baseline")}, Rounds: {result.Rounds}");
         }
 
         double winrate = (double)mctsWins / matches;
@@ -87,9 +102,9 @@ public static class ArenaRunner
         );
     }
 
-    private static void RunEvolution(bool useMctsOpponent)
+    private static void RunEvolution(MatchConfig matchConfig, BoardConfig boardConfig)
     {
-        Log.Info($"Starting Evolutionary Optimization for Heuristic Weights against {(useMctsOpponent ? "MCTS" : "Random AI")}...");
+        Log.Info($"Starting Evolutionary Optimization for Heuristic Weights against MCTS and Random AIs...");
         int popSize = 10;
         int generations = 5;
         Random rnd = new Random(42);
@@ -126,8 +141,9 @@ public static class ArenaRunner
                 {
                     var result = PlayMatch(
                         useMctsForPlayer1: true,
-                        useMctsForPlayer2: useMctsOpponent,
-                        timeLimitMs: 50
+                        timeLimitMs: 50,
+                        matchConfig,
+                        boardConfig
                     ); // Fast MCTS
 
                     if (result.Winner == 1)
@@ -220,9 +236,14 @@ public static class ArenaRunner
         int P2Berries,
         int P1Poms,
         int P2Poms
-    ) PlayMatch(bool useMctsForPlayer1, bool useMctsForPlayer2, int timeLimitMs)
+    ) PlayMatch(
+        bool useMctsForPlayer1,
+        int timeLimitMs,
+        MatchConfig matchConfig,
+        BoardConfig boardConfig
+    )
     {
-        var state = CreateBalancedState();
+        var state = CreateStateFromConfig(matchConfig, boardConfig);
         short p1Id = state.Player.PlayerId;
         short p2Id = state.Enemies[0].PlayerId;
 
@@ -230,7 +251,7 @@ public static class ArenaRunner
         var mcts2 = new MctsSearchManager(timeLimitMs, seed: Environment.TickCount + 1);
         var rnd = new Random();
 
-        int maxRounds = 30;
+        int maxRounds = matchConfig.Match.MaxRounds;
         int winner = 0;
 
         while (state.CurrentRound <= maxRounds)
@@ -238,9 +259,12 @@ public static class ArenaRunner
             if (CheckGameOver(ref state, p1Id, p2Id, out winner)) break;
 
             TakeActions(ref state, p1Id, useMctsForPlayer1 ? mcts1 : null, rnd);
-            TakeActions(ref state, p2Id, useMctsForPlayer2 ? mcts2 : null, rnd);
+            TakeActions(ref state, p2Id, mcts2, rnd);
 
-            state.AdvancePhase(MatchConfig.Default, rnd);
+            for (int i = 1; i < state.EnemyCount; i++)
+                TakeActions(ref state, state.Enemies[i].PlayerId, null, rnd);
+
+            state.AdvancePhase(matchConfig, rnd);
         }
 
         if (winner == 0)
@@ -471,65 +495,149 @@ public static class ArenaRunner
         return false;
     }
 
-    internal static SimGameState CreateBalancedState()
+    internal static SimGameState CreateStateFromConfig(MatchConfig matchConfig, BoardConfig boardConfig)
     {
         short player1 = 1;
-        short player2 = 2;
 
         SimGameState.TileTypeMap.Clear();
         SimGameState.TerrainTypeMap.Clear();
-        SimGameState.DistToArenaMap.Clear();
+        SimGameState.InitializeWaterRoutes(boardConfig.WaterRoutes);
+        SimGameState.TotalArenas = 0;
+
+        foreach (var tile in boardConfig.Tiles)
+        {
+            SimGameState.TileTypeMap[(tile.X, tile.Y)] = tile.Type;
+            SimGameState.TerrainTypeMap[(tile.X, tile.Y)] = tile.Terrain;
+            if (tile.Type == TileType.ARENA)
+                SimGameState.TotalArenas++;
+        }
+
+        boardConfig.TileMap.Clear();
+        foreach (var tile in boardConfig.Tiles)
+            boardConfig.TileMap[(tile.X, tile.Y)] = tile;
+
+        boardConfig.GraphEdges.Clear();
+        var directions = new (int dx, int dy)[]
+        {
+            (1, 0),
+            (1, -1),
+            (0, -1),
+            (-1, 0),
+            (-1, 1),
+            (0, 1),
+        };
+
+        foreach (var coord in boardConfig.TileMap.Keys)
+        {
+            boardConfig.GraphEdges[coord] = new List<(int x, int y)>();
+            foreach (var dir in directions)
+            {
+                var neighbor = (coord.x + dir.dx, coord.y + dir.dy);
+                if (boardConfig.TileMap.ContainsKey(neighbor))
+                    boardConfig.GraphEdges[coord].Add(neighbor);
+            }
+        }
+
+        foreach (var route in boardConfig.WaterRoutes)
+        {
+            if (route.Count < 2) continue;
+            var start = route[0];
+            var end = route[^1];
+            var startCord = (start.X, start.Y);
+            var endCord = (end.X, end.Y);
+
+            if (boardConfig.TileMap.ContainsKey(startCord) && boardConfig.TileMap.ContainsKey(endCord))
+            {
+                if (!boardConfig.GraphEdges.ContainsKey(startCord))
+                    boardConfig.GraphEdges[startCord] = new List<(int x, int y)>();
+                if (!boardConfig.GraphEdges.ContainsKey(endCord))
+                    boardConfig.GraphEdges[endCord] = new List<(int x, int y)>();
+
+                boardConfig.GraphEdges[startCord].Add(endCord);
+                boardConfig.GraphEdges[endCord].Add(startCord);
+            }
+        }
+
         SimGameState.NeighborMap.Clear();
-        SimGameState.TotalArenas = 2;
+        foreach (var kvp in boardConfig.GraphEdges)
+            SimGameState.NeighborMap[(kvp.Key.x, kvp.Key.y)] = kvp.Value.Select(v => (v.x, v.y)).ToArray();
 
-        for (int x = 0; x < 5; x++)
+        SimGameState.DistToArenaMap.Clear();
+        var queue = new Queue<(int x, int y)>();
+        foreach (var kvp in SimGameState.TileTypeMap)
         {
-            for (int y = 0; y < 5; y++)
+            if (kvp.Value == TileType.ARENA)
             {
-                var type = (x == 2 && y == 0) || (x == 2 && y == 4) ? TileType.ARENA : ((x + y) % 3 == 0 ? TileType.BERRYFARM : TileType.NORMAL);
-                var terrain = (x + y) % 2 == 0 ? TerrainType.SAVANNA : TerrainType.GLACIER;
-                SimGameState.TileTypeMap[(x, y)] = type;
-                SimGameState.TerrainTypeMap[(x, y)] = terrain;
-
-                int d1 = Math.Abs(x - 2) + Math.Abs(y - 0);
-                int d2 = Math.Abs(x - 2) + Math.Abs(y - 4);
-                SimGameState.DistToArenaMap[(x, y)] = Math.Min(d1, d2);
+                queue.Enqueue(kvp.Key);
+                SimGameState.DistToArenaMap[kvp.Key] = 0;
             }
         }
 
-        for (int x = 0; x < 5; x++)
+        while (queue.Count > 0)
         {
-            for (int y = 0; y < 5; y++)
+            var curr = queue.Dequeue();
+            int currDist = SimGameState.DistToArenaMap[curr];
+
+            if (SimGameState.NeighborMap.TryGetValue(curr, out var neighbors))
             {
-                var neighbors = new List<(int, int)>();
-                if (x > 0) neighbors.Add((x - 1, y));
-                if (x < 4) neighbors.Add((x + 1, y));
-                if (y > 0) neighbors.Add((x, y - 1));
-                if (y < 4) neighbors.Add((x, y + 1));
-                SimGameState.NeighborMap[(x, y)] = neighbors.ToArray();
+                foreach (var n in neighbors)
+                {
+                    if (!SimGameState.DistToArenaMap.ContainsKey(n))
+                    {
+                        SimGameState.DistToArenaMap[n] = currDist + 1;
+                        queue.Enqueue(n);
+                    }
+                }
             }
         }
 
-        SimPlayer[] enemies = new SimPlayer[1];
-        enemies[0] = new SimPlayer { PlayerId = player2, OwnedBerries = 50 };
-        SimPom[] poms = new SimPom[100];
-        SimTerritory[] territories = new SimTerritory[50];
+        int maxPlayers = boardConfig.MaxPlayers;
+        int maxTerritories = boardConfig.Tiles.Count;
+        int maxPoms = 500;
+
+        SimPlayer[] enemies = new SimPlayer[maxPlayers - 1];
+        for (int i = 0; i < enemies.Length; i++)
+            enemies[i] = new SimPlayer
+            {
+                PlayerId = (short)(2 + i),
+                OwnedBerries = matchConfig.Economy.Start.Berries,
+            };
+
+        SimPom[] poms = new SimPom[maxPoms];
+        SimTerritory[] territories = new SimTerritory[maxTerritories];
 
         var state = new SimGameState(enemies, poms, territories)
         {
-            EnemyCount = 1,
+            EnemyCount = maxPlayers - 1,
             PomCount = 0,
             TerritoryCount = 0,
-            Player = new SimPlayer { PlayerId = player1, OwnedBerries = 50 },
+            Player = new SimPlayer
+            {
+                PlayerId = player1,
+                OwnedBerries = matchConfig.Economy.Start.Berries,
+            },
             CurrentPhase = PhaseType.SUPPLY_PHASE,
             CurrentRound = 1
         };
 
-        state.Territories[0] = new SimTerritory { X = 2, Y = 0, TileType = TileType.ARENA, OwnerId = player1 };
-        state.Territories[1] = new SimTerritory { X = 2, Y = 4, TileType = TileType.ARENA, OwnerId = player2 };
-        state.Territories[2] = new SimTerritory { X = 1, Y = 1, TileType = TileType.BERRYFARM, OwnerId = player1 };
-        state.Territories[3] = new SimTerritory { X = 3, Y = 3, TileType = TileType.BERRYFARM, OwnerId = player2 };
-        state.TerritoryCount = 4;
+        int pIndex = 1;
+        foreach (var tile in boardConfig.Tiles)
+        {
+            if (tile.Type == TileType.STARTFIELD)
+            {
+                if (pIndex <= maxPlayers)
+                {
+                    state.Territories[state.TerritoryCount++] = new SimTerritory
+                    {
+                        X = tile.X,
+                        Y = tile.Y,
+                        TileType = tile.Type,
+                        OwnerId = (short)pIndex,
+                    };
+                    pIndex++;
+                }
+            }
+        }
 
         return state;
     }

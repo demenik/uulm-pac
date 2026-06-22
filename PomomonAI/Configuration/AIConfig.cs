@@ -44,10 +44,16 @@ public class AIConfig
     public string? Arena { get; set; }
 
     /// <summary>
-    /// The opponent AI for the arena mode ('random' or 'mcts').
+    /// The board config file name for the arena mode (e.g. 'board_3_teams.json' or a full path).
     /// </summary>
-    [Option('o', "arena-opponent", Required = false, HelpText = "The opponent AI for the arena mode ('random' or 'mcts'). Default is 'random'.")]
-    public string ArenaOpponent { get; set; } = "random";
+    [Option("arena-board", Required = false, HelpText = "The path to the board config file (defaults to config/pac-server/boards/board_3_teams.json).")]
+    public string? ArenaBoard { get; set; }
+
+    /// <summary>
+    /// The ruleset config file name for the arena mode (e.g. 'partie_short_duration.json' or a full path).
+    /// </summary>
+    [Option("arena-ruleset", Required = false, HelpText = "The path to the ruleset config file (defaults to config/pac-server/games/partie_short_duration.json).")]
+    public string? ArenaRuleset { get; set; }
 
     /// <summary>
     /// Validates if all mandatory parameters are set and valid.

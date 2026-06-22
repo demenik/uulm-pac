@@ -7,19 +7,19 @@ namespace PomomonAI.Tests;
 public class ArenaRunnerTests
 {
     [Fact]
-    public void CreateBalancedState_ShouldCreateValidInitialState()
+    public void CreateStateFromConfig_ShouldCreateValidInitialState()
     {
-        var state = ArenaRunner.CreateBalancedState();
+        var state = ArenaRunner.CreateStateFromConfig(MatchConfig.Default, BoardConfig.Default);
 
         Assert.Equal(1, state.EnemyCount);
-        Assert.Equal(4, state.TerritoryCount);
+        Assert.Equal(2, state.TerritoryCount);
         Assert.Equal(0, state.PomCount);
-        Assert.Equal(50, state.Player.OwnedBerries);
-        Assert.Equal(50, state.Enemies[0].OwnedBerries);
+        Assert.Equal(10, state.Player.OwnedBerries);
+        Assert.Equal(10, state.Enemies[0].OwnedBerries);
         Assert.Equal(PhaseType.SUPPLY_PHASE, state.CurrentPhase);
         Assert.Equal(1, state.CurrentRound);
 
-        Assert.Equal(2, SimGameState.TotalArenas);
+        Assert.Equal(1, SimGameState.TotalArenas);
     }
 
     [Theory]
@@ -28,11 +28,12 @@ public class ArenaRunnerTests
     [InlineData(1, 1, 0)] // Both have 1 arena => Tie (0)
     public void CheckGameOver_ArenaCapture_ShouldReturnCorrectWinner(int p1Arenas, int p2Arenas, int expectedWinner)
     {
-        var state = ArenaRunner.CreateBalancedState();
+        var state = ArenaRunner.CreateStateFromConfig(MatchConfig.Default, BoardConfig.Default);
         short p1 = state.Player.PlayerId;
         short p2 = state.Enemies[0].PlayerId;
 
-        // Clear default territories
+        // Clear default territories and expand capacity for testing
+        state.Territories = new SimTerritory[50];
         state.TerritoryCount = 0;
         SimGameState.TotalArenas = 2;
 
@@ -61,7 +62,7 @@ public class ArenaRunnerTests
     [InlineData(true, true, 0)] // Both alive => Tie (0)
     public void CheckGameOver_Elimination_ShouldReturnCorrectWinner(bool p1Alive, bool p2Alive, int expectedWinner)
     {
-        var state = ArenaRunner.CreateBalancedState();
+        var state = ArenaRunner.CreateStateFromConfig(MatchConfig.Default, BoardConfig.Default);
         short p1 = state.Player.PlayerId;
         short p2 = state.Enemies[0].PlayerId;
 
@@ -110,10 +111,11 @@ public class ArenaRunnerTests
         int expectedWinner
     )
     {
-        var state = ArenaRunner.CreateBalancedState();
+        var state = ArenaRunner.CreateStateFromConfig(MatchConfig.Default, BoardConfig.Default);
         short p1 = state.Player.PlayerId;
         short p2 = state.Enemies[0].PlayerId;
 
+        state.Territories = new SimTerritory[50];
         state.TerritoryCount = 0;
         state.PomCount = 0;
 

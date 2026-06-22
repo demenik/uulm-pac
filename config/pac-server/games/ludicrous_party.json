@@ -1,0 +1,88 @@
+{
+    "$schema": "../../game.schema.json",
+    "battles": {
+        "calculationConstants": {
+            "battleIntensity": 0.85,
+            "defenderBonus": 1.3,
+            "dominanceFactor": 0.8,
+            "efficiency": {
+                "advantage": 1.5,
+                "disadvantage": 0.5
+            },
+            "loserFactor": 0.8,
+            "terrain": {
+                "shared": 1.2,
+                "unique": 1.4
+            },
+            "winnerFactor": 0.4
+        }
+    },
+    "blastOffRound": 30,
+    "durations": {
+        "end": 30000,
+        "endAnimation": 5000,
+        "fighting": 30000,
+        "fightingAnimation": 5000,
+        "lobby": 10000,
+        "move": 30000,
+        "moveAnimation": 5000,
+        "place": 30000,
+        "placeAnimation": 5000,
+        "supply": 30000,
+        "supplyAnimation": 5000
+    },
+    "economy": {
+        "cost": {
+            "waterRoutes": 30
+        },
+        "income": {
+            "farmBonus": 40,
+            "tile": 30
+        },
+        "start": {
+            "berries": 500,
+            "poms": {
+                "FIRE": 20,
+                "PLANT": 20,
+                "WATER": 20
+            }
+        }
+    },
+    "kidnappingFactor": 0.95,
+    "match": {
+        "arenaExtraHunger": 7,
+        "maxPoms": {
+            "ARENA": 60,
+            "BERRYFARM": 50,
+            "NORMAL": 40
+        },
+        "maxRounds": 50,
+        "maxStrikes": 10,
+        "pomFleeChance": 0.3,
+        "pomsToCaptureTile": {
+            "ARENA": 30,
+            "BERRYFARM": 25,
+            "NORMAL": 20
+        }
+    },
+    "poms": {
+        "FIRE": {
+            "cost": 7,
+            "energy": 5,
+            "hunger": 4,
+            "strength": 5
+        },
+        "PLANT": {
+            "cost": 7,
+            "energy": 5,
+            "hunger": 4,
+            "strength": 5
+        },
+        "WATER": {
+            "cost": 7,
+            "energy": 5,
+            "hunger": 4,
+            "strength": 5
+        }
+    }
+}
