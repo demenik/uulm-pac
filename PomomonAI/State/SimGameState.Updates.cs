@@ -443,12 +443,18 @@ public partial struct SimGameState
 
             if (idx == -1) continue;
 
-            int hunger = config.Poms.TryGetValue(Poms[i].Type, out var stats) ? stats.Hunger : 2;
+            int hunger = Poms[i].Type switch
+            {
+                PomType.WATER => HungerWater,
+                PomType.PLANT => HungerPlant,
+                PomType.FIRE => HungerFire,
+                _ => HungerWater,
+            };
             if (
                 TileTypeMap.TryGetValue((Poms[i].X, Poms[i].Y), out var pomTileType)
                 && pomTileType == TileType.ARENA
             )
-                hunger += config.Match.arenaExtraHunger;
+                hunger += ArenaExtraHunger;
 
             if (idx == 0)
             {

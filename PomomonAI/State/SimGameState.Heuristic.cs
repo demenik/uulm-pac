@@ -8,7 +8,7 @@ public partial struct SimGameState
     private const int wFarms = 60;
     private const int wTiles = 30;
     private const int wPoms = 100;
-    private const int wBerries = 40;
+    private const int wStarvation = -100;
     private const int wDist = 15;
     private const int wTerrain = 15;
     private const int wTypeAdv = 10;
@@ -23,7 +23,7 @@ public partial struct SimGameState
         public int Tiles;
         public int Farms;
         public int Poms;
-        public int Berries;
+        public int MissingBerries;
         public int PomDistReward;
         public int PomTerrainReward;
         public int TypeAdvantage;
@@ -39,7 +39,7 @@ public partial struct SimGameState
         Span<PlayerFactors> enemyFactors = stackalloc PlayerFactors[EnemyCount];
         PlayerFactors myFactors = default;
 
-        CalculateAllFactors(ref myFactors, enemyFactors, out int totalBerries);
+        CalculateAllFactors(ref myFactors, enemyFactors);
 
         double bestEnemyScore = 0.0;
         double sumEnemyScore = 0.0;
@@ -65,10 +65,10 @@ public partial struct SimGameState
     /// </summary>
     public readonly string GetValueExplanationTable()
     {
-        PlayerFactors[] enemyFactors = new PlayerFactors[EnemyCount]; // Safe to allocate here for logging
+        PlayerFactors[] enemyFactors = new PlayerFactors[EnemyCount];
         PlayerFactors myFactors = default;
 
-        CalculateAllFactors(ref myFactors, enemyFactors, out int totalBerries);
+        CalculateAllFactors(ref myFactors, enemyFactors);
 
         double bestEnemyScore = 0.0;
         double sumEnemyScore = 0.0;
@@ -92,10 +92,9 @@ public partial struct SimGameState
         double scoreDifference = myFactors.Score - effectiveEnemyScore;
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
-        double myBerryRatio = (double)myFactors.Berries / (totalBerries + 1.0);
 
         string bestEnemyPomRatioStr = bestEnemyIndex >= 0 ? (PomCount > 0 ? ((double)enemyFactors[bestEnemyIndex].Poms / PomCount).ToString("F2") : "0.00") : "0.00";
-        string bestEnemyBerryRatioStr = bestEnemyIndex >= 0 ? ((double)enemyFactors[bestEnemyIndex].Berries / (totalBerries + 1.0)).ToString("F2") : "0.00";
+        string bestEnemyMissingBerriesStr = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].MissingBerries.ToString() : "0";
         string bestEnemyArenas = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Arenas.ToString() : "0";
         string bestEnemyTiles = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Tiles.ToString() : "0";
         string bestEnemyFarms = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms.ToString() : "0";
@@ -110,7 +109,7 @@ public partial struct SimGameState
             new[] { "Tiles", wTiles.ToString(), myFactors.Tiles.ToString(), bestEnemyTiles, ((myFactors.Tiles - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Tiles : 0)) * wTiles).ToString("F1") },
             new[] { "Farms", wFarms.ToString(), myFactors.Farms.ToString(), bestEnemyFarms, ((myFactors.Farms - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms : 0)) * wFarms).ToString("F1") },
             new[] { "Pom Ratio", wPoms.ToString(), myPomRatio.ToString("F2"), bestEnemyPomRatioStr, ((myPomRatio - (bestEnemyIndex >= 0 ? (PomCount > 0 ? (double)enemyFactors[bestEnemyIndex].Poms / PomCount : 0.0) : 0.0)) * wPoms).ToString("F1") },
-            new[] { "Berry Ratio", wBerries.ToString(), myBerryRatio.ToString("F2"), bestEnemyBerryRatioStr, ((myBerryRatio - (bestEnemyIndex >= 0 ? (double)enemyFactors[bestEnemyIndex].Berries / (totalBerries + 1.0) : 0.0)) * wBerries).ToString("F1") },
+            new[] { "Missing Berries", wStarvation.ToString(), myFactors.MissingBerries.ToString(), bestEnemyMissingBerriesStr, ((myFactors.MissingBerries - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].MissingBerries : 0)) * wStarvation).ToString("F1") },
             new[] { "Dist Reward", wDist.ToString(), myFactors.PomDistReward.ToString(), bestEnemyDistReward, ((myFactors.PomDistReward - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomDistReward : 0)) * wDist).ToString("F1") },
             new[] { "Terrain Reward", wTerrain.ToString(), myFactors.PomTerrainReward.ToString(), bestEnemyTerrainReward, ((myFactors.PomTerrainReward - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomTerrainReward : 0)) * wTerrain).ToString("F1") },
             new[] { "Type Adv", wTypeAdv.ToString(), myFactors.TypeAdvantage.ToString(), bestEnemyTypeAdv, ((myFactors.TypeAdvantage - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].TypeAdvantage : 0)) * wTypeAdv).ToString("F1") },
@@ -121,29 +120,59 @@ public partial struct SimGameState
         return Tools.Log.Table("Heuristic Value Details", headers, rows);
     }
 
-    private readonly void CalculateAllFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors, out int totalBerries)
+    private readonly void CalculateAllFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors)
     {
-        myFactors.Berries = Player.OwnedBerries;
-        totalBerries = myFactors.Berries;
+        Span<int> requiredBerries = stackalloc int[EnemyCount + 1];
+        requiredBerries.Clear();
 
-        for (int i = 0; i < EnemyCount; i++)
+        for (int i = 0; i < PomCount; i++)
         {
-            enemyFactors[i].Berries = Enemies[i].OwnedBerries;
-            totalBerries += enemyFactors[i].Berries;
+            if (Poms[i].Fed)
+                continue;
+
+            int hunger = Poms[i].Type switch
+            {
+                PomType.WATER => HungerWater,
+                PomType.PLANT => HungerPlant,
+                PomType.FIRE => HungerFire,
+                _ => HungerWater,
+            };
+            if (
+                TileTypeMap.TryGetValue((Poms[i].X, Poms[i].Y), out var pomTileType)
+                && pomTileType == TileType.ARENA
+            )
+                hunger += ArenaExtraHunger;
+
+            if (Poms[i].OwnerId == Player.PlayerId)
+                requiredBerries[0] += hunger;
+            else
+            {
+                for (int e = 0; e < EnemyCount; e++)
+                {
+                    if (Enemies[e].PlayerId == Poms[i].OwnerId)
+                    {
+                        requiredBerries[e + 1] += hunger;
+                        break;
+                    }
+                }
+            }
         }
+
+        myFactors.MissingBerries = Math.Max(0, requiredBerries[0] - Player.OwnedBerries);
+        for (int i = 0; i < EnemyCount; i++)
+            enemyFactors[i].MissingBerries = Math.Max(0, requiredBerries[i + 1] - Enemies[i].OwnedBerries);
 
         CalculateTerritoryFactors(ref myFactors, enemyFactors);
         CalculatePomFactors(ref myFactors, enemyFactors);
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
-        double myBerryRatio = (double)myFactors.Berries / (totalBerries + 1.0);
 
         myFactors.Score =
             wArenas * myFactors.Arenas
             + wTiles * myFactors.Tiles
             + wFarms * myFactors.Farms
             + wPoms * myPomRatio
-            + wBerries * myBerryRatio
+            + wStarvation * myFactors.MissingBerries
             + wDist * myFactors.PomDistReward
             + wTerrain * myFactors.PomTerrainReward
             + wTypeAdv * myFactors.TypeAdvantage;
@@ -151,14 +180,13 @@ public partial struct SimGameState
         for (int i = 0; i < EnemyCount; i++)
         {
             double enemyPomRatio = PomCount > 0 ? (double)enemyFactors[i].Poms / PomCount : 0.0;
-            double enemyBerryRatio = (double)enemyFactors[i].Berries / (totalBerries + 1.0);
 
             enemyFactors[i].Score =
                 wArenas * enemyFactors[i].Arenas
                 + wTiles * enemyFactors[i].Tiles
                 + wFarms * enemyFactors[i].Farms
                 + wPoms * enemyPomRatio
-                + wBerries * enemyBerryRatio
+                + wStarvation * enemyFactors[i].MissingBerries
                 + wDist * enemyFactors[i].PomDistReward
                 + wTerrain * enemyFactors[i].PomTerrainReward
                 + wTypeAdv * enemyFactors[i].TypeAdvantage;

@@ -44,6 +44,14 @@ public partial struct SimGameState
     public static int CostFire = 4;
     /// <summary> Cached toll cost for using a water route, updated at the start of the search. </summary>
     public static int WaterRouteToll = 0;
+    /// <summary> Cached hunger for a Water Pomomon, updated at the start of the search. </summary>
+    public static int HungerWater = 2;
+    /// <summary> Cached hunger for a Plant Pomomon, updated at the start of the search. </summary>
+    public static int HungerPlant = 2;
+    /// <summary> Cached hunger for a Fire Pomomon, updated at the start of the search. </summary>
+    public static int HungerFire = 2;
+    /// <summary> Cached arena extra hunger cost, updated at the start of the search. </summary>
+    public static int ArenaExtraHunger = 2;
 
     /// <summary> Bitmask for paid water routes (IDs 0-63). </summary>
     public ulong PaidWaterRoutes0;

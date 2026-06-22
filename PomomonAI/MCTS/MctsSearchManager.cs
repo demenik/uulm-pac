@@ -88,6 +88,10 @@ public class MctsSearchManager
             if (SimGameState.CostPlant <= 0) SimGameState.CostPlant = 3;
             if (SimGameState.CostFire <= 0) SimGameState.CostFire = 4;
             SimGameState.WaterRouteToll = matchConfig.Economy.Cost.WaterRoutes;
+            SimGameState.HungerWater = wStats?.Hunger ?? 2;
+            SimGameState.HungerPlant = pStats?.Hunger ?? 2;
+            SimGameState.HungerFire = fStats?.Hunger ?? 2;
+            SimGameState.ArenaExtraHunger = matchConfig.Match.arenaExtraHunger;
 
             Task<(int iterations, int maxDepth)>[] tasks = new Task<(int iterations, int maxDepth)>[_trees.Length];
 
