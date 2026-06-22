@@ -172,7 +172,7 @@ public partial struct SimGameState
             + wTiles * myFactors.Tiles
             + wFarms * myFactors.Farms
             + wPoms * myPomRatio
-            + wStarvation * myFactors.MissingBerries
+            - wStarvation * myFactors.MissingBerries
             + wDist * myFactors.PomDistReward
             + wTerrain * myFactors.PomTerrainReward
             + wTypeAdv * myFactors.TypeAdvantage;
@@ -186,7 +186,7 @@ public partial struct SimGameState
                 + wTiles * enemyFactors[i].Tiles
                 + wFarms * enemyFactors[i].Farms
                 + wPoms * enemyPomRatio
-                + wStarvation * enemyFactors[i].MissingBerries
+                - wStarvation * enemyFactors[i].MissingBerries
                 + wDist * enemyFactors[i].PomDistReward
                 + wTerrain * enemyFactors[i].PomTerrainReward
                 + wTypeAdv * enemyFactors[i].TypeAdvantage;
