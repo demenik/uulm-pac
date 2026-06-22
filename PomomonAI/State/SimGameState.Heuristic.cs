@@ -43,7 +43,6 @@ public partial struct SimGameState
                 continue;
 
             sumEnemyScore += enemyFactors[i].Score;
-
             if (enemyFactors[i].Score > bestEnemyScore)
                 bestEnemyScore = enemyFactors[i].Score;
         }
@@ -225,4 +224,3 @@ public partial struct SimGameState
         return scoreDifference / (k + Math.Abs(scoreDifference));
     }
 }
-
