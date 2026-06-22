@@ -108,6 +108,11 @@ public class EndPhase : IngamePhase
 
     private (Guid WinnerId, WinReason Reason)? CheckVictory(int round)
     {
+        if (Ingame.LastRemainingPlayerId.HasValue)
+        {
+            return (Ingame.LastRemainingPlayerId.Value, WinReason.ONLY_PLAYER_WITH_POMS);
+        }
+
         var totalArenas = Session.BoardConfig.Tiles.Count(t => t.Type == TileType.ARENA);
 
         // 1. All arenas controlled

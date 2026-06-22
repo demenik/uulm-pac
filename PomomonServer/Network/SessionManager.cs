@@ -349,11 +349,7 @@ namespace PomomonServer.Network
 
                     if (session.Players.Count == 0)
                     {
-                        _logger?.LogInformation(
-                            "Session {SessionId} is now empty. ",
-                            sessionId
-                        );
-
+                        _logger?.LogInformation("Session {SessionId} has no connected clients left. Deleting session.", sessionId);
                         session.EndSessionAsync();
                     }
                 }
