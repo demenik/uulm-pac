@@ -37,13 +37,30 @@ public partial struct SimGameState
     public PhaseType CurrentPhase;
 
     /// <summary> Cached cost for a Water Pomomon, updated at the start of the search. </summary>
-    public int CostWater = 2;
+    public static int CostWater = 2;
     /// <summary> Cached cost for a Plant Pomomon, updated at the start of the search. </summary>
-    public int CostPlant = 3;
+    public static int CostPlant = 3;
     /// <summary> Cached cost for a Fire Pomomon, updated at the start of the search. </summary>
-    public int CostFire = 4;
+    public static int CostFire = 4;
     /// <summary> Cached toll cost for using a water route, updated at the start of the search. </summary>
-    public int WaterRouteToll = 0;
+    public static int WaterRouteToll = 0;
+    /// <summary> Cached hunger for a Water Pomomon, updated at the start of the search. </summary>
+    public static int HungerWater = 2;
+    /// <summary> Cached hunger for a Plant Pomomon, updated at the start of the search. </summary>
+    public static int HungerPlant = 2;
+    /// <summary> Cached hunger for a Fire Pomomon, updated at the start of the search. </summary>
+    public static int HungerFire = 2;
+    /// <summary> Cached arena extra hunger cost, updated at the start of the search. </summary>
+    public static int ArenaExtraHunger = 2;
+
+    /// <summary> Bitmask for paid water routes (IDs 0-63). </summary>
+    public ulong PaidWaterRoutes0;
+
+    /// <summary> Bitmask for paid water routes (IDs 64-127). </summary>
+    public ulong PaidWaterRoutes1;
+
+    /// <summary> Global static map for zero-allocation fast lookup of territory index by coordinates. </summary>
+    public static Dictionary<(int X, int Y), int> TerritoryIndexMap = new();
 
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
     public static Dictionary<(int X, int Y), TileType> TileTypeMap = new();
@@ -57,8 +74,33 @@ public partial struct SimGameState
     /// <summary> Global static water route connectivity matrix configured at session join. </summary>
     public static HashSet<((int X, int Y), (int X, int Y))> WaterRouteMap = new();
 
+    /// <summary> Global static water route ID map configured at session join. </summary>
+    public static Dictionary<((int X, int Y), (int X, int Y)), int> WaterRouteIdMap = new();
+
     /// <summary> Total number of arenas on the board. Configured at session join. </summary>
     public static int TotalArenas = 0;
+
+    /// <summary> Global static map for shortest distance from each tile to the nearest arena. </summary>
+    public static Dictionary<(int X, int Y), int> DistToArenaMap = new();
+
+    /// <summary> Checks if the water route is already paid this phase. </summary>
+    public readonly bool IsWaterRoutePaid(int routeId)
+    {
+        if (routeId < 64)
+            return (PaidWaterRoutes0 & (1UL << routeId)) != 0;
+        else if (routeId < 128)
+            return (PaidWaterRoutes1 & (1UL << (routeId - 64))) != 0;
+        return true;
+    }
+
+    /// <summary> Marks a water route as paid. </summary>
+    public void MarkWaterRoutePaid(int routeId)
+    {
+        if (routeId < 64)
+            PaidWaterRoutes0 |= (1UL << routeId);
+        else if (routeId < 128)
+            PaidWaterRoutes1 |= (1UL << (routeId - 64));
+    }
 
     /// <summary>
     /// Creates a new state with externally pre-allocated arrays.
@@ -76,7 +118,7 @@ public partial struct SimGameState
         PomCount = 0;
         TerritoryCount = 0;
         CurrentPhase = PhaseType.SUPPLY_PHASE;
-        Player = default;
+        Player = new SimPlayer { PlayerId = -1 };
     }
 
     /// <summary> Fast-clones this state into a pre-allocated target (no heap alloc). </summary>
@@ -89,6 +131,8 @@ public partial struct SimGameState
         target.TerritoryCount = TerritoryCount;
         target.CurrentPhase = CurrentPhase;
         target.CurrentRound = CurrentRound;
+        target.PaidWaterRoutes0 = PaidWaterRoutes0;
+        target.PaidWaterRoutes1 = PaidWaterRoutes1;
 
         Enemies.AsSpan(0, EnemyCount).CopyTo(target.Enemies);
         Poms.AsSpan(0, PomCount).CopyTo(target.Poms);
@@ -100,7 +144,7 @@ public partial struct SimGameState
     /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration to query Pom costs.</param>
     /// <param name="random">The random number generator to use.</param>
-    public void ApplyAction(Guid playerId, ref MCTS.Action action, MatchConfig config, Random random)
+    public void ApplyAction(short playerId, ref MCTS.Action action, MatchConfig config, Random random)
     {
         switch (action.Type)
         {
@@ -120,7 +164,7 @@ public partial struct SimGameState
     /// <param name="playerId">The ID of the player performing the action.</param>
     /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration to query Pom costs.</param>
-    public void ApplyPlacementAction(Guid playerId, ref MCTS.Action action, MatchConfig config)
+    public void ApplyPlacementAction(short playerId, ref MCTS.Action action, MatchConfig config)
     {
         if (action.Type != ActionType.Placement)
             return;
@@ -158,7 +202,7 @@ public partial struct SimGameState
         {
             Poms[PomCount++] = new SimPom
             {
-                PomId = Guid.NewGuid(),
+                PomId = (short)(1000 + PomCount),
                 OwnerId = playerId,
                 Type = PomType.WATER,
                 X = action.PlaceX,
@@ -171,7 +215,7 @@ public partial struct SimGameState
         {
             Poms[PomCount++] = new SimPom
             {
-                PomId = Guid.NewGuid(),
+                PomId = (short)(1000 + PomCount),
                 OwnerId = playerId,
                 Type = PomType.PLANT,
                 X = action.PlaceX,
@@ -184,7 +228,7 @@ public partial struct SimGameState
         {
             Poms[PomCount++] = new SimPom
             {
-                PomId = Guid.NewGuid(),
+                PomId = (short)(1000 + PomCount),
                 OwnerId = playerId,
                 Type = PomType.FIRE,
                 X = action.PlaceX,
@@ -192,49 +236,81 @@ public partial struct SimGameState
                 Fed = true,
             };
         }
+
+        UpdateTerritoryOwnership(action.PlaceX, action.PlaceY, config);
     }
 
     /// <summary> Applies a simulated movement action to update this state. </summary>
     /// <param name="playerId">The ID of the player performing the action.</param>
     /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration.</param>
-    public void ApplyMovementAction(Guid playerId, ref MCTS.Action action, MatchConfig config)
+    public void ApplyMovementAction(short playerId, ref MCTS.Action action, MatchConfig config)
     {
         if (action.Type != ActionType.Movement)
             return;
 
         if (action.MoveWaterRoute)
         {
-            int toll = WaterRouteToll;
-            if (Player.PlayerId == playerId)
+            int routeId = -1;
+            if (
+                WaterRouteIdMap.TryGetValue(
+                    ((action.MoveFromX, action.MoveFromY), (action.MoveToX, action.MoveToY)),
+                    out int id
+                )
+            )
+                routeId = id;
+
+            if (routeId != -1 && !IsWaterRoutePaid(routeId))
             {
-                if (toll > Player.OwnedBerries) return;
-                Player.OwnedBerries -= toll;
-                Player.SpentBerries += toll;
-            }
-            else
-            {
-                for (int i = 0; i < EnemyCount; i++)
+                int toll = WaterRouteToll;
+                if (Player.PlayerId == playerId)
                 {
-                    if (Enemies[i].PlayerId == playerId)
-                    {
-                        if (toll > Enemies[i].OwnedBerries) return;
-                        Enemies[i].OwnedBerries -= toll;
-                        Enemies[i].SpentBerries += toll;
-                        break;
-                    }
+                    if (toll > Player.OwnedBerries) return;
+                    Player.OwnedBerries -= toll;
+                    Player.SpentBerries += toll;
                 }
+                else
+                {
+                    bool found = false;
+                    for (int i = 0; i < EnemyCount; i++)
+                    {
+                        if (Enemies[i].PlayerId == playerId)
+                        {
+                            if (toll > Enemies[i].OwnedBerries) return;
+                            Enemies[i].OwnedBerries -= toll;
+                            Enemies[i].SpentBerries += toll;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) return;
+                }
+                MarkWaterRoutePaid(routeId);
             }
         }
 
-        for (int i = 0; i < PomCount; i++)
+        int movedCount = 0;
+        for (int i = 0; i < PomCount && movedCount < action.MoveCount; i++)
         {
-            if (Poms[i].PomId == action.MovePomId && Poms[i].OwnerId == playerId)
+            if (
+                Poms[i].OwnerId == playerId
+                && Poms[i].X == action.MoveFromX
+                && Poms[i].Y == action.MoveFromY
+                && Poms[i].Type == action.MovePomType
+                && !Poms[i].ActedThisPhase
+            )
             {
                 Poms[i].X = action.MoveToX;
                 Poms[i].Y = action.MoveToY;
-                break;
+                Poms[i].ActedThisPhase = true;
+                movedCount++;
             }
+        }
+
+        if (movedCount > 0)
+        {
+            UpdateTerritoryOwnership(action.MoveFromX, action.MoveFromY, config);
+            UpdateTerritoryOwnership(action.MoveToX, action.MoveToY, config);
         }
     }
 
@@ -243,22 +319,88 @@ public partial struct SimGameState
     /// <param name="action">The MCTS action to execute.</param>
     /// <param name="config">The match configuration.</param>
     /// <param name="random">The random number generator to use.</param>
-    public void ApplyFightingAction(Guid playerId, ref MCTS.Action action, MatchConfig config, Random random)
+    public void ApplyFightingAction(
+        short playerId,
+        ref MCTS.Action action,
+        MatchConfig config,
+        Random random
+    )
     {
         if (action.Type != ActionType.Fighting)
             return;
 
         SimCombatEvaluator.ResolveCombat(ref this, playerId, ref action, config, random);
+        UpdateTerritoryOwnership(action.FightX, action.FightY, config);
+    }
+
+    /// <summary> Updates territory ownership dynamically based on Pom counts. Used internally by MCTS. </summary>
+    public void UpdateTerritoryOwnership(int x, int y, MatchConfig config)
+    {
+        if (!TerritoryIndexMap.TryGetValue((x, y), out int terrIndex))
+            return;
+
+        ref var t = ref Territories[terrIndex];
+
+        Span<int> pomCounts = stackalloc int[EnemyCount + 1];
+
+        for (int i = 0; i < PomCount; i++)
+        {
+            if (Poms[i].X == x && Poms[i].Y == y)
+            {
+                if (Poms[i].OwnerId == Player.PlayerId)
+                    pomCounts[0]++;
+                else
+                {
+                    for (int e = 0; e < EnemyCount; e++)
+                    {
+                        if (Poms[i].OwnerId == Enemies[e].PlayerId)
+                        {
+                            pomCounts[e + 1]++;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        int requiredPoms = config.Match.PomsToCaptureTile.GetValueOrDefault(t.TileType, 999);
+
+        int maxPoms = 0;
+        int maxPlayerIdx = -1;
+        bool tie = false;
+
+        for (int i = 0; i < pomCounts.Length; i++)
+        {
+            if (pomCounts[i] > maxPoms)
+            {
+                maxPoms = pomCounts[i];
+                maxPlayerIdx = i;
+                tie = false;
+            }
+            else if (pomCounts[i] == maxPoms && maxPoms > 0)
+            {
+                tie = true;
+            }
+        }
+
+        if (!tie && maxPoms >= requiredPoms)
+        {
+            short newOwner =
+                maxPlayerIdx == 0 ? Player.PlayerId : Enemies[maxPlayerIdx - 1].PlayerId;
+            t.OwnerId = newOwner;
+        }
     }
 
     /// <summary>
     /// Initializes the static water route connectivity matrix.
     /// </summary>
-    public static void InitializeWaterRoutes(System.Collections.Generic.List<System.Collections.Generic.List<Coordinate>>? waterRoutes)
+    public static void InitializeWaterRoutes(List<List<Coordinate>>? waterRoutes)
     {
         WaterRouteMap.Clear();
+        WaterRouteIdMap.Clear();
         if (waterRoutes != null)
         {
+            int currentId = 0;
             foreach (var route in waterRoutes)
             {
                 if (route.Count < 2) continue;
@@ -269,6 +411,9 @@ public partial struct SimGameState
 
                 WaterRouteMap.Add(((startX, startY), (endX, endY)));
                 WaterRouteMap.Add(((endX, endY), (startX, startY)));
+
+                WaterRouteIdMap[((startX, startY), (endX, endY))] = currentId++;
+                WaterRouteIdMap[((endX, endY), (startX, startY))] = currentId++;
             }
         }
     }
@@ -276,5 +421,9 @@ public partial struct SimGameState
     /// <summary>
     /// Clears the static water route map. Use only for testing.
     /// </summary>
-    public static void ClearWaterRoutes() => WaterRouteMap.Clear();
+    public static void ClearWaterRoutes()
+    {
+        WaterRouteMap.Clear();
+        WaterRouteIdMap.Clear();
+    }
 }

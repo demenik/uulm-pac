@@ -16,7 +16,7 @@ public static class MctsExpander
         MctsTree tree,
         int nodeIndex,
         ref State.SimGameState state,
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Action[] actionLookupTable,
         ref int actionCount

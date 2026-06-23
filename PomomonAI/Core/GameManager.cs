@@ -21,6 +21,9 @@ public class GameManager
     /// <summary> Optimized simulation state for MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
 
+    /// <summary> Maps external Guids to internal short IDs for performance. </summary>
+    public GuidMapper Mapper = new();
+
     /// <summary>
     /// Gets a value indicating whether the game is currently paused.
     /// </summary>
@@ -83,6 +86,8 @@ public class GameManager
 
         SimGameState.TileTypeMap.Clear();
         SimGameState.TerrainTypeMap.Clear();
+        SimGameState.TerritoryIndexMap.Clear();
+        SimGameState.NeighborMap.Clear();
         SimGameState.InitializeWaterRoutes(_state.BoardConfig.WaterRoutes);
         SimGameState.TotalArenas = 0;
 
@@ -150,6 +155,35 @@ public class GameManager
             SimGameState.NeighborMap[(kvp.Key.x, kvp.Key.y)] = kvp.Value.Select(v => (v.x, v.y)).ToArray();
         }
 
+        SimGameState.DistToArenaMap.Clear();
+        var queue = new Queue<(int x, int y)>();
+        foreach (var kvp in SimGameState.TileTypeMap)
+        {
+            if (kvp.Value == TileType.ARENA)
+            {
+                queue.Enqueue((kvp.Key.X, kvp.Key.Y));
+                SimGameState.DistToArenaMap[(kvp.Key.X, kvp.Key.Y)] = 0;
+            }
+        }
+
+        while (queue.Count > 0)
+        {
+            var curr = queue.Dequeue();
+            int currDist = SimGameState.DistToArenaMap[curr];
+
+            if (SimGameState.NeighborMap.TryGetValue(curr, out var neighbors))
+            {
+                foreach (var n in neighbors)
+                {
+                    if (!SimGameState.DistToArenaMap.ContainsKey(n))
+                    {
+                        SimGameState.DistToArenaMap[n] = currDist + 1;
+                        queue.Enqueue(n);
+                    }
+                }
+            }
+        }
+
         _isInitialized = true;
     }
 
@@ -166,12 +200,12 @@ public class GameManager
         switch (type, payload)
         {
             case (MessageType.PLAYER_INFO, PlayerInfoData playerInfo):
-                SimState.ApplyPlayerInfo(playerInfo);
+                SimState.ApplyPlayerInfo(playerInfo, Mapper);
                 break;
             case (MessageType.GAMESTATE, GameStateData gameState):
                 if (_state.PlayerId.HasValue)
                 {
-                    SimState.ApplyGameState(gameState, _state.PlayerId.Value);
+                    SimState.ApplyGameState(gameState, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
                     Log.Debug(SimState.GetValueExplanationTable());
                 }
                 break;
@@ -190,9 +224,14 @@ public class GameManager
                         int actualTimeLimitMs = (int)Math.Min(baseTimeLimitMs, Math.Max(0, remainingTimeMs - 500));
                         _searchManager.SetTimeLimitMs(actualTimeLimitMs);
 
-                        var (action, stats) = _searchManager.Search(ref SimState, _state.PlayerId.Value, _state.MatchConfig!, _state.BoardConfig!);
+                        var (actions, stats) = _searchManager.Search(
+                            ref SimState,
+                            Mapper.GetOrAdd(_state.PlayerId.Value),
+                            _state.MatchConfig!,
+                            _state.BoardConfig!
+                        );
                         _gameStats.Add(stats);
-                        var payloadData = action.ToPayload(phaseStart.Phase, in SimState);
+                        var payloadData = MCTS.Action.AggregateToPayload(actions, phaseStart.Phase, in SimState, Mapper);
 
                         if (payloadData != null)
                         {
@@ -204,21 +243,21 @@ public class GameManager
                 break;
             case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):
                 if (_state.PlayerId.HasValue)
-                    SimState.ApplySupplyUpdate(supplyUpdate, _state.PlayerId.Value);
+                    SimState.ApplySupplyUpdate(supplyUpdate, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
                 break;
             case (MessageType.PLACE_UPDATE, PlaceUpdateData placeUpdate):
                 if (_state.PlayerId.HasValue)
-                    SimState.ApplyPlaceUpdate(placeUpdate, _state.PlayerId.Value);
+                    SimState.ApplyPlaceUpdate(placeUpdate, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
                 break;
             case (MessageType.MOVE_UPDATE, MoveUpdateData moveUpdate):
                 if (_state.PlayerId.HasValue)
-                    SimState.ApplyMoveUpdate(moveUpdate, _state.PlayerId.Value);
+                    SimState.ApplyMoveUpdate(moveUpdate, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
                 break;
             case (MessageType.FIGHT_UPDATE, FightUpdateData fightUpdate):
-                SimState.ApplyFightUpdate(fightUpdate);
+                SimState.ApplyFightUpdate(fightUpdate, Mapper);
                 break;
             case (MessageType.END_MESSAGE, EndMessageData endMessage):
-                SimState.ApplyEndMessage(endMessage);
+                SimState.ApplyEndMessage(endMessage, Mapper);
                 break;
             case (MessageType.PAUSED, PausedData pausedData):
                 IsPaused = pausedData.Paused;

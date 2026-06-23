@@ -34,7 +34,7 @@ public partial struct SimGameState
     /// <param name="action">The generated placement action, if successful.</param>
     /// <returns>True if a valid placement action was generated, false otherwise.</returns>
     public readonly bool TryGetRandomPlacementAction(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Random random,
         out MCTS.Action action
@@ -64,23 +64,6 @@ public partial struct SimGameState
         if (ownedCount == 0)
             return false;
 
-        Span<int> currentPomsCount = stackalloc int[TerritoryCount];
-        currentPomsCount.Clear();
-        for (int i = 0; i < PomCount; i++)
-        {
-            if (Poms[i].OwnerId == playerId)
-            {
-                for (int t = 0; t < TerritoryCount; t++)
-                {
-                    if (Territories[t].X == Poms[i].X && Territories[t].Y == Poms[i].Y)
-                    {
-                        currentPomsCount[t]++;
-                        break;
-                    }
-                }
-            }
-        }
-
         // Shuffle owned territories
         for (int i = 0; i < ownedCount; i++)
         {
@@ -104,7 +87,14 @@ public partial struct SimGameState
             )
                 maxPoms = limit;
 
-            if (currentPomsCount[ownedIndices[j]] >= maxPoms)
+            int myPomsOnTarget = 0;
+            for (int p = 0; p < PomCount; p++)
+            {
+                if (Poms[p].OwnerId == playerId && Poms[p].X == t.X && Poms[p].Y == t.Y)
+                    myPomsOnTarget++;
+            }
+
+            if (myPomsOnTarget >= maxPoms)
                 continue;
 
             int affordableCount = 0;
@@ -150,7 +140,7 @@ public partial struct SimGameState
             }
 
             int costChosen = GetCost(chosenType, CostWater, CostPlant, CostFire);
-            int maxPomsForTile = maxPoms - currentPomsCount[ownedIndices[j]];
+            int maxPomsForTile = maxPoms - myPomsOnTarget;
             int maxAffordable = remainingBerries / costChosen;
             int maxToPlace = Math.Min(maxPomsForTile, maxAffordable);
 
@@ -182,7 +172,7 @@ public partial struct SimGameState
     /// <param name="action">The generated movement action, if successful.</param>
     /// <returns>True if a valid movement action was generated, false otherwise.</returns>
     public readonly bool TryGetRandomMovementAction(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         BoardConfig boardConfig,
         Random random,
@@ -200,25 +190,13 @@ public partial struct SimGameState
         int remainingBerries = GetPlayerBerries(playerId);
         int waterRouteToll = config.Economy.Cost.WaterRoutes;
 
-        Span<int> territoryCounts = stackalloc int[TerritoryCount];
-        territoryCounts.Clear();
         Span<int> myPomIndices = stackalloc int[PomCount];
         int myPomsCount = 0;
 
         for (int i = 0; i < PomCount; i++)
         {
-            if (Poms[i].OwnerId == playerId)
-            {
-                for (int t = 0; t < TerritoryCount; t++)
-                {
-                    if (Territories[t].X == Poms[i].X && Territories[t].Y == Poms[i].Y)
-                    {
-                        territoryCounts[t]++;
-                        break;
-                    }
-                }
+            if (Poms[i].OwnerId == playerId && !Poms[i].ActedThisPhase)
                 myPomIndices[myPomsCount++] = i;
-            }
         }
 
         if (myPomsCount == 0)
@@ -242,16 +220,6 @@ public partial struct SimGameState
             )
                 continue;
 
-            int currentTerritoryIdx = -1;
-            for (int t = 0; t < TerritoryCount; t++)
-            {
-                if (Territories[t].X == pom.X && Territories[t].Y == pom.Y)
-                {
-                    currentTerritoryIdx = t;
-                    break;
-                }
-            }
-
             Span<(int x, int y)> validNeighbors = stackalloc (int, int)[neighbors.Count];
             int validCount = 0;
 
@@ -259,6 +227,7 @@ public partial struct SimGameState
             {
                 if (!TileTypeMap.TryGetValue((neighbor.x, neighbor.y), out var tileType))
                     continue;
+
                 int maxPoms = 5;
                 if (
                     config.Match.MaxPoms != null
@@ -266,22 +235,31 @@ public partial struct SimGameState
                 )
                     maxPoms = limit;
 
-                int neighborTerritoryIdx = -1;
-                for (int t = 0; t < TerritoryCount; t++)
+                int myPomsOnTarget = 0;
+                for (int p = 0; p < PomCount; p++)
                 {
-                    if (Territories[t].X == neighbor.x && Territories[t].Y == neighbor.y)
-                    {
-                        neighborTerritoryIdx = t;
-                        break;
-                    }
+                    if (Poms[p].OwnerId == playerId && Poms[p].X == neighbor.x && Poms[p].Y == neighbor.y)
+                        myPomsOnTarget++;
                 }
 
-                if (neighborTerritoryIdx != -1 && territoryCounts[neighborTerritoryIdx] >= maxPoms)
+                if (myPomsOnTarget >= maxPoms)
                     continue;
 
                 bool isWater = WaterRouteMap.Contains(((pom.X, pom.Y), (neighbor.x, neighbor.y)));
 
-                if (isWater && remainingBerries < waterRouteToll)
+                bool routePaid = false;
+                if (
+                    isWater
+                    && WaterRouteIdMap.TryGetValue(
+                        ((pom.X, pom.Y), (neighbor.x, neighbor.y)),
+                        out int routeId
+                    )
+                )
+                {
+                    routePaid = IsWaterRoutePaid(routeId);
+                }
+
+                if (isWater && !routePaid && remainingBerries < waterRouteToll)
                     continue;
 
                 validNeighbors[validCount++] = (neighbor.x, neighbor.y);
@@ -293,10 +271,50 @@ public partial struct SimGameState
             var chosenNeighbor = validNeighbors[random.Next(validCount)];
             bool chosenIsWater = WaterRouteMap.Contains(((pom.X, pom.Y), (chosenNeighbor.x, chosenNeighbor.y)));
 
+            // Calculate max allowed for target
+            int chosenMaxPoms = 5;
+            if (TileTypeMap.TryGetValue((chosenNeighbor.x, chosenNeighbor.y), out var chosenTileType))
+            {
+                if (
+                    config.Match.MaxPoms != null
+                    && config.Match.MaxPoms.TryGetValue(chosenTileType, out var limit)
+                )
+                    chosenMaxPoms = limit;
+            }
+            int chosenMyPomsOnTarget = 0;
+            for (int p = 0; p < PomCount; p++)
+            {
+                if (
+                    Poms[p].OwnerId == playerId
+                    && Poms[p].X == chosenNeighbor.x
+                    && Poms[p].Y == chosenNeighbor.y
+                )
+                    chosenMyPomsOnTarget++;
+            }
+
+            int availableCount = 0;
+            for (int k = 0; k < PomCount; k++)
+            {
+                if (
+                    Poms[k].OwnerId == playerId
+                    && !Poms[k].ActedThisPhase
+                    && Poms[k].X == pom.X
+                    && Poms[k].Y == pom.Y
+                    && Poms[k].Type == pom.Type
+                )
+                    availableCount++;
+            }
+
+            int maxAllowed = Math.Min(availableCount, chosenMaxPoms - chosenMyPomsOnTarget);
+            int moveCount = maxAllowed > 1 ? random.Next(1, maxAllowed + 1) : 1;
+
             action = new MCTS.Action
             {
                 Type = ActionType.Movement,
-                MovePomId = pom.PomId,
+                MoveFromX = pom.X,
+                MoveFromY = pom.Y,
+                MovePomType = pom.Type,
+                MoveCount = moveCount,
                 MoveToX = chosenNeighbor.x,
                 MoveToY = chosenNeighbor.y,
                 MoveWaterRoute = chosenIsWater,
@@ -316,7 +334,7 @@ public partial struct SimGameState
     /// <param name="action">The generated fight action, if successful.</param>
     /// <returns>True if a valid fight action was generated, false otherwise.</returns>
     public readonly bool TryGetRandomFightAction(
-        Guid playerId,
+        short playerId,
         Random random,
         out MCTS.Action action
     )
@@ -339,7 +357,7 @@ public partial struct SimGameState
             matrixSize <= 16384 ? stackalloc int[matrixSize] : new int[matrixSize];
         playerPomCounts.Clear();
 
-        int GetPlayerIndex(Guid id)
+        int GetPlayerIndex(short id)
         {
             if (id == playerId)
                 return 0;
@@ -354,21 +372,19 @@ public partial struct SimGameState
         for (int i = 0; i < PomCount; i++)
         {
             var pom = Poms[i];
+            if (pom.ActedThisPhase)
+                continue;
+
             int pIdx = GetPlayerIndex(pom.OwnerId);
             if (pIdx == -1)
                 continue;
 
-            for (int t = 0; t < TerritoryCount; t++)
-            {
-                if (Territories[t].X == pom.X && Territories[t].Y == pom.Y)
-                {
-                    playerPomCounts[t * numPlayers + pIdx]++;
-                    break;
-                }
-            }
+            if (TerritoryIndexMap.TryGetValue((pom.X, pom.Y), out int t))
+                playerPomCounts[t * numPlayers + pIdx]++;
         }
 
-        Span<(int x, int y, Guid enemyId)> candidates = stackalloc (int, int, Guid)[TerritoryCount * enemyCount];
+        Span<(int x, int y, short enemyId)> candidates =
+            stackalloc (int, int, short)[TerritoryCount * enemyCount];
         int candidatesCount = 0;
 
         for (int t = 0; t < TerritoryCount; t++)
@@ -411,7 +427,7 @@ public partial struct SimGameState
         };
     }
 
-    private readonly int GetPlayerBerries(Guid playerId)
+    private readonly int GetPlayerBerries(short playerId)
     {
         if (Player.PlayerId == playerId)
             return Player.OwnedBerries;
@@ -424,7 +440,7 @@ public partial struct SimGameState
     }
 
     /// <summary> Returns true if the specified player is disqualified. </summary>
-    public readonly bool IsPlayerDisqualified(Guid playerId)
+    public readonly bool IsPlayerDisqualified(short playerId)
     {
         if (Player.PlayerId == playerId)
             return Player.IsDisqualified;

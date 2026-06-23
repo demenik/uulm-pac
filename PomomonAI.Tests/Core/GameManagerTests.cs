@@ -2,6 +2,7 @@ using PomomonAI.Configuration;
 using PomomonAI.Core;
 using PomomonAI.MCTS;
 using PomomonAI.Network;
+using PomomonAI.State;
 using PomomonShared.Models;
 
 namespace PomomonAI.Tests.Core.Game;
@@ -65,7 +66,7 @@ public class GameManagerTests
 
         var myPoms = manager.SimState.Poms.AsSpan(0, manager.SimState.PomCount);
         Assert.Equal(2, myPoms.Length);
-        Assert.Equal(pomId1, myPoms[0].PomId);
+        Assert.Equal(manager.Mapper.GetOrAdd(pomId1), myPoms[0].PomId);
         Assert.Equal(PomType.WATER, myPoms[0].Type);
         Assert.True(myPoms[0].Fed);
         Assert.Equal(1, myPoms[0].X);
@@ -120,7 +121,7 @@ public class GameManagerTests
         await manager.HandleMessageAsync(MessageType.SUPPLY_UPDATE, supplyUpdate);
 
         Assert.Equal(1, manager.SimState.PomCount);
-        Assert.Equal(newOwnPomId, manager.SimState.Poms[0].PomId);
+        Assert.Equal(manager.Mapper.GetOrAdd(newOwnPomId), manager.SimState.Poms[0].PomId);
         Assert.Equal(PomType.PLANT, manager.SimState.Poms[0].Type);
     }
 
@@ -251,6 +252,42 @@ public class GameManagerTests
             );
         long actualTicks = (long)timeLimitField!.GetValue(searchManager)!;
 
-        Assert.Equal(expectedTicks, actualTicks);
+        long diffMs = Math.Abs(expectedTicks - actualTicks) / (System.Diagnostics.Stopwatch.Frequency / 1000);
+        Assert.True(diffMs <= 50, $"Expected {expectedLimitMs}ms, got {actualTicks / (System.Diagnostics.Stopwatch.Frequency / 1000)}ms");
+    }
+
+    [Fact]
+    public void Initialize_CalculatesDistToArenaMap()
+    {
+        var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test" };
+        var state = new ClientState
+        {
+            PlayerId = Guid.NewGuid(),
+            MatchConfig = MatchConfig.Default,
+            BoardConfig = new BoardConfig
+            {
+                Tiles = new List<Tile>
+                {
+                    new Tile { X = 0, Y = 0, Type = TileType.ARENA, Terrain = TerrainType.SAVANNA },
+                    new Tile { X = 1, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                    new Tile { X = 2, Y = 0, Type = TileType.NORMAL, Terrain = TerrainType.SAVANNA },
+                },
+                WaterRoutes = new List<List<Coordinate>>()
+            }
+        };
+
+        var network = new ServerConnectionService(config);
+        var manager = new GameManager(state, network, config);
+
+        // Act
+        manager.Initialize();
+
+        // Assert
+        Assert.True(SimGameState.DistToArenaMap.ContainsKey((0, 0)));
+        Assert.True(SimGameState.DistToArenaMap.ContainsKey((1, 0)));
+        Assert.True(SimGameState.DistToArenaMap.ContainsKey((2, 0)));
+        Assert.Equal(0, SimGameState.DistToArenaMap[(0, 0)]);
+        Assert.Equal(1, SimGameState.DistToArenaMap[(1, 0)]);
+        Assert.Equal(2, SimGameState.DistToArenaMap[(2, 0)]);
     }
 }

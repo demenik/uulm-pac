@@ -1,9 +1,8 @@
-using PomomonAI.State;
 using PomomonShared.Models;
+using PomomonAI.State;
 
 namespace PomomonAI.Tests.State;
 
-[Collection("StateTests")]
 public class StateApplyTests
 {
     private SimGameState CreateEmptyState() =>
@@ -12,6 +11,7 @@ public class StateApplyTests
     [Fact]
     public void ApplyGameState_UpdatesPlayersPomsAndTerritories()
     {
+        var mapper = new GuidMapper();
         var aiId = Guid.NewGuid();
         var enemyId = Guid.NewGuid();
         var pomId = Guid.NewGuid();
@@ -35,22 +35,22 @@ public class StateApplyTests
             }
         };
 
-        state.ApplyGameState(gameState, aiId);
+        state.ApplyGameState(gameState, mapper.GetOrAdd(aiId), mapper);
 
-        Assert.Equal(aiId, state.Player.PlayerId);
+        Assert.Equal(mapper.GetOrAdd(aiId), state.Player.PlayerId);
         Assert.Equal(10, state.Player.OwnedBerries);
 
         Assert.Equal(1, state.EnemyCount);
-        Assert.Equal(enemyId, state.Enemies[0].PlayerId);
+        Assert.Equal(mapper.GetOrAdd(enemyId), state.Enemies[0].PlayerId);
         Assert.Equal(5, state.Enemies[0].OwnedBerries);
 
         Assert.Equal(1, state.PomCount);
-        Assert.Equal(pomId, state.Poms[0].PomId);
-        Assert.Equal(aiId, state.Poms[0].OwnerId);
+        Assert.Equal(mapper.GetOrAdd(pomId), state.Poms[0].PomId);
+        Assert.Equal(mapper.GetOrAdd(aiId), state.Poms[0].OwnerId);
         Assert.Equal(1, state.Poms[0].X);
 
         Assert.Equal(1, state.TerritoryCount);
-        Assert.Equal(enemyId, state.Territories[0].OwnerId);
+        Assert.Equal(mapper.GetOrAdd(enemyId), state.Territories[0].OwnerId);
         Assert.Equal(3, state.Territories[0].X);
     }
 
@@ -70,14 +70,34 @@ public class StateApplyTests
     }
 
     [Fact]
+    public void AdvancePhase_ResetsFlagsAndTolls()
+    {
+        var state = CreateEmptyState();
+        state.Poms[0] = new SimPom { ActedThisPhase = true };
+        state.Poms[1] = new SimPom { ActedThisPhase = true };
+        state.PomCount = 2;
+
+        state.PaidWaterRoutes0 = ulong.MaxValue;
+        state.PaidWaterRoutes1 = ulong.MaxValue;
+
+        state.AdvancePhase(MatchConfig.Default, new Random());
+
+        Assert.False(state.Poms[0].ActedThisPhase);
+        Assert.False(state.Poms[1].ActedThisPhase);
+        Assert.Equal(0ul, state.PaidWaterRoutes0);
+        Assert.Equal(0ul, state.PaidWaterRoutes1);
+    }
+
+    [Fact]
     public void ApplyMoveUpdate_UpdatesBerriesAndMovesPoms()
     {
+        var mapper = new GuidMapper();
         var aiId = Guid.NewGuid();
         var pomIdToMove = Guid.NewGuid();
 
         var state = CreateEmptyState();
-        state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 0 };
-        state.Poms[0] = new SimPom { PomId = pomIdToMove, OwnerId = aiId, X = 0, Y = 0 };
+        state.Player = new SimPlayer { PlayerId = mapper.GetOrAdd(aiId), OwnedBerries = 0 };
+        state.Poms[0] = new SimPom { PomId = mapper.GetOrAdd(pomIdToMove), OwnerId = mapper.GetOrAdd(aiId), X = 0, Y = 0 };
         state.PomCount = 1;
 
         var moveUpdate = new MoveUpdateData
@@ -92,13 +112,13 @@ public class StateApplyTests
             }
         };
 
-        state.ApplyMoveUpdate(moveUpdate, aiId);
+        state.ApplyMoveUpdate(moveUpdate, mapper.GetOrAdd(aiId), mapper);
 
         Assert.Equal(5, state.Player.OwnedBerries);
         Assert.Equal(1, state.Player.SpentBerries);
 
         Assert.Equal(1, state.PomCount);
-        Assert.Equal(pomIdToMove, state.Poms[0].PomId);
+        Assert.Equal(mapper.GetOrAdd(pomIdToMove), state.Poms[0].PomId);
         Assert.Equal(5, state.Poms[0].X);
         Assert.Equal(5, state.Poms[0].Y);
     }
@@ -106,13 +126,14 @@ public class StateApplyTests
     [Fact]
     public void ApplyFightUpdate_RemovesPomsNotListedInAttacks()
     {
+        var mapper = new GuidMapper();
         var aiId = Guid.NewGuid();
         var pomIdSurvivor = Guid.NewGuid();
         var pomIdCasualty = Guid.NewGuid();
 
         var state = CreateEmptyState();
-        state.Poms[0] = new SimPom { PomId = pomIdSurvivor, OwnerId = aiId, X = 2, Y = 2 };
-        state.Poms[1] = new SimPom { PomId = pomIdCasualty, OwnerId = aiId, X = 2, Y = 2 };
+        state.Poms[0] = new SimPom { PomId = mapper.GetOrAdd(pomIdSurvivor), OwnerId = mapper.GetOrAdd(aiId), X = 2, Y = 2 };
+        state.Poms[1] = new SimPom { PomId = mapper.GetOrAdd(pomIdCasualty), OwnerId = mapper.GetOrAdd(aiId), X = 2, Y = 2 };
         state.PomCount = 2;
 
         var fightUpdate = new FightUpdateData
@@ -128,27 +149,29 @@ public class StateApplyTests
             }
         };
 
-        state.ApplyFightUpdate(fightUpdate);
+        state.ApplyFightUpdate(fightUpdate, mapper);
 
         Assert.Equal(1, state.PomCount);
-        Assert.Equal(pomIdSurvivor, state.Poms[0].PomId);
+        Assert.Equal(mapper.GetOrAdd(pomIdSurvivor), state.Poms[0].PomId);
     }
 
     [Fact]
     public void ApplyEndMessage_EliminatesPlayersAndRemovesPomsAndUpdatesTerritory()
     {
+        var mapper = new GuidMapper();
         var aiId = Guid.NewGuid();
         var enemyId = Guid.NewGuid();
         var pomId = Guid.NewGuid();
 
         var state = CreateEmptyState();
-        state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
+        state.Enemies[0] = new SimPlayer { PlayerId = mapper.GetOrAdd(enemyId) };
         state.EnemyCount = 1;
 
-        state.Poms[0] = new SimPom { PomId = pomId };
+        state.Poms[0] = new SimPom { PomId = mapper.GetOrAdd(pomId) };
         state.PomCount = 1;
 
-        state.Territories[0] = new SimTerritory { X = 1, Y = 1, OwnerId = enemyId };
+        state.Territories[0] = new SimTerritory { X = 1, Y = 1, OwnerId = mapper.GetOrAdd(enemyId) };
+        SimGameState.TerritoryIndexMap[(1, 1)] = 0;
         state.TerritoryCount = 1;
 
         var endMessage = new EndMessageData
@@ -158,24 +181,25 @@ public class StateApplyTests
             Territory = new List<Territory> { new Territory { X = 1, Y = 1, OwnerId = aiId } }
         };
 
-        state.ApplyEndMessage(endMessage);
+        state.ApplyEndMessage(endMessage, mapper);
 
         Assert.Equal(1, state.EnemyCount); // Player remains in array
         Assert.True(state.Enemies[0].IsDisqualified); // But is marked as disqualified
         Assert.Equal(0, state.PomCount); // Pom was removed
         Assert.Equal(1, state.TerritoryCount);
-        Assert.Equal(aiId, state.Territories[0].OwnerId); // Territory owner changed to AI
+        Assert.Equal(mapper.GetOrAdd(aiId), state.Territories[0].OwnerId); // Territory owner changed to AI
     }
 
     [Fact]
     public void ApplyPlaceUpdate_UpdatesPlayerAndEnemyBerriesAndPoms()
     {
+        var mapper = new GuidMapper();
         // Arrange
         var aiPlayerId = Guid.NewGuid();
         var enemyPlayerId = Guid.NewGuid();
 
         var state = CreateEmptyState();
-        state.Enemies[0] = new SimPlayer { PlayerId = enemyPlayerId, OwnedBerries = 10 };
+        state.Enemies[0] = new SimPlayer { PlayerId = mapper.GetOrAdd(enemyPlayerId), OwnedBerries = 10 };
         state.EnemyCount = 1;
 
         var newPomId = Guid.NewGuid();
@@ -193,25 +217,25 @@ public class StateApplyTests
         };
 
         // Act
-        state.ApplyPlaceUpdate(placeUpdate, aiPlayerId);
+        state.ApplyPlaceUpdate(placeUpdate, mapper.GetOrAdd(aiPlayerId), mapper);
 
         // Assert AI Player resources
-        Assert.Equal(aiPlayerId, state.Player.PlayerId);
+        Assert.Equal(mapper.GetOrAdd(aiPlayerId), state.Player.PlayerId);
         Assert.Equal(8, state.Player.OwnedBerries);
         Assert.Equal(2, state.Player.SpentBerries);
         Assert.Equal(1, state.Player.GainedBerries);
 
         // Assert Enemy resources
         Assert.Equal(1, state.EnemyCount);
-        Assert.Equal(enemyPlayerId, state.Enemies[0].PlayerId);
+        Assert.Equal(mapper.GetOrAdd(enemyPlayerId), state.Enemies[0].PlayerId);
         Assert.Equal(15, state.Enemies[0].OwnedBerries);
         Assert.Equal(5, state.Enemies[0].SpentBerries);
         Assert.Equal(2, state.Enemies[0].GainedBerries);
 
         // Assert newly placed Pom
         Assert.Equal(1, state.PomCount);
-        Assert.Equal(newPomId, state.Poms[0].PomId);
-        Assert.Equal(aiPlayerId, state.Poms[0].OwnerId);
+        Assert.Equal(mapper.GetOrAdd(newPomId), state.Poms[0].PomId);
+        Assert.Equal(mapper.GetOrAdd(aiPlayerId), state.Poms[0].OwnerId);
         Assert.Equal(PomType.WATER, state.Poms[0].Type);
         Assert.Equal(1, state.Poms[0].X);
         Assert.Equal(1, state.Poms[0].Y);

@@ -104,15 +104,24 @@ public class SessionManager
                     return;
                 }
 
-                if (type == MessageType.GAMESTATE)
+                if (
+                    type == MessageType.GAMESTATE
+                    || type == MessageType.PHASE_START
+                    || type == MessageType.SUPPLY_UPDATE
+                    || type == MessageType.PLACE_UPDATE
+                    || type == MessageType.MOVE_UPDATE
+                    || type == MessageType.FIGHT_UPDATE
+                )
                 {
                     State.Status = ClientStatus.InGame;
-                    Log.Info("[State] Received GAMESTATE while in lobby. Transitioning to InGame state.");
+                    _gameManager.Reset();
+                    Log.Info($"[State] Received {type} while in lobby. Transitioning to InGame state.");
+                }
+                else
+                {
+                    await _lobbyManager.HandleMessageAsync(type, payload);
                     return;
                 }
-
-                await _lobbyManager.HandleMessageAsync(type, payload);
-                return;
             }
             if (State.Status == ClientStatus.InGame)
             {

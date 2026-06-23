@@ -105,11 +105,11 @@ public static class Helpers
     /// Creates a new SimGameState based on the arguments.
     /// </summary>
     public static SimGameState CreateState(
-        Guid aiPlayerId,
+        short aiPlayerId,
         int aiBerries,
-        (Guid playerId, int berries, int pomCount)[] enemies,
-        (Guid ownerId, int count)[] pomsByOwner,
-        (Guid? ownerId, TileType type)[]? territories = null
+        (short playerId, int berries, int pomCount)[] enemies,
+        (short ownerId, int count)[] pomsByOwner,
+        (short ownerId, TileType type)[]? territories = null
     )
     {
         var enemiesArr = new SimPlayer[Math.Max(enemies.Length, 1)];
@@ -177,6 +177,10 @@ public static class Helpers
     {
         var state = new SimGameState(new SimPlayer[maxEnemies], new SimPom[maxPoms], new SimTerritory[maxTerritories]);
         state.CurrentPhase = phase;
+        SimGameState.TileTypeMap.Clear();
+        SimGameState.TerrainTypeMap.Clear();
+        SimGameState.NeighborMap.Clear();
+        SimGameState.TerritoryIndexMap.Clear();
         return state;
     }
 }

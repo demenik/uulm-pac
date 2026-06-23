@@ -5,13 +5,14 @@ namespace PomomonAI.State;
 public partial struct SimGameState
 {
     /// <summary> Applies a GAMESTATE message. </summary>
-    public void ApplyGameState(GameStateData gameState, Guid playerId)
+    public void ApplyGameState(GameStateData gameState, short playerId, GuidMapper mapper)
     {
+        EnemyCount = 0;
         foreach (var p in gameState.Players)
         {
-            if (p.PlayerId == playerId)
+            if (mapper.GetOrAdd(p.PlayerId) == playerId)
             {
-                Player.PlayerId = p.PlayerId;
+                Player.PlayerId = playerId;
                 Player.OwnedBerries = p.Berries;
             }
             else
@@ -19,7 +20,7 @@ public partial struct SimGameState
                 bool found = false;
                 for (int i = 0; i < EnemyCount; i++)
                 {
-                    if (Enemies[i].PlayerId == p.PlayerId)
+                    if (Enemies[i].PlayerId == mapper.GetOrAdd(p.PlayerId))
                     {
                         Enemies[i].OwnedBerries = p.Berries;
                         found = true;
@@ -34,7 +35,7 @@ public partial struct SimGameState
 
                     Enemies[EnemyCount++] = new SimPlayer
                     {
-                        PlayerId = p.PlayerId,
+                        PlayerId = mapper.GetOrAdd(p.PlayerId),
                         OwnedBerries = p.Berries,
                         IsDisqualified = false
                     };
@@ -48,28 +49,35 @@ public partial struct SimGameState
             if (PomCount >= Poms.Length)
                 Array.Resize(ref Poms, Poms.Length == 0 ? 100 : Poms.Length * 2);
 
-            Poms[PomCount++] = SimPom.FromPom(p);
+            Poms[PomCount++] = SimPom.FromPom(p, mapper);
         }
 
         TerritoryCount = 0;
         foreach (var t in gameState.Territory)
         {
-            if (TerritoryCount >= Territories.Length)
-                Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
-
-            Territories[TerritoryCount++] = SimTerritory.FromTerritory(t);
+            if (TerritoryIndexMap.TryGetValue((t.X, t.Y), out int idx))
+            {
+                Territories[idx] = SimTerritory.FromTerritory(t, mapper);
+            }
+            else
+            {
+                TerritoryIndexMap[(t.X, t.Y)] = TerritoryCount;
+                if (TerritoryCount >= Territories.Length)
+                    Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
+                Territories[TerritoryCount++] = SimTerritory.FromTerritory(t, mapper);
+            }
         }
     }
 
     /// <summary> Applies a PLAYER_INFO message. </summary>
-    public void ApplyPlayerInfo(PlayerInfoData playerInfo)
+    public void ApplyPlayerInfo(PlayerInfoData playerInfo, GuidMapper mapper)
     {
-        if (Player.PlayerId != Guid.Empty)
+        if (Player.PlayerId != -1)
         {
             bool foundMe = false;
             foreach (var p in playerInfo.Players)
             {
-                if (p.PlayerId == Player.PlayerId)
+                if (mapper.GetOrAdd(p.PlayerId) == Player.PlayerId)
                 {
                     foundMe = true;
                     break;
@@ -83,7 +91,7 @@ public partial struct SimGameState
             bool foundEnemy = false;
             foreach (var p in playerInfo.Players)
             {
-                if (p.PlayerId == Enemies[i].PlayerId)
+                if (mapper.GetOrAdd(p.PlayerId) == Enemies[i].PlayerId)
                 {
                     foundEnemy = true;
                     break;
@@ -103,13 +111,14 @@ public partial struct SimGameState
     /// <summary> Applies a SUPPLY_UPDATE message to update this state. </summary>
     /// <param name="supply">The supply update data from the server.</param>
     /// <param name="playerId">The AI's own player ID to identify its berry info.</param>
-    public void ApplySupplyUpdate(SupplyUpdateData supply, Guid playerId)
+    /// <param name="mapper">The GuidMapper instance.</param>
+    public void ApplySupplyUpdate(SupplyUpdateData supply, short playerId, GuidMapper mapper)
     {
         foreach (var b in supply.BerriesAmount)
         {
-            if (b.PlayerId == playerId)
+            if (mapper.GetOrAdd(b.PlayerId) == playerId)
             {
-                Player.PlayerId = b.PlayerId;
+                Player.PlayerId = playerId;
                 Player.OwnedBerries = b.Total;
                 Player.SpentBerries = b.Spent;
                 Player.GainedBerries = b.Gained;
@@ -119,7 +128,7 @@ public partial struct SimGameState
                 bool found = false;
                 for (int i = 0; i < EnemyCount; i++)
                 {
-                    if (Enemies[i].PlayerId == b.PlayerId)
+                    if (Enemies[i].PlayerId == mapper.GetOrAdd(b.PlayerId))
                     {
                         Enemies[i].OwnedBerries = b.Total;
                         Enemies[i].SpentBerries = b.Spent;
@@ -136,7 +145,7 @@ public partial struct SimGameState
 
                     Enemies[EnemyCount++] = new SimPlayer
                     {
-                        PlayerId = b.PlayerId,
+                        PlayerId = mapper.GetOrAdd(b.PlayerId),
                         OwnedBerries = b.Total,
                         SpentBerries = b.Spent,
                         GainedBerries = b.Gained,
@@ -152,18 +161,18 @@ public partial struct SimGameState
             if (PomCount >= Poms.Length)
                 Array.Resize(ref Poms, Poms.Length == 0 ? 100 : Poms.Length * 2);
 
-            Poms[PomCount++] = SimPom.FromPom(p);
+            Poms[PomCount++] = SimPom.FromPom(p, mapper);
         }
     }
 
     /// <summary> Applies a PLACE_UPDATE message. </summary>
-    public void ApplyPlaceUpdate(PlaceUpdateData placeUpdate, Guid playerId)
+    public void ApplyPlaceUpdate(PlaceUpdateData placeUpdate, short playerId, GuidMapper mapper)
     {
         foreach (var b in placeUpdate.BerriesAmount)
         {
-            if (b.PlayerId == playerId)
+            if (mapper.GetOrAdd(b.PlayerId) == playerId)
             {
-                Player.PlayerId = b.PlayerId;
+                Player.PlayerId = playerId;
                 Player.OwnedBerries = b.Total;
                 Player.SpentBerries = b.Spent;
                 Player.GainedBerries = b.Gained;
@@ -172,7 +181,7 @@ public partial struct SimGameState
             {
                 for (int i = 0; i < EnemyCount; i++)
                 {
-                    if (Enemies[i].PlayerId == b.PlayerId)
+                    if (Enemies[i].PlayerId == mapper.GetOrAdd(b.PlayerId))
                     {
                         Enemies[i].OwnedBerries = b.Total;
                         Enemies[i].SpentBerries = b.Spent;
@@ -188,18 +197,18 @@ public partial struct SimGameState
             if (PomCount >= Poms.Length)
                 Array.Resize(ref Poms, Poms.Length == 0 ? 100 : Poms.Length * 2);
 
-            Poms[PomCount++] = SimPom.FromPom(p);
+            Poms[PomCount++] = SimPom.FromPom(p, mapper);
         }
     }
 
     /// <summary> Applies a MOVE_UPDATE message. </summary>
-    public void ApplyMoveUpdate(MoveUpdateData moveUpdate, Guid playerId)
+    public void ApplyMoveUpdate(MoveUpdateData moveUpdate, short playerId, GuidMapper mapper)
     {
         foreach (var b in moveUpdate.BerriesAmount)
         {
-            if (b.PlayerId == playerId)
+            if (mapper.GetOrAdd(b.PlayerId) == playerId)
             {
-                Player.PlayerId = b.PlayerId;
+                Player.PlayerId = playerId;
                 Player.OwnedBerries = b.Total;
                 Player.SpentBerries = b.Spent;
                 Player.GainedBerries = b.Gained;
@@ -208,7 +217,7 @@ public partial struct SimGameState
             {
                 for (int i = 0; i < EnemyCount; i++)
                 {
-                    if (Enemies[i].PlayerId == b.PlayerId)
+                    if (Enemies[i].PlayerId == mapper.GetOrAdd(b.PlayerId))
                     {
                         Enemies[i].OwnedBerries = b.Total;
                         Enemies[i].SpentBerries = b.Spent;
@@ -224,9 +233,9 @@ public partial struct SimGameState
         {
             for (int i = 0; i < PomCount; i++)
             {
-                if (Poms[i].PomId == p.PomId)
+                if (Poms[i].PomId == mapper.GetOrAdd(p.PomId))
                 {
-                    Poms[i] = SimPom.FromPom(p);
+                    Poms[i] = SimPom.FromPom(p, mapper);
                     break;
                 }
             }
@@ -234,7 +243,7 @@ public partial struct SimGameState
     }
 
     /// <summary> Applies a FIGHT_UPDATE message. </summary>
-    public void ApplyFightUpdate(FightUpdateData fightUpdate)
+    public void ApplyFightUpdate(FightUpdateData fightUpdate, GuidMapper mapper)
     {
         foreach (var attack in fightUpdate.Attacks)
         {
@@ -242,9 +251,9 @@ public partial struct SimGameState
             {
                 if (Poms[i].X == attack.X && Poms[i].Y == attack.Y)
                 {
-                    if (Poms[i].OwnerId == attack.Attacker || Poms[i].OwnerId == attack.Target)
+                    if (Poms[i].OwnerId == mapper.GetOrAdd(attack.Attacker) || Poms[i].OwnerId == mapper.GetOrAdd(attack.Target))
                     {
-                        if (!attack.Poms.Contains(Poms[i].PomId))
+                        if (!attack.Poms.Contains(mapper.GetGuid(Poms[i].PomId)))
                         {
                             RemovePomAt(i);
                         }
@@ -255,38 +264,36 @@ public partial struct SimGameState
     }
 
     /// <summary> Applies an END_MESSAGE. </summary>
-    public void ApplyEndMessage(EndMessageData endMessage)
+    public void ApplyEndMessage(EndMessageData endMessage, GuidMapper mapper)
     {
         foreach (var p in endMessage.Poms)
         {
-            RemovePom(p.PomId);
+            RemovePom(mapper.GetOrAdd(p.PomId));
         }
 
         foreach (var t in endMessage.Territory)
         {
-            bool found = false;
-            for (int i = 0; i < TerritoryCount; i++)
+            if (TerritoryIndexMap.TryGetValue((t.X, t.Y), out int idx))
             {
-                if (Territories[i].X == t.X && Territories[i].Y == t.Y)
-                {
-                    Territories[i].OwnerId = t.OwnerId;
-                    found = true;
-                    break;
-                }
+                Territories[idx].OwnerId = t.OwnerId.HasValue
+                    ? mapper.GetOrAdd(t.OwnerId.Value)
+                    : (short)-1;
             }
-            if (!found)
+            else
             {
+                TerritoryIndexMap[(t.X, t.Y)] = TerritoryCount;
                 if (TerritoryCount >= Territories.Length)
                     Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
 
-                Territories[TerritoryCount++] = SimTerritory.FromTerritory(t);
+                Territories[TerritoryCount++] = SimTerritory.FromTerritory(t, mapper);
             }
         }
 
         // Mark players as disqualified instead of removing them
         foreach (var elim in endMessage.EliminatedPlayers)
         {
-            if (Player.PlayerId == elim)
+            short mappedElim = mapper.GetOrAdd(elim);
+            if (Player.PlayerId == mappedElim)
             {
                 Player.IsDisqualified = true;
             }
@@ -294,7 +301,7 @@ public partial struct SimGameState
             {
                 for (int i = 0; i < EnemyCount; i++)
                 {
-                    if (Enemies[i].PlayerId == elim)
+                    if (Enemies[i].PlayerId == mappedElim)
                     {
                         Enemies[i].IsDisqualified = true;
                         break;
@@ -304,7 +311,7 @@ public partial struct SimGameState
         }
     }
 
-    private void RemovePom(Guid pomId)
+    private void RemovePom(short pomId)
     {
         for (int i = 0; i < PomCount; i++)
         {
@@ -330,6 +337,12 @@ public partial struct SimGameState
     /// </summary>
     public void AdvancePhase(MatchConfig config, Random random)
     {
+        for (int i = 0; i < PomCount; i++)
+            Poms[i].ActedThisPhase = false;
+
+        PaidWaterRoutes0 = 0;
+        PaidWaterRoutes1 = 0;
+
         switch (CurrentPhase)
         {
             case PhaseType.SUPPLY_PHASE:
@@ -362,9 +375,9 @@ public partial struct SimGameState
 
         for (int i = 0; i < TerritoryCount; i++)
         {
-            if (Territories[i].OwnerId.HasValue)
+            if (Territories[i].OwnerId != -1)
             {
-                Guid ownerId = Territories[i].OwnerId!.Value;
+                short ownerId = Territories[i].OwnerId;
                 int idx = -1;
                 if (ownerId == Player.PlayerId) idx = 0;
                 else
@@ -416,7 +429,7 @@ public partial struct SimGameState
         for (int j = 0; j < PomCount; j++)
         {
             int i = pomIndices[j];
-            Guid ownerId = Poms[i].OwnerId;
+            short ownerId = Poms[i].OwnerId;
             int idx = -1;
             if (ownerId == Player.PlayerId) idx = 0;
             else
@@ -433,12 +446,18 @@ public partial struct SimGameState
 
             if (idx == -1) continue;
 
-            int hunger = config.Poms.TryGetValue(Poms[i].Type, out var stats) ? stats.Hunger : 2;
+            int hunger = Poms[i].Type switch
+            {
+                PomType.WATER => HungerWater,
+                PomType.PLANT => HungerPlant,
+                PomType.FIRE => HungerFire,
+                _ => HungerWater,
+            };
             if (
                 TileTypeMap.TryGetValue((Poms[i].X, Poms[i].Y), out var pomTileType)
                 && pomTileType == TileType.ARENA
             )
-                hunger += config.Match.arenaExtraHunger;
+                hunger += ArenaExtraHunger;
 
             if (idx == 0)
             {

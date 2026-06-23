@@ -12,7 +12,7 @@ public partial struct SimGameState
     /// Returns the number of actions generated.
     /// </summary>
     public int GetPossibleMoves(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Span<Action> buffer
     )
@@ -41,7 +41,7 @@ public partial struct SimGameState
     }
 
     private void GeneratePlacementMoves(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Span<Action> buffer,
         ref int count
@@ -141,7 +141,7 @@ public partial struct SimGameState
     }
 
     private void GenerateMovementMoves(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Span<Action> buffer,
         ref int count
@@ -154,8 +154,21 @@ public partial struct SimGameState
         for (int i = 0; i < PomCount; i++)
         {
             ref var pom = ref Poms[i];
-            if (pom.OwnerId == playerId)
+            if (pom.OwnerId == playerId && !pom.ActedThisPhase)
             {
+                int availableCount = 0;
+                for (int k = i; k < PomCount; k++)
+                {
+                    if (
+                        Poms[k].OwnerId == playerId
+                        && !Poms[k].ActedThisPhase
+                        && Poms[k].X == pom.X
+                        && Poms[k].Y == pom.Y
+                        && Poms[k].Type == pom.Type
+                    )
+                        availableCount++;
+                }
+
                 if (
                     SimGameState.NeighborMap != null
                     && SimGameState.NeighborMap.TryGetValue((pom.X, pom.Y), out var neighbors)
@@ -170,7 +183,19 @@ public partial struct SimGameState
                                 ((pom.X, pom.Y), (neighbors[n].X, neighbors[n].Y))
                             );
 
-                        if (isWater && myBerries < waterRouteCost)
+                        bool routePaid = false;
+                        if (
+                            isWater
+                            && SimGameState.WaterRouteIdMap.TryGetValue(
+                                ((pom.X, pom.Y), (neighbors[n].X, neighbors[n].Y)),
+                                out int routeId
+                            )
+                        )
+                        {
+                            routePaid = IsWaterRoutePaid(routeId);
+                        }
+
+                        if (isWater && !routePaid && myBerries < waterRouteCost)
                             continue;
 
                         // Check team Pom capacity for the target territory
@@ -198,28 +223,53 @@ public partial struct SimGameState
                             }
                         }
 
-                        if (myPomsOnTarget >= maxCapacity)
-                            continue;
+                        int maxAllowed = Math.Min(availableCount, maxCapacity - myPomsOnTarget);
+                        for (int c = 1; c <= maxAllowed; c++)
+                        {
+                            if (count >= buffer.Length)
+                                return;
 
-                        if (count >= buffer.Length)
-                            return;
+                            buffer[count++] = new Action
+                            {
+                                Type = ActionType.Movement,
+                                MoveFromX = pom.X,
+                                MoveFromY = pom.Y,
+                                MovePomType = pom.Type,
+                                MoveCount = c,
+                                MoveToX = neighbors[n].X,
+                                MoveToY = neighbors[n].Y,
+                                MoveWaterRoute = isWater,
+                            };
+                        }
+                    }
+                }
 
+                // "Stay" actions
+                for (int c = 1; c <= availableCount; c++)
+                {
+                    if (count < buffer.Length)
+                    {
                         buffer[count++] = new Action
                         {
                             Type = ActionType.Movement,
-                            MovePomId = pom.PomId,
-                            MoveToX = neighbors[n].X,
-                            MoveToY = neighbors[n].Y,
-                            MoveWaterRoute = isWater,
+                            MoveFromX = pom.X,
+                            MoveFromY = pom.Y,
+                            MovePomType = pom.Type,
+                            MoveCount = c,
+                            MoveToX = pom.X,
+                            MoveToY = pom.Y,
+                            MoveWaterRoute = false,
                         };
                     }
                 }
+
+                break;
             }
         }
     }
 
     private void GenerateFightMoves(
-        Guid playerId,
+        short playerId,
         MatchConfig config,
         Span<Action> buffer,
         ref int count
@@ -228,7 +278,7 @@ public partial struct SimGameState
         for (int i = 0; i < PomCount; i++)
         {
             ref var myPom = ref Poms[i];
-            if (myPom.OwnerId != playerId)
+            if (myPom.OwnerId != playerId || myPom.ActedThisPhase)
                 continue;
 
             // Only process the first Pom of our player on this tile to avoid duplicate actions
@@ -248,7 +298,7 @@ public partial struct SimGameState
             {
                 ref var enemyPom = ref Poms[j];
                 if (
-                    enemyPom.OwnerId != Guid.Empty
+                    enemyPom.OwnerId != -1
                     && enemyPom.OwnerId != playerId
                     && enemyPom.X == myPom.X
                     && enemyPom.Y == myPom.Y
@@ -282,7 +332,7 @@ public partial struct SimGameState
         }
     }
 
-    private int GetEnemyBerries(Guid playerId)
+    private int GetEnemyBerries(short playerId)
     {
         for (int i = 0; i < EnemyCount; i++)
         {

@@ -55,7 +55,7 @@ public class MovementStrategyTests
     [Fact]
     public void GenerateRandomMovementActions_NoOwnedPoms_ReturnsEmpty()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
 
@@ -70,10 +70,10 @@ public class MovementStrategyTests
     [Fact]
     public void GenerateRandomMovementActions_MovesToNeighboringFields()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
-        var pomId = Guid.NewGuid();
+        short pomId = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
         state.PomCount = 1;
 
@@ -90,26 +90,48 @@ public class MovementStrategyTests
         bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
 
         Assert.True(success);
-        Assert.Equal(pomId, move.MovePomId);
+        Assert.Equal(0, move.MoveFromX);
         Assert.Equal(1, move.MoveToX);
         Assert.Equal(0, move.MoveToY);
         Assert.False(move.MoveWaterRoute);
     }
 
     [Fact]
+    public void GenerateRandomMovementActions_IgnoresPomsThatAlreadyActed()
+    {
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
+        state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
+        short pomId = (short)Random.Shared.Next(1, 10000);
+        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER, ActedThisPhase = true };
+        state.PomCount = 1;
+
+        var (config, board) = CreateConfigs();
+
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(0, 0)] = TileType.NORMAL;
+        SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
+
+        var random = new Random(1);
+        bool success = state.TryGetRandomMovementAction(aiId, config, board, random, out var move);
+
+        Assert.False(success);
+    }
+
+    [Fact]
     public void GenerateRandomMovementActions_RespectsTargetCapacityLimit()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
 
-        var pomToMove = Guid.NewGuid();
+        var pomToMove = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomToMove, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
 
         // Target territory (1,0) is already full (limit 5)
         for (int i = 1; i <= 5; i++)
         {
-            state.Poms[i] = new SimPom { PomId = Guid.NewGuid(), OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
+            state.Poms[i] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
         }
         state.PomCount = 6;
         state.Territories[0] = new SimTerritory { X = 1, Y = 0 };
@@ -141,13 +163,13 @@ public class MovementStrategyTests
     }
 
     [Fact]
-    public void GenerateRandomMovementActions_ChecksWaterTollAndDeductsBerries()
+    public void GenerateRandomMovementActions_RespectsWaterToll()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 1 }; // toll is 2, so cannot afford
 
-        var pomId = Guid.NewGuid();
+        short pomId = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
         state.PomCount = 1;
 
@@ -162,19 +184,8 @@ public class MovementStrategyTests
         // Force seed that decides to move
         var random = new Random(1);
 
-        PomomonAI.MCTS.Action move1 = default;
-        for (int i = 0; i < 50; i++)
-        {
-            if (state.TryGetRandomMovementAction(aiId, config, board, random, out move1) && move1.Type == ActionType.Movement)
-            {
-                break;
-            }
-        }
-
-        // Cannot afford water route, and neighbor (0,0) does not exist (not in Poms or we assume only (3,3) is chosen if we force it, wait)
-        // If (0,0) is available, it might move there instead of (3,3) because (0,0) is free.
-        // Let's remove neighbor (0,0) from board config for tile (1,0) to force water route check!
         board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
+        SimGameState.WaterRouteToll = 2;
 
         bool foundMove = false;
         for (int i = 0; i < 50; i++)
@@ -185,7 +196,7 @@ public class MovementStrategyTests
                 break;
             }
         }
-        Assert.False(foundMove);
+        Assert.False(foundMove); // Cannot afford
 
         // Now increase berries to 3 (can afford toll)
         state.Player.OwnedBerries = 3;
@@ -207,12 +218,59 @@ public class MovementStrategyTests
     }
 
     [Fact]
+    public void GenerateRandomMovementActions_IgnoresTollIfAlreadyPaid()
+    {
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
+        state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 1 }; // Cannot afford toll
+
+        short pomId = (short)Random.Shared.Next(1, 10000);
+        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
+        state.PomCount = 1;
+
+        var (config, board) = CreateConfigs();
+
+        SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+        SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
+        SimGameState.TileTypeMap[(3, 3)] = TileType.NORMAL;
+
+        SimGameState.InitializeWaterRoutes(board.WaterRoutes);
+        SimGameState.WaterRouteToll = 2;
+
+        // Mark the route as paid
+        if (SimGameState.WaterRouteIdMap.TryGetValue(((1, 0), (3, 3)), out int routeId))
+        {
+            state.MarkWaterRoutePaid(routeId);
+        }
+
+        board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
+
+        var random = new Random(1);
+
+        bool foundMove = false;
+        PomomonAI.MCTS.Action move = default;
+        for (int i = 0; i < 50; i++)
+        {
+            if (state.TryGetRandomMovementAction(aiId, config, board, random, out move) && move.Type == ActionType.Movement)
+            {
+                foundMove = true;
+                break;
+            }
+        }
+
+        Assert.True(foundMove);
+        Assert.Equal(3, move.MoveToX);
+        Assert.Equal(3, move.MoveToY);
+        Assert.True(move.MoveWaterRoute);
+    }
+
+    [Fact]
     public void GenerateRandomMovementActions_LargeMatrix_UsesHeapAllocationFallback()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
-        var pomId = Guid.NewGuid();
+        short pomId = (short)Random.Shared.Next(1, 10000);
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
         state.PomCount = 1;
 
@@ -242,7 +300,7 @@ public class MovementStrategyTests
         }
 
         Assert.True(foundMove);
-        Assert.Equal(pomId, move.MovePomId);
+        Assert.Equal(0, move.MoveFromX);
         Assert.Equal(1, move.MoveToX);
         Assert.Equal(0, move.MoveToY);
         Assert.False(move.MoveWaterRoute);

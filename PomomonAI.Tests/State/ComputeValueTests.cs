@@ -9,7 +9,7 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_NoEnemies_ReturnsPositive()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(aiId, aiBerries: 10, enemies: [], pomsByOwner: [(aiId, 2)]);
 
         double value = state.ComputeValue();
@@ -22,7 +22,7 @@ public class ComputeValueTests
     [InlineData(0, 10)]
     public void ComputeValue_Eliminated_ReturnsMinValue(int pomCount, int berries)
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(aiId, berries, enemies: [], pomsByOwner: [(aiId, pomCount)]);
 
         double value = state.ComputeValue();
@@ -33,8 +33,8 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_AheadOfEnemy_ReturnsPositive()
     {
-        var aiId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(
             aiId,
             aiBerries: 10,
@@ -50,8 +50,8 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_BehindEnemy_ReturnsNegative()
     {
-        var aiId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(
             aiId,
             aiBerries: 5,
@@ -67,9 +67,9 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_MultipleEnemies_ComparesWithStrongestEnemy()
     {
-        var aiId = Guid.NewGuid();
-        var enemyWeak = Guid.NewGuid();
-        var enemyStrong = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyWeak = 1;
+        short enemyStrong = 2;
         var state = Helpers.CreateState(
             aiId,
             aiBerries: 5,
@@ -88,10 +88,11 @@ public class ComputeValueTests
     [InlineData(TileType.NORMAL)]
     public void ComputeValue_WithTerritories_CorrectlyPrioritizes(TileType tileType)
     {
-        var aiId = Guid.NewGuid();
-        var enemyId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
 
         SimGameState.TotalArenas = 5;
+        SimGameState.DistToArenaMap.Clear();
 
         // Base state with equal berries/poms, but AI has a specific territory, enemy has nothing
         var stateAiHasTerritory = Helpers.CreateState(
@@ -121,7 +122,7 @@ public class ComputeValueTests
     [Fact]
     public void ComputeValue_ControlsAllArenas_ReturnsOne()
     {
-        var aiId = Guid.NewGuid();
+        short aiId = (short)Random.Shared.Next(1, 10000);
         SimGameState.TotalArenas = 2;
 
         var state = Helpers.CreateState(
@@ -135,5 +136,125 @@ public class ComputeValueTests
         double value = state.ComputeValue();
 
         Assert.Equal(1.0, value);
+    }
+
+    [Fact]
+    public void ComputeValue_PomsCloserToArena_ReturnsHigherValue()
+    {
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
+
+        SimGameState.DistToArenaMap.Clear();
+        SimGameState.DistToArenaMap[(0, 0)] = 0; // Arena
+        SimGameState.DistToArenaMap[(1, 0)] = 1; // Close
+        SimGameState.DistToArenaMap[(2, 0)] = 5; // Far
+
+        // State 1: AI has Pom at (1,0) (close), Enemy has Pom at (2,0) (far)
+        var stateAiClose = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateAiClose.PomCount = 2;
+        stateAiClose.Poms[0] = new SimPom { OwnerId = aiId, X = 1, Y = 0 };
+        stateAiClose.Poms[1] = new SimPom { OwnerId = enemyId, X = 2, Y = 0 };
+
+        // State 2: AI has Pom at (2,0) (far), Enemy has Pom at (1,0) (close)
+        var stateAiFar = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateAiFar.PomCount = 2;
+        stateAiFar.Poms[0] = new SimPom { OwnerId = aiId, X = 2, Y = 0 };
+        stateAiFar.Poms[1] = new SimPom { OwnerId = enemyId, X = 1, Y = 0 };
+
+        double valAiClose = stateAiClose.ComputeValue();
+        double valAiFar = stateAiFar.ComputeValue();
+
+        Assert.True(valAiClose > valAiFar, "AI should have a higher score when its Pom is closer to an arena compared to the enemy.");
+    }
+
+    [Fact]
+    public void ComputeValue_PomOnFavorableTerrain_ReturnsHigherValue()
+    {
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
+
+        SimGameState.TerrainTypeMap.Clear();
+        SimGameState.TerrainTypeMap[(1, 0)] = TerrainType.SAVANNA; // Favorable for FIRE
+        SimGameState.TerrainTypeMap[(2, 0)] = TerrainType.GLACIER; // Favorable for WATER
+
+        // State 1: AI has FIRE on SAVANNA (Favorable), Enemy has FIRE on GLACIER (Neutral)
+        var stateAiFavorable = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateAiFavorable.PomCount = 2;
+        stateAiFavorable.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.FIRE, X = 1, Y = 0 };
+        stateAiFavorable.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.FIRE, X = 2, Y = 0 };
+
+        // State 2: AI has FIRE on GLACIER (Neutral), Enemy has FIRE on SAVANNA (Favorable)
+        var stateEnemyFavorable = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateEnemyFavorable.PomCount = 2;
+        stateEnemyFavorable.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.FIRE, X = 2, Y = 0 };
+        stateEnemyFavorable.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.FIRE, X = 1, Y = 0 };
+
+        double valAiFavorable = stateAiFavorable.ComputeValue();
+        double valEnemyFavorable = stateEnemyFavorable.ComputeValue();
+
+        Assert.True(valAiFavorable > valEnemyFavorable, "AI should have a higher score when its Pom is on favorable terrain.");
+    }
+
+    [Fact]
+    public void ComputeValue_TypeAdvantage_ReturnsHigherValue()
+    {
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
+
+        // State 1: AI has WATER, Enemy has FIRE (AI has advantage)
+        var stateAiAdvantage = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateAiAdvantage.PomCount = 2;
+        stateAiAdvantage.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.WATER, X = 1, Y = 0 };
+        stateAiAdvantage.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.FIRE, X = 2, Y = 0 };
+
+        // State 2: AI has FIRE, Enemy has WATER (Enemy has advantage)
+        var stateEnemyAdvantage = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [],
+            territories: []
+        );
+        stateEnemyAdvantage.PomCount = 2;
+        stateEnemyAdvantage.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.FIRE, X = 1, Y = 0 };
+        stateEnemyAdvantage.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.WATER, X = 2, Y = 0 };
+
+        double valAiAdv = stateAiAdvantage.ComputeValue();
+        double valEnemyAdv = stateEnemyAdvantage.ComputeValue();
+
+        Assert.True(
+            valAiAdv > valEnemyAdv,
+            "AI should have a higher score when having a type advantage (e.g., Water vs Fire) compared to a disadvantage."
+        );
     }
 }

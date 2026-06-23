@@ -28,7 +28,7 @@ public static class MctsSimulator
     )
     {
         int numPlayers = 1 + state.EnemyCount;
-        Span<Guid> playerIds = stackalloc Guid[numPlayers];
+        Span<short> playerIds = stackalloc short[numPlayers];
 
         for (int depth = 0; depth < maxDepth; depth++)
         {
@@ -48,7 +48,7 @@ public static class MctsSimulator
 
             for (int i = 0; i < numPlayers; i++)
             {
-                Guid pId = playerIds[i];
+                short pId = playerIds[i];
                 for (int a = 0; a < MaxActionsPerPlayer; a++)
                 {
                     if (
@@ -77,7 +77,7 @@ public static class MctsSimulator
 
     private static bool TryGetRandomActionForPhase(
         ref SimGameState state,
-        Guid pId,
+        short pId,
         MatchConfig matchConfig,
         BoardConfig boardConfig,
         Random random,

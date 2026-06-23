@@ -15,8 +15,8 @@ public class ApplyActionTests
     public void ApplyMovementAction_UpdatesPomCoordinates()
     {
         var state = CreateEmptyState();
-        var ownerId = Guid.NewGuid();
-        var pomId = Guid.NewGuid();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
         state.PomCount = 1;
@@ -24,7 +24,10 @@ public class ApplyActionTests
         var action = new Action
         {
             Type = ActionType.Movement,
-            MovePomId = pomId,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 1,
+            MoveFromY = 1,
             MoveToX = 3,
             MoveToY = 4
         };
@@ -33,15 +36,16 @@ public class ApplyActionTests
 
         Assert.Equal(3, state.Poms[0].X);
         Assert.Equal(4, state.Poms[0].Y);
+        Assert.True(state.Poms[0].ActedThisPhase);
     }
 
     [Fact]
     public void ApplyMovementAction_IgnoresIfPomDoesNotBelongToPlayer()
     {
         var state = CreateEmptyState();
-        var ownerId = Guid.NewGuid();
-        var otherPlayerId = Guid.NewGuid();
-        var pomId = Guid.NewGuid();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short otherPlayerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
         state.PomCount = 1;
@@ -49,7 +53,10 @@ public class ApplyActionTests
         var action = new Action
         {
             Type = ActionType.Movement,
-            MovePomId = pomId,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 1,
+            MoveFromY = 1,
             MoveToX = 3,
             MoveToY = 4
         };
@@ -63,12 +70,104 @@ public class ApplyActionTests
     }
 
     [Fact]
+    public void ApplyMovementAction_WaterRoute_DeductsBerriesAndMarksPaid()
+    {
+        var state = CreateEmptyState();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
+
+        state.Player = new SimPlayer { PlayerId = ownerId, OwnedBerries = 10, SpentBerries = 0 };
+        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
+        state.PomCount = 1;
+
+        SimGameState.InitializeWaterRoutes(new List<List<Coordinate>>
+        {
+            new List<Coordinate> { new Coordinate { X = 1, Y = 1 }, new Coordinate { X = 3, Y = 4 } }
+        });
+
+        var config = MatchConfig.Default;
+        config.Economy.Cost.WaterRoutes = 2;
+
+        var action = new Action
+        {
+            Type = ActionType.Movement,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 1,
+            MoveFromY = 1,
+            MoveToX = 3,
+            MoveToY = 4,
+            MoveWaterRoute = true
+        };
+
+        SimGameState.WaterRouteToll = 2;
+        state.ApplyMovementAction(ownerId, ref action, config);
+
+        Assert.Equal(3, state.Poms[0].X);
+        Assert.Equal(4, state.Poms[0].Y);
+        Assert.Equal(8, state.Player.OwnedBerries);
+        Assert.Equal(2, state.Player.SpentBerries);
+        Assert.True(state.IsWaterRoutePaid(0));
+    }
+
+    [Fact]
+    public void ApplyMovementAction_WaterRouteAlreadyPaid_DoesNotDeductBerries()
+    {
+        var state = CreateEmptyState();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
+
+        state.Player = new SimPlayer { PlayerId = ownerId, OwnedBerries = 10, SpentBerries = 0 };
+        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
+        state.PomCount = 1;
+
+        SimGameState.InitializeWaterRoutes(new List<List<Coordinate>>
+        {
+            new List<Coordinate> { new Coordinate { X = 1, Y = 1 }, new Coordinate { X = 3, Y = 4 } }
+        });
+        state.MarkWaterRoutePaid(0);
+
+        var config = MatchConfig.Default;
+        config.Economy.Cost.WaterRoutes = 2;
+
+        var action = new Action
+        {
+            Type = ActionType.Movement,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 1,
+            MoveFromY = 1,
+            MoveToX = 3,
+            MoveToY = 4,
+            MoveWaterRoute = true
+        };
+
+        SimGameState.WaterRouteToll = 2;
+        state.ApplyMovementAction(ownerId, ref action, config);
+
+        Assert.Equal(3, state.Poms[0].X);
+        Assert.Equal(4, state.Poms[0].Y);
+        Assert.Equal(10, state.Player.OwnedBerries);
+        Assert.Equal(0, state.Player.SpentBerries);
+    }
+
+    [Fact]
+    public void IsWaterRoutePaid_OutOfBounds_ReturnsTrue()
+    {
+        var state = CreateEmptyState();
+
+        // Ensure index out of bounds doesn't crash but correctly handles fallback
+        bool isPaid = state.IsWaterRoutePaid(128);
+        Assert.True(isPaid);
+    }
+
+    [Fact]
     public void ApplyFightingAction_CallsCombatEvaluator()
     {
         SimCombatEvaluator.ClearCache();
         var state = CreateEmptyState();
-        var attackerId = Guid.NewGuid();
-        var defenderId = Guid.NewGuid();
+        short attackerId = (short)Random.Shared.Next(1, 10000);
+        short defenderId = (short)Random.Shared.Next(1, 10000);
 
         state.Poms[0] = new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 2, Y = 2 };
         state.Poms[1] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 2, Y = 2 };
@@ -93,14 +192,15 @@ public class ApplyActionTests
 
         Assert.Equal(1, state.PomCount);
         Assert.Equal(attackerId, state.Poms[0].OwnerId);
+        Assert.True(state.Poms[0].ActedThisPhase);
     }
 
     [Fact]
     public void ApplyAction_RoutesCorrectly()
     {
         var state = CreateEmptyState();
-        var ownerId = Guid.NewGuid();
-        var pomId = Guid.NewGuid();
+        short ownerId = (short)Random.Shared.Next(1, 10000);
+        short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 0, Y = 0 };
         state.PomCount = 1;
@@ -108,7 +208,10 @@ public class ApplyActionTests
         var action = new Action
         {
             Type = ActionType.Movement,
-            MovePomId = pomId,
+            MovePomType = PomType.WATER,
+            MoveCount = 1,
+            MoveFromX = 0,
+            MoveFromY = 0,
             MoveToX = 5,
             MoveToY = 5
         };
@@ -123,7 +226,7 @@ public class ApplyActionTests
     public void ApplyPlacementAction_WithAffordableCost_UpdatesState()
     {
         // Arrange
-        var aiPlayerId = Guid.NewGuid();
+        short aiPlayerId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
         state.Player = new SimPlayer
         {
@@ -176,7 +279,7 @@ public class ApplyActionTests
     public void ApplyPlacementAction_WithUnaffordableCost_AbortsAndDoesNotUpdateState()
     {
         // Arrange
-        var aiPlayerId = Guid.NewGuid();
+        short aiPlayerId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
         state.Player = new SimPlayer
         {
@@ -211,8 +314,8 @@ public class ApplyActionTests
     public void ApplyPlacementAction_EnemyAction_UpdatesEnemyStateAndPoms()
     {
         // Apply
-        var aiPlayerId = Guid.NewGuid();
-        var enemyPlayerId = Guid.NewGuid();
+        short aiPlayerId = (short)Random.Shared.Next(1, 10000);
+        short enemyPlayerId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
         state.EnemyCount = 1;
         state.Player = new SimPlayer { PlayerId = aiPlayerId, OwnedBerries = 10 };
@@ -246,5 +349,97 @@ public class ApplyActionTests
             Assert.Equal(5, state.Poms[i].X);
             Assert.Equal(5, state.Poms[i].Y);
         }
+    }
+
+    [Fact]
+    public void UpdateTerritoryOwnership_CapturesIfThresholdMet()
+    {
+        var state = CreateEmptyState();
+        short p1Id = 1;
+        short p2Id = 2;
+
+        state.Player = new SimPlayer { PlayerId = p1Id };
+        state.Enemies[0] = new SimPlayer { PlayerId = p2Id };
+        state.EnemyCount = 1;
+
+        state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
+        SimGameState.TerritoryIndexMap[(2, 2)] = 0;
+        state.TerritoryCount = 1;
+
+        // Player 1 has 3 Poms on (2,2)
+        state.Poms[0] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.Poms[1] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.Poms[2] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        // Player 2 has 1 Pom on (2,2)
+        state.Poms[3] = new SimPom { OwnerId = p2Id, X = 2, Y = 2 };
+        state.PomCount = 4;
+
+        var config = MatchConfig.Default;
+        config.Match.PomsToCaptureTile = new Dictionary<TileType, int> { { TileType.NORMAL, 2 } };
+
+        state.UpdateTerritoryOwnership(2, 2, config);
+
+        Assert.Equal(p1Id, state.Territories[0].OwnerId);
+    }
+
+    [Fact]
+    public void UpdateTerritoryOwnership_DoesNotCaptureIfTie()
+    {
+        var state = CreateEmptyState();
+        short p1Id = 1;
+        short p2Id = 2;
+
+        state.Player = new SimPlayer { PlayerId = p1Id };
+        state.Enemies[0] = new SimPlayer { PlayerId = p2Id };
+        state.EnemyCount = 1;
+
+        state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
+        SimGameState.TerritoryIndexMap[(2, 2)] = 0;
+        state.TerritoryCount = 1;
+
+        // Player 1 has 2 Poms on (2,2)
+        state.Poms[0] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.Poms[1] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        // Player 2 has 2 Poms on (2,2)
+        state.Poms[2] = new SimPom { OwnerId = p2Id, X = 2, Y = 2 };
+        state.Poms[3] = new SimPom { OwnerId = p2Id, X = 2, Y = 2 };
+        state.PomCount = 4;
+
+        var config = MatchConfig.Default;
+        config.Match.PomsToCaptureTile = new Dictionary<TileType, int> { { TileType.NORMAL, 2 } };
+
+        state.UpdateTerritoryOwnership(2, 2, config);
+
+        // Remains p2Id because it was a tie
+        Assert.Equal(p2Id, state.Territories[0].OwnerId);
+    }
+
+    [Fact]
+    public void UpdateTerritoryOwnership_DoesNotCaptureIfThresholdNotMet()
+    {
+        var state = CreateEmptyState();
+        short p1Id = 1;
+        short p2Id = 2;
+
+        state.Player = new SimPlayer { PlayerId = p1Id };
+        state.Enemies[0] = new SimPlayer { PlayerId = p2Id };
+        state.EnemyCount = 1;
+
+        state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
+        SimGameState.TerritoryIndexMap[(2, 2)] = 0;
+        state.TerritoryCount = 1;
+
+        // Player 1 has 2 Poms on (2,2)
+        state.Poms[0] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.Poms[1] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.PomCount = 2;
+
+        var config = MatchConfig.Default;
+        config.Match.PomsToCaptureTile = new Dictionary<TileType, int> { { TileType.NORMAL, 3 } };
+
+        state.UpdateTerritoryOwnership(2, 2, config);
+
+        // Remains p2Id because Player 1 does not meet threshold 3
+        Assert.Equal(p2Id, state.Territories[0].OwnerId);
     }
 }
