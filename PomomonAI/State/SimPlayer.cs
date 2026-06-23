@@ -15,6 +15,9 @@ public struct SimPlayer
     /// <summary> Berries gained this phase. </summary>
     public int GainedBerries;
 
+    /// <summary> True if the player is disqualified or has given up. </summary>
+    public bool IsDisqualified;
+
     /// <summary> True if OwnedBerries >= cost. </summary>
     /// <param name="cost">Amount of berries to check against.</param>
     public readonly bool CanAfford(int cost) => OwnedBerries >= cost;

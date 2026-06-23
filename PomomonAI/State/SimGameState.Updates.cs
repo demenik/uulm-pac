@@ -7,29 +7,42 @@ public partial struct SimGameState
     /// <summary> Applies a GAMESTATE message. </summary>
     public void ApplyGameState(GameStateData gameState, Guid playerId)
     {
-        EnemyCount = 0;
-        PomCount = 0;
-        TerritoryCount = 0;
-
         foreach (var p in gameState.Players)
         {
             if (p.PlayerId == playerId)
             {
-                Player = new SimPlayer { PlayerId = p.PlayerId, OwnedBerries = p.Berries };
+                Player.PlayerId = p.PlayerId;
+                Player.OwnedBerries = p.Berries;
             }
             else
             {
-                if (EnemyCount >= Enemies.Length)
-                    Array.Resize(ref Enemies, Enemies.Length == 0 ? 4 : Enemies.Length * 2);
-
-                Enemies[EnemyCount++] = new SimPlayer
+                bool found = false;
+                for (int i = 0; i < EnemyCount; i++)
                 {
-                    PlayerId = p.PlayerId,
-                    OwnedBerries = p.Berries,
-                };
+                    if (Enemies[i].PlayerId == p.PlayerId)
+                    {
+                        Enemies[i].OwnedBerries = p.Berries;
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    if (EnemyCount >= Enemies.Length)
+                        Array.Resize(ref Enemies, Enemies.Length == 0 ? 4 : Enemies.Length * 2);
+
+                    Enemies[EnemyCount++] = new SimPlayer
+                    {
+                        PlayerId = p.PlayerId,
+                        OwnedBerries = p.Berries,
+                        IsDisqualified = false
+                    };
+                }
             }
         }
 
+        PomCount = 0;
         foreach (var p in gameState.Poms)
         {
             if (PomCount >= Poms.Length)
@@ -38,12 +51,45 @@ public partial struct SimGameState
             Poms[PomCount++] = SimPom.FromPom(p);
         }
 
+        TerritoryCount = 0;
         foreach (var t in gameState.Territory)
         {
             if (TerritoryCount >= Territories.Length)
                 Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
 
             Territories[TerritoryCount++] = SimTerritory.FromTerritory(t);
+        }
+    }
+
+    /// <summary> Applies a PLAYER_INFO message. </summary>
+    public void ApplyPlayerInfo(PlayerInfoData playerInfo)
+    {
+        if (Player.PlayerId != Guid.Empty)
+        {
+            bool foundMe = false;
+            foreach (var p in playerInfo.Players)
+            {
+                if (p.PlayerId == Player.PlayerId)
+                {
+                    foundMe = true;
+                    break;
+                }
+            }
+            if (!foundMe) Player.IsDisqualified = true;
+        }
+
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            bool foundEnemy = false;
+            foreach (var p in playerInfo.Players)
+            {
+                if (p.PlayerId == Enemies[i].PlayerId)
+                {
+                    foundEnemy = true;
+                    break;
+                }
+            }
+            if (!foundEnemy) Enemies[i].IsDisqualified = true;
         }
     }
 
@@ -59,36 +105,48 @@ public partial struct SimGameState
     /// <param name="playerId">The AI's own player ID to identify its berry info.</param>
     public void ApplySupplyUpdate(SupplyUpdateData supply, Guid playerId)
     {
-        EnemyCount = 0;
-        PomCount = 0;
-
         foreach (var b in supply.BerriesAmount)
         {
             if (b.PlayerId == playerId)
             {
-                Player = new SimPlayer
-                {
-                    PlayerId = b.PlayerId,
-                    OwnedBerries = b.Total,
-                    SpentBerries = b.Spent,
-                    GainedBerries = b.Gained,
-                };
+                Player.PlayerId = b.PlayerId;
+                Player.OwnedBerries = b.Total;
+                Player.SpentBerries = b.Spent;
+                Player.GainedBerries = b.Gained;
             }
             else
             {
-                if (EnemyCount >= Enemies.Length)
-                    Array.Resize(ref Enemies, Enemies.Length == 0 ? 4 : Enemies.Length * 2);
-
-                Enemies[EnemyCount++] = new SimPlayer
+                bool found = false;
+                for (int i = 0; i < EnemyCount; i++)
                 {
-                    PlayerId = b.PlayerId,
-                    OwnedBerries = b.Total,
-                    SpentBerries = b.Spent,
-                    GainedBerries = b.Gained,
-                };
+                    if (Enemies[i].PlayerId == b.PlayerId)
+                    {
+                        Enemies[i].OwnedBerries = b.Total;
+                        Enemies[i].SpentBerries = b.Spent;
+                        Enemies[i].GainedBerries = b.Gained;
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    if (EnemyCount >= Enemies.Length)
+                        Array.Resize(ref Enemies, Enemies.Length == 0 ? 4 : Enemies.Length * 2);
+
+                    Enemies[EnemyCount++] = new SimPlayer
+                    {
+                        PlayerId = b.PlayerId,
+                        OwnedBerries = b.Total,
+                        SpentBerries = b.Spent,
+                        GainedBerries = b.Gained,
+                        IsDisqualified = false
+                    };
+                }
             }
         }
 
+        PomCount = 0;
         foreach (var p in supply.Poms)
         {
             if (PomCount >= Poms.Length)
@@ -225,15 +283,22 @@ public partial struct SimGameState
             }
         }
 
-        // Eliminate players
+        // Mark players as disqualified instead of removing them
         foreach (var elim in endMessage.EliminatedPlayers)
         {
-            for (int i = EnemyCount - 1; i >= 0; i--)
+            if (Player.PlayerId == elim)
             {
-                if (Enemies[i].PlayerId == elim)
+                Player.IsDisqualified = true;
+            }
+            else
+            {
+                for (int i = 0; i < EnemyCount; i++)
                 {
-                    Enemies[i] = Enemies[--EnemyCount];
-                    Enemies[EnemyCount] = default;
+                    if (Enemies[i].PlayerId == elim)
+                    {
+                        Enemies[i].IsDisqualified = true;
+                        break;
+                    }
                 }
             }
         }

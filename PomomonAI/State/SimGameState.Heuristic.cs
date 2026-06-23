@@ -39,6 +39,9 @@ public partial struct SimGameState
         double sumEnemyScore = 0.0;
         for (int i = 0; i < EnemyCount; i++)
         {
+            if (Enemies[i].IsDisqualified)
+                continue;
+
             sumEnemyScore += enemyFactors[i].Score;
             if (enemyFactors[i].Score > bestEnemyScore)
                 bestEnemyScore = enemyFactors[i].Score;
@@ -66,8 +69,10 @@ public partial struct SimGameState
         int bestEnemyIndex = -1;
         for (int i = 0; i < EnemyCount; i++)
         {
+            if (Enemies[i].IsDisqualified) continue;
+
             sumEnemyScore += enemyFactors[i].Score;
-            if (enemyFactors[i].Score > bestEnemyScore)
+            if (bestEnemyIndex == -1 || enemyFactors[i].Score > bestEnemyScore)
             {
                 bestEnemyScore = enemyFactors[i].Score;
                 bestEnemyIndex = i;
@@ -206,6 +211,9 @@ public partial struct SimGameState
 
     private readonly double CalculateFinalValue(double myScore, double bestEnemyScore, PlayerFactors myFactors)
     {
+        if (Player.IsDisqualified)
+            return -1.0; // Disqualified/Lost
+
         if (TotalArenas > 0 && myFactors.Arenas == TotalArenas)
             return 1.0; // Victory
 
