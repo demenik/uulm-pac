@@ -45,7 +45,7 @@ public partial struct SimGameState
         }
 
         double averageOtherEnemies = EnemyCount > 1 ? (sumEnemyScore - bestEnemyScore) / (EnemyCount - 1) : 0.0;
-        double effectiveEnemyScore = (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3);
+        double effectiveEnemyScore = EnemyCount > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
 
         return CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K);
     }
@@ -77,35 +77,83 @@ public partial struct SimGameState
         }
 
         double averageOtherEnemies = EnemyCount > 1 ? (sumEnemyScore - bestEnemyScore) / (EnemyCount - 1) : 0.0;
-        double effectiveEnemyScore = (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3);
+        double effectiveEnemyScore = EnemyCount > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
 
         double finalValue = CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K);
         double scoreDifference = myFactors.Score - effectiveEnemyScore;
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
 
-        string bestEnemyPomRatioStr = bestEnemyIndex >= 0 ? (PomCount > 0 ? ((double)enemyFactors[bestEnemyIndex].Poms / PomCount).ToString("F2") : "0.00") : "0.00";
-        string bestEnemyMissingBerriesStr = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].MissingBerries.ToString() : "0";
-        string bestEnemyArenas = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Arenas.ToString() : "0";
-        string bestEnemyTiles = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Tiles.ToString() : "0";
-        string bestEnemyFarms = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms.ToString() : "0";
-        string bestEnemyDistReward = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomDistReward.ToString() : "0";
-        string bestEnemyTerrainReward = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomTerrainReward.ToString() : "0";
-        string bestEnemyTypeAdv = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].TypeAdvantage.ToString() : "0";
+        // Calculate sums for avg other
+        int sumArenas = 0,
+            sumTiles = 0,
+            sumFarms = 0,
+            sumPoms = 0,
+            sumMissingBerries = 0,
+            sumDist = 0,
+            sumTerrain = 0,
+            sumTypeAdv = 0;
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            sumArenas += enemyFactors[i].Arenas;
+            sumTiles += enemyFactors[i].Tiles;
+            sumFarms += enemyFactors[i].Farms;
+            sumPoms += enemyFactors[i].Poms;
+            sumMissingBerries += enemyFactors[i].MissingBerries;
+            sumDist += enemyFactors[i].PomDistReward;
+            sumTerrain += enemyFactors[i].PomTerrainReward;
+            sumTypeAdv += enemyFactors[i].TypeAdvantage;
+        }
 
-        var headers = new[] { "Factor", "Weight", "My AI", "Best Enemy", "Impact (Me - Enemy) * Weight" };
+        static double getEffective(double best, double sum, int count)
+        {
+            if (count <= 1)
+                return best;
+            double avgOther = (sum - best) / (count - 1);
+            return (best * 0.7) + (avgOther * 0.3);
+        }
+
+        static double getAvgOther(double best, double sum, int count)
+        {
+            if (count <= 1)
+                return 0.0;
+            return (sum - best) / (count - 1);
+        }
+
+        PlayerFactors bestEnemy = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex] : default;
+        double bestEnemyPomRatio = PomCount > 0 ? (double)bestEnemy.Poms / PomCount : 0.0;
+
+        double effArenas = getEffective(bestEnemy.Arenas, sumArenas, EnemyCount);
+        double effTiles = getEffective(bestEnemy.Tiles, sumTiles, EnemyCount);
+        double effFarms = getEffective(bestEnemy.Farms, sumFarms, EnemyCount);
+        double effPomRatio = getEffective(bestEnemyPomRatio, PomCount > 0 ? (double)sumPoms / PomCount : 0.0, EnemyCount);
+        double effMissingBerries = getEffective(bestEnemy.MissingBerries, sumMissingBerries, EnemyCount);
+        double effDist = getEffective(bestEnemy.PomDistReward, sumDist, EnemyCount);
+        double effTerrain = getEffective(bestEnemy.PomTerrainReward, sumTerrain, EnemyCount);
+        double effTypeAdv = getEffective(bestEnemy.TypeAdvantage, sumTypeAdv, EnemyCount);
+
+        var headers = new[]
+        {
+            "Factor",
+            "Weight",
+            "My AI",
+            "Best Enemy",
+            "Avg Other",
+            "Effective Enemy",
+            "Impact (Me - Eff) * W",
+        };
         var rows = new string[][]
         {
-            new[] { "Arenas", w.Arenas.ToString(), myFactors.Arenas.ToString(), bestEnemyArenas, ((myFactors.Arenas - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Arenas : 0)) * w.Arenas).ToString("F1") },
-            new[] { "Tiles", w.Tiles.ToString(), myFactors.Tiles.ToString(), bestEnemyTiles, ((myFactors.Tiles - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Tiles : 0)) * w.Tiles).ToString("F1") },
-            new[] { "Farms", w.Farms.ToString(), myFactors.Farms.ToString(), bestEnemyFarms, ((myFactors.Farms - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].Farms : 0)) * w.Farms).ToString("F1") },
-            new[] { "Pom Ratio", w.Poms.ToString(), myPomRatio.ToString("F2"), bestEnemyPomRatioStr, ((myPomRatio - (bestEnemyIndex >= 0 ? (PomCount > 0 ? (double)enemyFactors[bestEnemyIndex].Poms / PomCount : 0.0) : 0.0)) * w.Poms).ToString("F1") },
-            new[] { "Missing Berries", w.Starvation.ToString(), myFactors.MissingBerries.ToString(), bestEnemyMissingBerriesStr, (-(myFactors.MissingBerries - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].MissingBerries : 0)) * w.Starvation).ToString("F1") },
-            new[] { "Dist to Arena", w.Dist.ToString(), myFactors.PomDistReward.ToString(), bestEnemyDistReward, ((myFactors.PomDistReward - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomDistReward : 0)) * w.Dist).ToString("F1") },
-            new[] { "Terrain Adv", w.Terrain.ToString(), myFactors.PomTerrainReward.ToString(), bestEnemyTerrainReward, ((myFactors.PomTerrainReward - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].PomTerrainReward : 0)) * w.Terrain).ToString("F1") },
-            new[] { "Type Adv", w.TypeAdv.ToString(), myFactors.TypeAdvantage.ToString(), bestEnemyTypeAdv, ((myFactors.TypeAdvantage - (bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex].TypeAdvantage : 0)) * w.TypeAdv).ToString("F1") },
-            new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), effectiveEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
-            new[] { "Normalized", "-", "-", "-", finalValue.ToString("F4") }
+            new[] { "Arenas", w.Arenas.ToString(), myFactors.Arenas.ToString(), bestEnemy.Arenas.ToString(), getAvgOther(bestEnemy.Arenas, sumArenas, EnemyCount).ToString("F1"), effArenas.ToString("F1"), ((myFactors.Arenas - effArenas) * w.Arenas).ToString("F1") },
+            new[] { "Tiles", w.Tiles.ToString(), myFactors.Tiles.ToString(), bestEnemy.Tiles.ToString(), getAvgOther(bestEnemy.Tiles, sumTiles, EnemyCount).ToString("F1"), effTiles.ToString("F1"), ((myFactors.Tiles - effTiles) * w.Tiles).ToString("F1") },
+            new[] { "Farms", w.Farms.ToString(), myFactors.Farms.ToString(), bestEnemy.Farms.ToString(), getAvgOther(bestEnemy.Farms, sumFarms, EnemyCount).ToString("F1"), effFarms.ToString("F1"), ((myFactors.Farms - effFarms) * w.Farms).ToString("F1") },
+            new[] { "Pom Ratio", w.Poms.ToString(), myPomRatio.ToString("F2"), bestEnemyPomRatio.ToString("F2"), getAvgOther(bestEnemyPomRatio, PomCount > 0 ? (double)sumPoms / PomCount : 0.0, EnemyCount).ToString("F2"), effPomRatio.ToString("F2"), ((myPomRatio - effPomRatio) * w.Poms).ToString("F1") },
+            new[] { "Missing Berries", w.Starvation.ToString(), myFactors.MissingBerries.ToString(), bestEnemy.MissingBerries.ToString(), getAvgOther(bestEnemy.MissingBerries, sumMissingBerries, EnemyCount).ToString("F1"), effMissingBerries.ToString("F1"), (-(myFactors.MissingBerries - effMissingBerries) * w.Starvation).ToString("F1") },
+            new[] { "Dist to Arena", w.Dist.ToString(), myFactors.PomDistReward.ToString(), bestEnemy.PomDistReward.ToString(), getAvgOther(bestEnemy.PomDistReward, sumDist, EnemyCount).ToString("F1"), effDist.ToString("F1"), ((myFactors.PomDistReward - effDist) * w.Dist).ToString("F1") },
+            new[] { "Terrain Adv", w.Terrain.ToString(), myFactors.PomTerrainReward.ToString(), bestEnemy.PomTerrainReward.ToString(), getAvgOther(bestEnemy.PomTerrainReward, sumTerrain, EnemyCount).ToString("F1"), effTerrain.ToString("F1"), ((myFactors.PomTerrainReward - effTerrain) * w.Terrain).ToString("F1") },
+            new[] { "Type Adv", w.TypeAdv.ToString(), myFactors.TypeAdvantage.ToString(), bestEnemy.TypeAdvantage.ToString(), getAvgOther(bestEnemy.TypeAdvantage, sumTypeAdv, EnemyCount).ToString("F1"), effTypeAdv.ToString("F1"), ((myFactors.TypeAdvantage - effTypeAdv) * w.TypeAdv).ToString("F1") },
+            new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), bestEnemyScore.ToString("F1"), averageOtherEnemies.ToString("F1"), effectiveEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
+            new[] { "Normalized", "-", "-", "-", "-", "-", finalValue.ToString("F4") }
         };
 
         return Tools.Log.Table("Heuristic Value Details", headers, rows);
