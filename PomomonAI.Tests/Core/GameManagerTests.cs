@@ -3,6 +3,7 @@ using PomomonAI.Core;
 using PomomonAI.MCTS;
 using PomomonAI.Network;
 using PomomonAI.State;
+using PomomonAI.Tools;
 using PomomonShared.Models;
 
 namespace PomomonAI.Tests.Core.Game;
@@ -14,7 +15,7 @@ public class GameManagerTests
     {
         var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test" };
         var network = new ServerConnectionService(config);
-        return new GameManager(state, network, config);
+        return new GameManager(state, network, config, new GameStatisticsTracker());
     }
 
     [Fact]
@@ -224,7 +225,7 @@ public class GameManagerTests
             BoardConfig = BoardConfig.Default
         };
         var network = new ServerConnectionService(config);
-        var manager = new GameManager(state, network, config);
+        var manager = new GameManager(state, network, config, new GameStatisticsTracker());
 
         var phaseStart = new PhaseStartData
         {
@@ -277,7 +278,7 @@ public class GameManagerTests
         };
 
         var network = new ServerConnectionService(config);
-        var manager = new GameManager(state, network, config);
+        var manager = new GameManager(state, network, config, new GameStatisticsTracker());
 
         // Act
         manager.Initialize();

@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using PomomonAI.Configuration;
 using PomomonAI.Core;
+using PomomonAI.Tools;
 using PomomonShared.Models;
 
 namespace PomomonAI.Tests.Core;
@@ -278,7 +279,7 @@ public class SessionManagerTests
 
         var config = new AIConfig { ServerUrl = wsUrl, Name = "TestAI" };
         var networkService = new PomomonAI.Network.ServerConnectionService(config);
-        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService);
+        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService, new GameStatisticsTracker());
 
         // Simulate existing reconnect data
         sessionManager.State.ReconnectToken = Guid.NewGuid();
@@ -340,7 +341,7 @@ public class SessionManagerTests
 
         var config = new AIConfig { ServerUrl = wsUrl, Name = "TestAI" };
         var networkService = new PomomonAI.Network.ServerConnectionService(config);
-        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService);
+        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService, new GameStatisticsTracker());
 
         sessionManager.State.ReconnectToken = Guid.NewGuid();
         sessionManager.State.PlayerId = Guid.NewGuid();
