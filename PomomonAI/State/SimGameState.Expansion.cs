@@ -18,6 +18,8 @@ public partial struct SimGameState
     )
     {
         int count = 0;
+        if (buffer.Length > 0)
+            buffer[count++] = new Action { Type = ActionType.None };
 
         switch (CurrentPhase)
         {
@@ -30,11 +32,6 @@ public partial struct SimGameState
             case PhaseType.FIGHT_PHASE:
                 GenerateFightMoves(playerId, config, buffer, ref count);
                 break;
-        }
-
-        if (count == 0 && buffer.Length > 0)
-        {
-            buffer[count++] = new Action { Type = ActionType.None };
         }
 
         return count;

@@ -41,20 +41,20 @@ public class ActionGeneratorTests
         Span<Action> buffer = stackalloc Action[10];
         int count = state.GetPossibleMoves(playerId, config, buffer);
 
-        // Expect Water(8/2=4, so 1..4), Plant(8/3=2, so 1..2), Fire(8/4=2, so 1..2) -> 8 valid actions
-        Assert.Equal(8, count);
+        // Expect None + Water(8/2=4, so 1..4), Plant(8/3=2, so 1..2), Fire(8/4=2, so 1..2) -> 9 valid actions
+        Assert.Equal(9, count);
 
         // Water
-        Assert.Equal(ActionType.Placement, buffer[3].Type);
-        Assert.Equal(4, buffer[3].PlaceWaterCount);
+        Assert.Equal(ActionType.Placement, buffer[4].Type);
+        Assert.Equal(4, buffer[4].PlaceWaterCount);
 
         // Plant
-        Assert.Equal(ActionType.Placement, buffer[5].Type);
-        Assert.Equal(2, buffer[5].PlacePlantCount);
+        Assert.Equal(ActionType.Placement, buffer[6].Type);
+        Assert.Equal(2, buffer[6].PlacePlantCount);
 
         // Fire
-        Assert.Equal(ActionType.Placement, buffer[7].Type);
-        Assert.Equal(2, buffer[7].PlaceFireCount);
+        Assert.Equal(ActionType.Placement, buffer[8].Type);
+        Assert.Equal(2, buffer[8].PlaceFireCount);
     }
 
     [Fact]
@@ -75,11 +75,11 @@ public class ActionGeneratorTests
         Span<Action> buffer = stackalloc Action[10];
         int count = state.GetPossibleMoves(enemyId, config, buffer);
 
-        // Expect Water(5/2=2, so 1..2), Plant(5/3=1, so 1..1), Fire(5/4=1, so 1..1) -> 4 valid actions
-        Assert.Equal(4, count);
-        Assert.Equal(2, buffer[1].PlaceWaterCount);
-        Assert.Equal(1, buffer[2].PlacePlantCount);
-        Assert.Equal(1, buffer[3].PlaceFireCount);
+        // Expect None + Water(5/2=2, so 1..2), Plant(5/3=1, so 1..1), Fire(5/4=1, so 1..1) -> 5 valid actions
+        Assert.Equal(5, count);
+        Assert.Equal(2, buffer[2].PlaceWaterCount);
+        Assert.Equal(1, buffer[3].PlacePlantCount);
+        Assert.Equal(1, buffer[4].PlaceFireCount);
     }
 
     [Fact]
@@ -99,17 +99,18 @@ public class ActionGeneratorTests
         Span<Action> buffer = stackalloc Action[10];
         int count = state.GetPossibleMoves(playerId, config, buffer);
 
-        Assert.Equal(5, count);
-        Assert.All(buffer.Slice(0, count).ToArray(), a =>
+        Assert.Equal(6, count);
+        Assert.Equal(ActionType.None, buffer[0].Type);
+        Assert.All(buffer.Slice(1, count - 1).ToArray(), a =>
         {
             Assert.Equal(ActionType.Movement, a.Type);
             Assert.Equal(2, a.MoveFromX);
         });
 
-        Assert.Equal(2, buffer[0].MoveToX);
-        Assert.Equal(1, buffer[0].MoveToY);
-        Assert.Equal(3, buffer[1].MoveToX);
-        Assert.Equal(2, buffer[1].MoveToY);
+        Assert.Equal(2, buffer[1].MoveToX);
+        Assert.Equal(1, buffer[1].MoveToY);
+        Assert.Equal(3, buffer[2].MoveToX);
+        Assert.Equal(2, buffer[2].MoveToY);
     }
 
     [Fact]
@@ -128,10 +129,11 @@ public class ActionGeneratorTests
         Span<Action> buffer = stackalloc Action[10];
         int count = state.GetPossibleMoves(playerId, config, buffer);
 
-        Assert.Equal(1, count);
-        Assert.Equal(ActionType.Fighting, buffer[0].Type);
-        Assert.Equal(enemyId, buffer[0].FightTargetId);
-        Assert.Equal(3, buffer[0].FightX);
-        Assert.Equal(3, buffer[0].FightY);
+        Assert.Equal(2, count);
+        Assert.Equal(ActionType.None, buffer[0].Type);
+        Assert.Equal(ActionType.Fighting, buffer[1].Type);
+        Assert.Equal(enemyId, buffer[1].FightTargetId);
+        Assert.Equal(3, buffer[1].FightX);
+        Assert.Equal(3, buffer[1].FightY);
     }
 }
