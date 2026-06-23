@@ -86,6 +86,8 @@ public class GameManager
 
         SimGameState.TileTypeMap.Clear();
         SimGameState.TerrainTypeMap.Clear();
+        SimGameState.TerritoryIndexMap.Clear();
+        SimGameState.NeighborMap.Clear();
         SimGameState.InitializeWaterRoutes(_state.BoardConfig.WaterRoutes);
         SimGameState.TotalArenas = 0;
 
