@@ -165,6 +165,9 @@ public class GameManager
 
         switch (type, payload)
         {
+            case (MessageType.PLAYER_INFO, PlayerInfoData playerInfo):
+                SimState.ApplyPlayerInfo(playerInfo);
+                break;
             case (MessageType.GAMESTATE, GameStateData gameState):
                 if (_state.PlayerId.HasValue)
                 {
