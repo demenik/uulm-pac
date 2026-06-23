@@ -143,6 +143,10 @@ public class SessionManager
 
                     _gameManager.SaveStatistics();
 
+                    State.ReconnectToken = null;
+                    State.PlayerId = null;
+                    State.SessionId = null;
+
                     if (_config.SessionId.HasValue)
                     {
                         Log.Info("[State] Session finished. Terminating AI.");
