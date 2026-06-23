@@ -360,6 +360,7 @@ public partial struct SimGameState
                 break;
             case PhaseType.END_PHASE:
                 CurrentPhase = PhaseType.SUPPLY_PHASE;
+                CurrentRound++;
                 ApplySupplyPhase(config, random);
                 break;
         }
@@ -484,6 +485,68 @@ public partial struct SimGameState
         {
             if (!Poms[i].Fed && random.NextDouble() < config.Match.PomFleeChance)
                 RemovePomAt(i);
+        }
+
+        // Capture territories
+        for (int p = 0; p < PomCount; p++)
+        {
+            int px = Poms[p].X;
+            int py = Poms[p].Y;
+            short pOwner = Poms[p].OwnerId;
+
+            bool contested = false;
+            int pomCountOnTile = 0;
+
+            for (int p2 = 0; p2 < PomCount; p2++)
+            {
+                if (Poms[p2].X == px && Poms[p2].Y == py)
+                {
+                    if (Poms[p2].OwnerId != pOwner)
+                    {
+                        contested = true;
+                        break;
+                    }
+                    pomCountOnTile++;
+                }
+            }
+
+            if (!contested)
+            {
+                TileType type = TileType.NORMAL;
+                if (TileTypeMap.TryGetValue((px, py), out var tt)) type = tt;
+
+                int requiredPoms = 1;
+                if (
+                    config.Match.PomsToCaptureTile != null
+                    && config.Match.PomsToCaptureTile.TryGetValue(type, out var req)
+                )
+                    requiredPoms = req;
+
+                if (pomCountOnTile >= requiredPoms)
+                {
+                    bool found = false;
+                    for (int t = 0; t < TerritoryCount; t++)
+                    {
+                        if (Territories[t].X == px && Territories[t].Y == py)
+                        {
+                            Territories[t].OwnerId = pOwner;
+                            found = true;
+                            break;
+                        }
+                    }
+
+                    if (!found && TerritoryCount < Territories.Length)
+                    {
+                        Territories[TerritoryCount++] = new SimTerritory
+                        {
+                            X = px,
+                            Y = py,
+                            OwnerId = pOwner,
+                            TileType = type
+                        };
+                    }
+                }
+            }
         }
     }
 }

@@ -66,4 +66,9 @@ public class ClientState
     /// Gets or sets the board configuration for the current session.
     /// </summary>
     public BoardConfig? BoardConfig { get; set; }
+
+    /// <summary>
+    /// A cache of all players in the session, updated when PLAYER_INFO is received.
+    /// </summary>
+    public List<PlayerEntry> Players { get; set; } = new List<PlayerEntry>();
 }

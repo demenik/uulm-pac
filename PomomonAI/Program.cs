@@ -27,6 +27,12 @@ if (!string.IsNullOrWhiteSpace(config.Benchmark))
     return;
 }
 
+if (!string.IsNullOrWhiteSpace(config.Arena))
+{
+    await ArenaRunner.RunAsync(config);
+    return;
+}
+
 var cts = new CancellationTokenSource();
 Console.CancelKeyPress += (s, e) =>
 {

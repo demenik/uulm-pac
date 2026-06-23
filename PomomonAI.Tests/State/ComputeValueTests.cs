@@ -1,3 +1,4 @@
+using PomomonAI.Configuration;
 using PomomonAI.State;
 using PomomonShared.Models;
 
@@ -12,7 +13,7 @@ public class ComputeValueTests
         short aiId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(aiId, aiBerries: 10, enemies: [], pomsByOwner: [(aiId, 2)]);
 
-        double value = state.ComputeValue();
+        double value = state.ComputeValue(HeuristicWeights.Default);
 
         Assert.True(value > 0);
     }
@@ -25,7 +26,7 @@ public class ComputeValueTests
         short aiId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateState(aiId, berries, enemies: [], pomsByOwner: [(aiId, pomCount)]);
 
-        double value = state.ComputeValue();
+        double value = state.ComputeValue(HeuristicWeights.Default);
 
         Assert.Equal(-1.0, value);
     }
@@ -42,7 +43,7 @@ public class ComputeValueTests
             pomsByOwner: [(aiId, 2), (enemyId, 1)]
         );
 
-        double value = state.ComputeValue();
+        double value = state.ComputeValue(HeuristicWeights.Default);
 
         Assert.True(value > 0, "AI is ahead, value should be positive");
     }
@@ -59,7 +60,7 @@ public class ComputeValueTests
             pomsByOwner: [(aiId, 1), (enemyId, 3)]
         );
 
-        double value = state.ComputeValue();
+        double value = state.ComputeValue(HeuristicWeights.Default);
 
         Assert.True(value < 0, "AI is behind, value should be negative");
     }
@@ -77,7 +78,7 @@ public class ComputeValueTests
             pomsByOwner: [(aiId, 1), (enemyWeak, 0), (enemyStrong, 2)]
         );
 
-        double value = state.ComputeValue();
+        double value = state.ComputeValue(HeuristicWeights.Default);
 
         Assert.True(value < 0, "AI is worse than the strongest enemy, value should be negative");
     }
@@ -112,8 +113,8 @@ public class ComputeValueTests
             territories: [(enemyId, tileType)]
         );
 
-        double valAi = stateAiHasTerritory.ComputeValue();
-        double valEnemy = stateEnemyHasTerritory.ComputeValue();
+        double valAi = stateAiHasTerritory.ComputeValue(HeuristicWeights.Default);
+        double valEnemy = stateEnemyHasTerritory.ComputeValue(HeuristicWeights.Default);
 
         Assert.True(valAi > 0, $"AI should have positive score when owning a {tileType}");
         Assert.True(valEnemy < 0, $"AI should have negative score when enemy owns a {tileType}");
@@ -133,7 +134,7 @@ public class ComputeValueTests
             territories: [(aiId, TileType.ARENA), (aiId, TileType.ARENA)] // AI owns all 2 arenas
         );
 
-        double value = state.ComputeValue();
+        double value = state.ComputeValue(HeuristicWeights.Default);
 
         Assert.Equal(1.0, value);
     }
@@ -173,8 +174,8 @@ public class ComputeValueTests
         stateAiFar.Poms[0] = new SimPom { OwnerId = aiId, X = 2, Y = 0 };
         stateAiFar.Poms[1] = new SimPom { OwnerId = enemyId, X = 1, Y = 0 };
 
-        double valAiClose = stateAiClose.ComputeValue();
-        double valAiFar = stateAiFar.ComputeValue();
+        double valAiClose = stateAiClose.ComputeValue(HeuristicWeights.Default);
+        double valAiFar = stateAiFar.ComputeValue(HeuristicWeights.Default);
 
         Assert.True(valAiClose > valAiFar, "AI should have a higher score when its Pom is closer to an arena compared to the enemy.");
     }
@@ -213,8 +214,8 @@ public class ComputeValueTests
         stateEnemyFavorable.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.FIRE, X = 2, Y = 0 };
         stateEnemyFavorable.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.FIRE, X = 1, Y = 0 };
 
-        double valAiFavorable = stateAiFavorable.ComputeValue();
-        double valEnemyFavorable = stateEnemyFavorable.ComputeValue();
+        double valAiFavorable = stateAiFavorable.ComputeValue(HeuristicWeights.Default);
+        double valEnemyFavorable = stateEnemyFavorable.ComputeValue(HeuristicWeights.Default);
 
         Assert.True(valAiFavorable > valEnemyFavorable, "AI should have a higher score when its Pom is on favorable terrain.");
     }
@@ -224,6 +225,9 @@ public class ComputeValueTests
     {
         short aiId = (short)Random.Shared.Next(1, 10000);
         short enemyId = (short)Random.Shared.Next(1, 10000);
+
+        SimGameState.TerrainTypeMap.Clear();
+        SimGameState.DistToArenaMap.Clear();
 
         // State 1: AI has WATER, Enemy has FIRE (AI has advantage)
         var stateAiAdvantage = Helpers.CreateState(
@@ -249,8 +253,8 @@ public class ComputeValueTests
         stateEnemyAdvantage.Poms[0] = new SimPom { OwnerId = aiId, Type = PomType.FIRE, X = 1, Y = 0 };
         stateEnemyAdvantage.Poms[1] = new SimPom { OwnerId = enemyId, Type = PomType.WATER, X = 2, Y = 0 };
 
-        double valAiAdv = stateAiAdvantage.ComputeValue();
-        double valEnemyAdv = stateEnemyAdvantage.ComputeValue();
+        double valAiAdv = stateAiAdvantage.ComputeValue(HeuristicWeights.Default);
+        double valEnemyAdv = stateEnemyAdvantage.ComputeValue(HeuristicWeights.Default);
 
         Assert.True(
             valAiAdv > valEnemyAdv,

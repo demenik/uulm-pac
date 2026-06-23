@@ -1,0 +1,654 @@
+using System.Text.Json;
+using PomomonAI.Configuration;
+using PomomonAI.MCTS;
+using PomomonAI.State;
+using PomomonShared.Models;
+
+namespace PomomonAI.Tools;
+
+/// <summary>
+/// Tool for running local AI matches without network connections.
+/// </summary>
+public static class ArenaRunner
+{
+    /// <summary>
+    /// Executes the arena mode based on the configuration.
+    /// </summary>
+    /// <param name="config">The AI configuration object.</param>
+    public static async Task RunAsync(AIConfig config)
+    {
+        string mode = config.Arena?.ToLower() ?? "baseline";
+
+        string matchConfigPath =
+            config.ArenaRuleset
+            ?? Path.Combine("config", "pac-server", "games", "partie_short_duration.json");
+        string boardConfigPath =
+            config.ArenaBoard
+            ?? Path.Combine("config", "pac-server", "boards", "board_3_teams.json");
+
+        var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        MatchConfig matchConfig =
+            JsonSerializer.Deserialize<MatchConfig>(File.ReadAllText(matchConfigPath), jsonOptions)
+            ?? MatchConfig.Default;
+        BoardConfig boardConfig =
+            JsonSerializer.Deserialize<BoardConfig>(File.ReadAllText(boardConfigPath), jsonOptions)
+            ?? BoardConfig.Default;
+
+        if (mode == "weights")
+            RunEvolution(matchConfig, boardConfig);
+        else
+            RunBaseline(matchConfig, boardConfig);
+
+        await Task.CompletedTask;
+    }
+
+    private static void RunBaseline(MatchConfig matchConfig, BoardConfig boardConfig)
+    {
+        Log.Info($"Starting Baseline Arena: MCTS (Complexity 10) vs MCTS (Baseline) vs Random AIs");
+        int matches = 5;
+        int mctsWins = 0;
+        int totalRounds = 0;
+        int totalBerryDiff = 0;
+        int totalPomDiff = 0;
+
+        for (int i = 0; i < matches; i++)
+        {
+            Log.Info($"Match {i + 1}/{matches} is starting...");
+            var result = PlayMatch(
+                useMctsForPlayer1: true,
+                timeLimitMs: 200,
+                matchConfig,
+                boardConfig
+            );
+
+            if (result.Winner == 1) mctsWins++;
+            totalRounds += result.Rounds - 1;
+            totalBerryDiff += result.P1Berries - result.P2Berries;
+            totalPomDiff += result.P1Poms - result.P2Poms;
+            Log.Info($"Match {i + 1} finished. Winner: {(result.Winner == 1 ? "MCTS" : "Baseline")}, Rounds: {result.Rounds}");
+        }
+
+        double winrate = (double)mctsWins / matches;
+        double avgRounds = (double)totalRounds / matches;
+        double avgBerryDiff = (double)totalBerryDiff / matches;
+        double avgPomDiff = (double)totalPomDiff / matches;
+
+        double sanityScore =
+            (winrate * 10000) + (1000.0 / Math.Max(1, avgRounds)) + avgBerryDiff + avgPomDiff;
+
+        Log.Info(
+            Log.Table(
+                "BASELINE ARENA RESULTS",
+                new string[]
+                {
+                    "Win Rate (MCTS)",
+                    "Avg Rounds to Win",
+                    "Avg Berry Diff",
+                    "Avg Pom Diff",
+                    "SANITY SCORE",
+                },
+                new string[][]
+                {
+                    new string[]
+                    {
+                        winrate.ToString("P"),
+                        avgRounds.ToString("F1"),
+                        avgBerryDiff.ToString("F1"),
+                        avgPomDiff.ToString("F1"),
+                        sanityScore.ToString("F1"),
+                    },
+                }
+            )
+        );
+    }
+
+    private static void RunEvolution(MatchConfig matchConfig, BoardConfig boardConfig)
+    {
+        Log.Info($"Starting Evolutionary Optimization for Heuristic Weights against MCTS and Random AIs...");
+        int popSize = 10;
+        int generations = 5;
+        Random rnd = new Random(42);
+
+        // Individual: [wArenas, wTiles, wFarms, wPoms, wStarvation, wDist, wTerrain, wTypeAdv]
+        List<double[]> population = new List<double[]>();
+        for (int i = 0; i < popSize; i++)
+        {
+            population.Add(new double[] {
+                rnd.NextDouble() * 200, // wArenas
+                rnd.NextDouble() * 50,  // wTiles
+                rnd.NextDouble() * 100, // wFarms
+                rnd.NextDouble() * 100, // wPoms
+                rnd.NextDouble() * 100, // wStarvation
+                rnd.NextDouble() * 50,  // wDist
+                rnd.NextDouble() * 50,  // wTerrain
+                rnd.NextDouble() * 20   // wTypeAdv
+            });
+        }
+
+        for (int gen = 0; gen < generations; gen++)
+        {
+            Log.Info($"--- Generation {gen + 1}/{generations} ---");
+            var scoredPop = new List<(double[] weights, double score)>();
+
+            foreach (var ind in population)
+            {
+                var weights = ApplyWeights(ind);
+                // play 2 matches against Random AI
+                int wins = 0;
+                int berryDiff = 0;
+                int matches = 2;
+                for (int m = 0; m < matches; m++)
+                {
+                    var result = PlayMatch(
+                        useMctsForPlayer1: true,
+                        timeLimitMs: 50,
+                        matchConfig,
+                        boardConfig,
+                        weights
+                    ); // Fast MCTS
+
+                    if (result.Winner == 1)
+                        wins++;
+
+                    berryDiff += (result.P1Berries - result.P2Berries);
+                }
+                double score = (wins * 1000) + berryDiff;
+                scoredPop.Add((ind, score));
+            }
+
+            scoredPop = scoredPop.OrderByDescending(x => x.score).ToList();
+            Log.Info($"Best Score in Gen {gen + 1}: {scoredPop[0].score}");
+
+            // Select top half, breed, mutate
+            var nextPop = new List<double[]>();
+            int elites = popSize / 2;
+            for (int i = 0; i < elites; i++)
+                nextPop.Add((double[])scoredPop[i].weights.Clone()); // Keep elites
+
+            for (int i = elites; i < popSize; i++)
+            {
+                var parent1 = scoredPop[rnd.Next(elites)].weights;
+                var parent2 = scoredPop[rnd.Next(elites)].weights;
+                var child = new double[8];
+                for (int j = 0; j < 8; j++)
+                {
+                    child[j] = rnd.NextDouble() > 0.5 ? parent1[j] : parent2[j];
+                    if (rnd.NextDouble() < 0.2) // 20% mutation
+                    {
+                        child[j] += (rnd.NextDouble() - 0.5) * 20;
+                        if (child[j] < 0) child[j] = 0;
+                    }
+                }
+                nextPop.Add(child);
+            }
+            population = nextPop;
+        }
+
+        ApplyWeights(population[0]); // Best weights
+
+        Log.Info(
+            Log.Table(
+                "EVOLUTION FINISHED - BEST WEIGHTS",
+                new string[]
+                {
+                    "wArenas",
+                    "wTiles",
+                    "wFarms",
+                    "wPoms",
+                    "wStarvation",
+                    "wDist",
+                    "wTerrain",
+                    "wTypeAdv",
+                },
+                new string[][]
+                {
+                    new string[]
+                    {
+                        population[0][0].ToString("F1"),
+                        population[0][1].ToString("F1"),
+                        population[0][2].ToString("F1"),
+                        population[0][3].ToString("F1"),
+                        population[0][4].ToString("F1"),
+                        population[0][5].ToString("F1"),
+                        population[0][6].ToString("F1"),
+                        population[0][7].ToString("F1"),
+                    },
+                }
+            )
+        );
+    }
+
+    private static HeuristicWeights ApplyWeights(double[] w) =>
+        new HeuristicWeights
+        {
+            Arenas = w[0],
+            Tiles = w[1],
+            Farms = w[2],
+            Poms = w[3],
+            Starvation = w[4],
+            Dist = w[5],
+            Terrain = w[6],
+            TypeAdv = w[7],
+        };
+
+    private static (
+        int Winner,
+        int Rounds,
+        int P1Berries,
+        int P2Berries,
+        int P1Poms,
+        int P2Poms
+    ) PlayMatch(
+        bool useMctsForPlayer1,
+        int timeLimitMs,
+        MatchConfig matchConfig,
+        BoardConfig boardConfig,
+        HeuristicWeights? p1Weights = null
+    )
+    {
+        var state = CreateStateFromConfig(matchConfig, boardConfig);
+        short p1Id = state.Player.PlayerId;
+        short p2Id = state.Enemies[0].PlayerId;
+
+        var mcts1 = new MctsSearchManager(timeLimitMs, seed: Environment.TickCount, weights: p1Weights);
+        var mcts2 = new MctsSearchManager(timeLimitMs, seed: Environment.TickCount + 1);
+        var rnd = new Random();
+
+        int maxRounds = matchConfig.Match.MaxRounds;
+        int winner = 0;
+
+        while (state.CurrentRound <= maxRounds)
+        {
+            if (CheckGameOver(ref state, p1Id, p2Id, out winner)) break;
+
+            TakeActions(ref state, p1Id, useMctsForPlayer1 ? mcts1 : null, rnd, matchConfig, boardConfig);
+            TakeActions(ref state, p2Id, mcts2, rnd, matchConfig, boardConfig);
+
+            for (int i = 1; i < state.EnemyCount; i++)
+                TakeActions(ref state, state.Enemies[i].PlayerId, null, rnd, matchConfig, boardConfig);
+
+            state.AdvancePhase(matchConfig, rnd);
+        }
+
+        if (winner == 0)
+        {
+            winner = DetermineWinnerByTiebreakers(ref state, p1Id, p2Id);
+        }
+
+        int p1Poms = 0, p2Poms = 0;
+        for (int i = 0; i < state.PomCount; i++)
+        {
+            if (state.Poms[i].OwnerId == p1Id) p1Poms++;
+            else if (state.Poms[i].OwnerId == p2Id) p2Poms++;
+        }
+
+        return (
+            winner,
+            state.CurrentRound,
+            state.Player.OwnedBerries,
+            state.Enemies[0].OwnedBerries,
+            p1Poms,
+            p2Poms
+        );
+    }
+
+    internal static int DetermineWinnerByTiebreakers(ref SimGameState state, short p1Id, short p2Id)
+    {
+        int p1Arenas = 0, p2Arenas = 0;
+        int p1Territories = 0, p2Territories = 0;
+
+        for (int i = 0; i < state.TerritoryCount; i++)
+        {
+            if (state.Territories[i].OwnerId == p1Id)
+            {
+                p1Territories++;
+                if (state.Territories[i].TileType == TileType.ARENA) p1Arenas++;
+            }
+            else if (state.Territories[i].OwnerId == p2Id)
+            {
+                p2Territories++;
+                if (state.Territories[i].TileType == TileType.ARENA) p2Arenas++;
+            }
+        }
+
+        if (p1Arenas != p2Arenas)
+            return p1Arenas > p2Arenas ? 1 : 2;
+        if (p1Territories != p2Territories)
+            return p1Territories > p2Territories ? 1 : 2;
+
+        int p1Poms = 0, p2Poms = 0;
+        for (int i = 0; i < state.PomCount; i++)
+        {
+            if (state.Poms[i].OwnerId == p1Id)
+                p1Poms++;
+            else if (state.Poms[i].OwnerId == p2Id)
+                p2Poms++;
+        }
+
+        if (p1Poms != p2Poms)
+            return p1Poms > p2Poms ? 1 : 2;
+
+        int p1Berries = 0, p2Berries = 0;
+        if (state.Player.PlayerId == p1Id)
+        {
+            p1Berries = state.Player.OwnedBerries;
+            p2Berries = state.Enemies[0].OwnedBerries;
+        }
+        else
+        {
+            p2Berries = state.Player.OwnedBerries;
+            p1Berries = state.Enemies[0].OwnedBerries;
+        }
+
+        if (p1Berries != p2Berries) return p1Berries > p2Berries ? 1 : 2;
+
+        return 1; // tiebreaker
+    }
+
+    private static void TakeActions(
+        ref SimGameState state,
+        short playerId,
+        MctsSearchManager? mcts,
+        Random rnd,
+        MatchConfig matchConfig,
+        BoardConfig boardConfig
+    )
+    {
+        int maxActions = 3;
+        bool swapped = false;
+
+        // Swap players since ComputeValue always evals from the perspective of state.Player
+        if (state.Player.PlayerId != playerId && state.EnemyCount > 0)
+        {
+            for (int i = 0; i < state.EnemyCount; i++)
+            {
+                if (state.Enemies[i].PlayerId == playerId)
+                {
+                    var temp = state.Player;
+                    state.Player = state.Enemies[i];
+                    state.Enemies[i] = temp;
+                    swapped = true;
+                    break;
+                }
+            }
+        }
+
+        for (int i = 0; i < maxActions; i++)
+        {
+            MCTS.Action chosenAction = default;
+            if (mcts != null)
+            {
+                var (pv, _) = mcts.Search(ref state, playerId, matchConfig, boardConfig);
+
+                if (pv.Count > 0)
+                    chosenAction = pv[0];
+                else
+                    break;
+            }
+            else
+            {
+                if (
+                    !TryGetRandomActionForPhase(
+                        ref state,
+                        playerId,
+                        matchConfig,
+                        boardConfig,
+                        rnd,
+                        out chosenAction
+                    )
+                )
+                    break;
+            }
+
+            state.ApplyAction(playerId, ref chosenAction, matchConfig, rnd);
+        }
+
+        if (swapped)
+        {
+            for (int i = 0; i < state.EnemyCount; i++)
+            {
+                if (state.Player.PlayerId == playerId && state.Enemies[i].PlayerId != playerId)
+                {
+                    var temp = state.Player;
+                    state.Player = state.Enemies[i];
+                    state.Enemies[i] = temp;
+                    break;
+                }
+            }
+        }
+    }
+
+    private static bool TryGetRandomActionForPhase(
+        ref SimGameState state,
+        short pId,
+        MatchConfig matchConfig,
+        BoardConfig boardConfig,
+        Random random,
+        out MCTS.Action action
+    )
+    {
+        action = default;
+        return state.CurrentPhase switch
+        {
+            PhaseType.PLACEMENT_PHASE => state.TryGetRandomPlacementAction(
+                pId,
+                matchConfig,
+                random,
+                out action
+            ),
+            PhaseType.MOVEMENT_PHASE => state.TryGetRandomMovementAction(
+                pId,
+                matchConfig,
+                boardConfig,
+                random,
+                out action
+            ),
+            PhaseType.FIGHT_PHASE => state.TryGetRandomFightAction(pId, random, out action),
+            _ => false,
+        };
+    }
+
+    internal static bool CheckGameOver(ref SimGameState state, short p1Id, short p2Id, out int winner)
+    {
+        winner = 0;
+        int p1Arenas = 0, p2Arenas = 0;
+        for (int i = 0; i < state.TerritoryCount; i++)
+        {
+            if (state.Territories[i].TileType == TileType.ARENA)
+            {
+                if (state.Territories[i].OwnerId == p1Id) p1Arenas++;
+                else if (state.Territories[i].OwnerId == p2Id) p2Arenas++;
+            }
+        }
+        if (SimGameState.TotalArenas > 0)
+        {
+            if (p1Arenas == SimGameState.TotalArenas)
+            {
+                winner = 1;
+                return true;
+            }
+            if (p2Arenas == SimGameState.TotalArenas)
+            {
+                winner = 2;
+                return true;
+            }
+        }
+
+        bool p1Alive = state.Player.OwnedBerries > 0;
+        bool p2Alive = state.Enemies[0].OwnedBerries > 0;
+        for (int i = 0; i < state.PomCount; i++)
+        {
+            if (state.Poms[i].OwnerId == p1Id)
+                p1Alive = true;
+            if (state.Poms[i].OwnerId == p2Id)
+                p2Alive = true;
+        }
+        for (int i = 0; i < state.TerritoryCount; i++)
+        {
+            if (state.Territories[i].OwnerId == p1Id)
+                p1Alive = true;
+            if (state.Territories[i].OwnerId == p2Id)
+                p2Alive = true;
+        }
+
+        if (!p1Alive)
+        {
+            winner = 2;
+            return true;
+        }
+        if (!p2Alive)
+        {
+            winner = 1;
+            return true;
+        }
+
+        return false;
+    }
+
+    internal static SimGameState CreateStateFromConfig(MatchConfig matchConfig, BoardConfig boardConfig)
+    {
+        short player1 = 1;
+
+        SimGameState.TileTypeMap.Clear();
+        SimGameState.TerrainTypeMap.Clear();
+        SimGameState.InitializeWaterRoutes(boardConfig.WaterRoutes);
+        SimGameState.TotalArenas = 0;
+
+        foreach (var tile in boardConfig.Tiles)
+        {
+            SimGameState.TileTypeMap[(tile.X, tile.Y)] = tile.Type;
+            SimGameState.TerrainTypeMap[(tile.X, tile.Y)] = tile.Terrain;
+            if (tile.Type == TileType.ARENA)
+                SimGameState.TotalArenas++;
+        }
+
+        boardConfig.TileMap.Clear();
+        foreach (var tile in boardConfig.Tiles)
+            boardConfig.TileMap[(tile.X, tile.Y)] = tile;
+
+        boardConfig.GraphEdges.Clear();
+        var directions = new (int dx, int dy)[]
+        {
+            (1, 0),
+            (1, -1),
+            (0, -1),
+            (-1, 0),
+            (-1, 1),
+            (0, 1),
+        };
+
+        foreach (var coord in boardConfig.TileMap.Keys)
+        {
+            boardConfig.GraphEdges[coord] = new List<(int x, int y)>();
+            foreach (var dir in directions)
+            {
+                var neighbor = (coord.x + dir.dx, coord.y + dir.dy);
+                if (boardConfig.TileMap.ContainsKey(neighbor))
+                    boardConfig.GraphEdges[coord].Add(neighbor);
+            }
+        }
+
+        foreach (var route in boardConfig.WaterRoutes)
+        {
+            if (route.Count < 2) continue;
+            var start = route[0];
+            var end = route[^1];
+            var startCord = (start.X, start.Y);
+            var endCord = (end.X, end.Y);
+
+            if (boardConfig.TileMap.ContainsKey(startCord) && boardConfig.TileMap.ContainsKey(endCord))
+            {
+                if (!boardConfig.GraphEdges.ContainsKey(startCord))
+                    boardConfig.GraphEdges[startCord] = new List<(int x, int y)>();
+                if (!boardConfig.GraphEdges.ContainsKey(endCord))
+                    boardConfig.GraphEdges[endCord] = new List<(int x, int y)>();
+
+                boardConfig.GraphEdges[startCord].Add(endCord);
+                boardConfig.GraphEdges[endCord].Add(startCord);
+            }
+        }
+
+        SimGameState.NeighborMap.Clear();
+        foreach (var kvp in boardConfig.GraphEdges)
+            SimGameState.NeighborMap[(kvp.Key.x, kvp.Key.y)] = kvp.Value.Select(v => (v.x, v.y)).ToArray();
+
+        SimGameState.DistToArenaMap.Clear();
+        var queue = new Queue<(int x, int y)>();
+        foreach (var kvp in SimGameState.TileTypeMap)
+        {
+            if (kvp.Value == TileType.ARENA)
+            {
+                queue.Enqueue(kvp.Key);
+                SimGameState.DistToArenaMap[kvp.Key] = 0;
+            }
+        }
+
+        while (queue.Count > 0)
+        {
+            var curr = queue.Dequeue();
+            int currDist = SimGameState.DistToArenaMap[curr];
+
+            if (SimGameState.NeighborMap.TryGetValue(curr, out var neighbors))
+            {
+                foreach (var n in neighbors)
+                {
+                    if (!SimGameState.DistToArenaMap.ContainsKey(n))
+                    {
+                        SimGameState.DistToArenaMap[n] = currDist + 1;
+                        queue.Enqueue(n);
+                    }
+                }
+            }
+        }
+
+        int maxPlayers = boardConfig.MaxPlayers;
+        int maxTerritories = boardConfig.Tiles.Count;
+        int maxPoms = 500;
+
+        SimPlayer[] enemies = new SimPlayer[maxPlayers - 1];
+        for (int i = 0; i < enemies.Length; i++)
+            enemies[i] = new SimPlayer
+            {
+                PlayerId = (short)(2 + i),
+                OwnedBerries = matchConfig.Economy.Start.Berries,
+            };
+
+        SimPom[] poms = new SimPom[maxPoms];
+        SimTerritory[] territories = new SimTerritory[maxTerritories];
+
+        var state = new SimGameState(enemies, poms, territories)
+        {
+            EnemyCount = maxPlayers - 1,
+            PomCount = 0,
+            TerritoryCount = 0,
+            Player = new SimPlayer
+            {
+                PlayerId = player1,
+                OwnedBerries = matchConfig.Economy.Start.Berries,
+            },
+            CurrentPhase = PhaseType.SUPPLY_PHASE,
+            CurrentRound = 1
+        };
+
+        int pIndex = 1;
+        foreach (var tile in boardConfig.Tiles)
+        {
+            if (tile.Type == TileType.STARTFIELD)
+            {
+                if (pIndex <= maxPlayers)
+                {
+                    state.Territories[state.TerritoryCount++] = new SimTerritory
+                    {
+                        X = tile.X,
+                        Y = tile.Y,
+                        TileType = tile.Type,
+                        OwnerId = (short)pIndex,
+                    };
+                    pIndex++;
+                }
+            }
+        }
+
+        return state;
+    }
+}

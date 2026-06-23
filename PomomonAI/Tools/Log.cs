@@ -16,6 +16,17 @@ public static class Log
     }
 
     /// <summary>
+    /// Logs a success message in green.
+    /// </summary>
+    /// <param name="message">The message to log.</param>
+    public static void Success(string message)
+    {
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine(message);
+        Console.ResetColor();
+    }
+
+    /// <summary>
     /// Logs a warning message.
     /// </summary>
     /// <param name="message">The message to log.</param>

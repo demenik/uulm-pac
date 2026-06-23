@@ -1,3 +1,4 @@
+using PomomonAI.Configuration;
 using PomomonAI.State;
 using PomomonShared.Models;
 using Xunit;
@@ -32,7 +33,7 @@ public class DisqualificationTests
             }
         }
 
-        double value = state.ComputeValue();
+        double value = state.ComputeValue(HeuristicWeights.Default);
 
         // AI is stronger than active enemy, so value should be positive,
         // even though disqualified enemy is much stronger.
@@ -52,7 +53,7 @@ public class DisqualificationTests
 
         state.Player.IsDisqualified = true;
 
-        double value = state.ComputeValue();
+        double value = state.ComputeValue(HeuristicWeights.Default);
 
         Assert.Equal(-1.0, value);
     }
