@@ -379,14 +379,8 @@ public partial struct SimGameState
             if (pIdx == -1)
                 continue;
 
-            for (int t = 0; t < TerritoryCount; t++)
-            {
-                if (Territories[t].X == pom.X && Territories[t].Y == pom.Y)
-                {
-                    playerPomCounts[t * numPlayers + pIdx]++;
-                    break;
-                }
-            }
+            if (TerritoryIndexMap.TryGetValue((pom.X, pom.Y), out int t))
+                playerPomCounts[t * numPlayers + pIdx]++;
         }
 
         Span<(int x, int y, short enemyId)> candidates =

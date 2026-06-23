@@ -171,6 +171,7 @@ public class StateApplyTests
         state.PomCount = 1;
 
         state.Territories[0] = new SimTerritory { X = 1, Y = 1, OwnerId = mapper.GetOrAdd(enemyId) };
+        SimGameState.TerritoryIndexMap[(1, 1)] = 0;
         state.TerritoryCount = 1;
 
         var endMessage = new EndMessageData

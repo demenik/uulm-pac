@@ -363,6 +363,7 @@ public class ApplyActionTests
         state.EnemyCount = 1;
 
         state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
+        SimGameState.TerritoryIndexMap[(2, 2)] = 0;
         state.TerritoryCount = 1;
 
         // Player 1 has 3 Poms on (2,2)
@@ -393,6 +394,7 @@ public class ApplyActionTests
         state.EnemyCount = 1;
 
         state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
+        SimGameState.TerritoryIndexMap[(2, 2)] = 0;
         state.TerritoryCount = 1;
 
         // Player 1 has 2 Poms on (2,2)
@@ -424,6 +426,7 @@ public class ApplyActionTests
         state.EnemyCount = 1;
 
         state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
+        SimGameState.TerritoryIndexMap[(2, 2)] = 0;
         state.TerritoryCount = 1;
 
         // Player 1 has 2 Poms on (2,2)

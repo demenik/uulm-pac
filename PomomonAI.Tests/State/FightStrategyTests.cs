@@ -23,6 +23,7 @@ public class FightStrategyTests
         state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
         state.EnemyCount = 1;
         state.Territories[0] = new SimTerritory { X = 1, Y = 1 };
+        SimGameState.TerritoryIndexMap[(1, 1)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
@@ -65,6 +66,7 @@ public class FightStrategyTests
         state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
         state.EnemyCount = 1;
         state.Territories[0] = new SimTerritory { X = x, Y = y };
+        SimGameState.TerritoryIndexMap[(x, y)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
@@ -102,6 +104,7 @@ public class FightStrategyTests
             state.EnemyCount = 0;
         }
         state.Territories[0] = new SimTerritory { X = 1, Y = 1 };
+        SimGameState.TerritoryIndexMap[(1, 1)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
@@ -128,6 +131,7 @@ public class FightStrategyTests
         state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
         state.EnemyCount = 1;
         state.Territories[0] = new SimTerritory { X = 10, Y = 10 };
+        SimGameState.TerritoryIndexMap[(10, 10)] = 0;
         state.TerritoryCount = 1;
 
         // maxX * maxY * numPlayers = 100 * 100 * 2 = 20000 > 16384
@@ -157,6 +161,7 @@ public class FightStrategyTests
         state.Enemies[1] = new SimPlayer { PlayerId = enemyStrongId };
         state.EnemyCount = 2;
         state.Territories[0] = new SimTerritory { X = 0, Y = 0 };
+        SimGameState.TerritoryIndexMap[(0, 0)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
@@ -193,6 +198,7 @@ public class FightStrategyTests
         state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
         state.EnemyCount = 1;
         state.Territories[0] = new SimTerritory { X = 1, Y = 1 };
+        SimGameState.TerritoryIndexMap[(1, 1)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 

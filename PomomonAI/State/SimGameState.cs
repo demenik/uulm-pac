@@ -59,6 +59,9 @@ public partial struct SimGameState
     /// <summary> Bitmask for paid water routes (IDs 64-127). </summary>
     public ulong PaidWaterRoutes1;
 
+    /// <summary> Global static map for zero-allocation fast lookup of territory index by coordinates. </summary>
+    public static Dictionary<(int X, int Y), int> TerritoryIndexMap = new();
+
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
     public static Dictionary<(int X, int Y), TileType> TileTypeMap = new();
 
@@ -333,16 +336,7 @@ public partial struct SimGameState
     /// <summary> Updates territory ownership dynamically based on Pom counts. Used internally by MCTS. </summary>
     public void UpdateTerritoryOwnership(int x, int y, MatchConfig config)
     {
-        int terrIndex = -1;
-        for (int i = 0; i < TerritoryCount; i++)
-        {
-            if (Territories[i].X == x && Territories[i].Y == y)
-            {
-                terrIndex = i;
-                break;
-            }
-        }
-        if (terrIndex == -1)
+        if (!TerritoryIndexMap.TryGetValue((x, y), out int terrIndex))
             return;
 
         ref var t = ref Territories[terrIndex];

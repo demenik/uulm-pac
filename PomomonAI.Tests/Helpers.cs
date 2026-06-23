@@ -177,6 +177,10 @@ public static class Helpers
     {
         var state = new SimGameState(new SimPlayer[maxEnemies], new SimPom[maxPoms], new SimTerritory[maxTerritories]);
         state.CurrentPhase = phase;
+        SimGameState.TileTypeMap.Clear();
+        SimGameState.TerrainTypeMap.Clear();
+        SimGameState.NeighborMap.Clear();
+        SimGameState.TerritoryIndexMap.Clear();
         return state;
     }
 }

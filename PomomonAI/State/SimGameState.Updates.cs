@@ -7,6 +7,7 @@ public partial struct SimGameState
     /// <summary> Applies a GAMESTATE message. </summary>
     public void ApplyGameState(GameStateData gameState, short playerId, GuidMapper mapper)
     {
+        EnemyCount = 0;
         foreach (var p in gameState.Players)
         {
             if (mapper.GetOrAdd(p.PlayerId) == playerId)
@@ -54,10 +55,17 @@ public partial struct SimGameState
         TerritoryCount = 0;
         foreach (var t in gameState.Territory)
         {
-            if (TerritoryCount >= Territories.Length)
-                Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
-
-            Territories[TerritoryCount++] = SimTerritory.FromTerritory(t, mapper);
+            if (TerritoryIndexMap.TryGetValue((t.X, t.Y), out int idx))
+            {
+                Territories[idx] = SimTerritory.FromTerritory(t, mapper);
+            }
+            else
+            {
+                TerritoryIndexMap[(t.X, t.Y)] = TerritoryCount;
+                if (TerritoryCount >= Territories.Length)
+                    Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
+                Territories[TerritoryCount++] = SimTerritory.FromTerritory(t, mapper);
+            }
         }
     }
 
@@ -265,20 +273,15 @@ public partial struct SimGameState
 
         foreach (var t in endMessage.Territory)
         {
-            bool found = false;
-            for (int i = 0; i < TerritoryCount; i++)
+            if (TerritoryIndexMap.TryGetValue((t.X, t.Y), out int idx))
             {
-                if (Territories[i].X == t.X && Territories[i].Y == t.Y)
-                {
-                    Territories[i].OwnerId = t.OwnerId.HasValue
-                        ? mapper.GetOrAdd(t.OwnerId.Value)
-                        : (short)-1;
-                    found = true;
-                    break;
-                }
+                Territories[idx].OwnerId = t.OwnerId.HasValue
+                    ? mapper.GetOrAdd(t.OwnerId.Value)
+                    : (short)-1;
             }
-            if (!found)
+            else
             {
+                TerritoryIndexMap[(t.X, t.Y)] = TerritoryCount;
                 if (TerritoryCount >= Territories.Length)
                     Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
 
