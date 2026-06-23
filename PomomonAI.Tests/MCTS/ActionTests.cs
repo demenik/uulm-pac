@@ -95,7 +95,7 @@ public class ActionTests
     }
 
     [Fact]
-    public void AggregateToPayload_FightPhase_ReturnsFirstFightAction()
+    public void AggregateToPayload_Fighting_TakesAllActions()
     {
         var mapper = new GuidMapper();
         var target1 = Guid.NewGuid();
@@ -112,10 +112,13 @@ public class ActionTests
         var payload = Action.AggregateToPayload(actions, PhaseType.FIGHT_PHASE, in state, mapper);
 
         var fightUpdate = Assert.IsType<PomFightData>(payload);
-        Assert.Single(fightUpdate.Attacks);
+        Assert.Equal(2, fightUpdate.Attacks.Count);
         Assert.Equal(target1, fightUpdate.Attacks[0].Target);
         Assert.Equal(1, fightUpdate.Attacks[0].X);
         Assert.Equal(1, fightUpdate.Attacks[0].Y);
+        Assert.Equal(target2, fightUpdate.Attacks[1].Target);
+        Assert.Equal(2, fightUpdate.Attacks[1].X);
+        Assert.Equal(2, fightUpdate.Attacks[1].Y);
     }
 
     [Fact]

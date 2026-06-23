@@ -30,7 +30,7 @@ public class GuidMapper
     /// </summary>
     public Guid GetGuid(short id)
     {
-        if (id == -1 || id >= _idToGuid.Count)
+        if (id < 0 || id >= _idToGuid.Count)
             return Guid.Empty;
 
         return _idToGuid[id];

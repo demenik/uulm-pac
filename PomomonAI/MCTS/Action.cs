@@ -163,7 +163,6 @@ public struct Action : IEquatable<Action>
                             X = action.FightX,
                             Y = action.FightY
                         });
-                        break;
                     }
                 }
                 return fightData;
