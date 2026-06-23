@@ -132,7 +132,7 @@ public static class ArenaRunner
 
             foreach (var ind in population)
             {
-                ApplyWeights(ind);
+                var weights = ApplyWeights(ind);
                 // play 2 matches against Random AI
                 int wins = 0;
                 int berryDiff = 0;
@@ -143,7 +143,8 @@ public static class ArenaRunner
                         useMctsForPlayer1: true,
                         timeLimitMs: 50,
                         matchConfig,
-                        boardConfig
+                        boardConfig,
+                        weights
                     ); // Fast MCTS
 
                     if (result.Winner == 1)
@@ -217,17 +218,18 @@ public static class ArenaRunner
         );
     }
 
-    private static void ApplyWeights(double[] w)
-    {
-        SimGameState.wArenas = w[0];
-        SimGameState.wTiles = w[1];
-        SimGameState.wFarms = w[2];
-        SimGameState.wPoms = w[3];
-        SimGameState.wStarvation = w[4];
-        SimGameState.wDist = w[5];
-        SimGameState.wTerrain = w[6];
-        SimGameState.wTypeAdv = w[7];
-    }
+    private static HeuristicWeights ApplyWeights(double[] w) =>
+        new HeuristicWeights
+        {
+            Arenas = w[0],
+            Tiles = w[1],
+            Farms = w[2],
+            Poms = w[3],
+            Starvation = w[4],
+            Dist = w[5],
+            Terrain = w[6],
+            TypeAdv = w[7],
+        };
 
     private static (
         int Winner,
@@ -240,14 +242,15 @@ public static class ArenaRunner
         bool useMctsForPlayer1,
         int timeLimitMs,
         MatchConfig matchConfig,
-        BoardConfig boardConfig
+        BoardConfig boardConfig,
+        HeuristicWeights? p1Weights = null
     )
     {
         var state = CreateStateFromConfig(matchConfig, boardConfig);
         short p1Id = state.Player.PlayerId;
         short p2Id = state.Enemies[0].PlayerId;
 
-        var mcts1 = new MctsSearchManager(timeLimitMs, seed: Environment.TickCount);
+        var mcts1 = new MctsSearchManager(timeLimitMs, seed: Environment.TickCount, weights: p1Weights);
         var mcts2 = new MctsSearchManager(timeLimitMs, seed: Environment.TickCount + 1);
         var rnd = new Random();
 
@@ -258,11 +261,11 @@ public static class ArenaRunner
         {
             if (CheckGameOver(ref state, p1Id, p2Id, out winner)) break;
 
-            TakeActions(ref state, p1Id, useMctsForPlayer1 ? mcts1 : null, rnd);
-            TakeActions(ref state, p2Id, mcts2, rnd);
+            TakeActions(ref state, p1Id, useMctsForPlayer1 ? mcts1 : null, rnd, matchConfig, boardConfig);
+            TakeActions(ref state, p2Id, mcts2, rnd, matchConfig, boardConfig);
 
             for (int i = 1; i < state.EnemyCount; i++)
-                TakeActions(ref state, state.Enemies[i].PlayerId, null, rnd);
+                TakeActions(ref state, state.Enemies[i].PlayerId, null, rnd, matchConfig, boardConfig);
 
             state.AdvancePhase(matchConfig, rnd);
         }
@@ -342,7 +345,14 @@ public static class ArenaRunner
         return 1; // tiebreaker
     }
 
-    private static void TakeActions(ref SimGameState state, short playerId, MctsSearchManager? mcts, Random rnd)
+    private static void TakeActions(
+        ref SimGameState state,
+        short playerId,
+        MctsSearchManager? mcts,
+        Random rnd,
+        MatchConfig matchConfig,
+        BoardConfig boardConfig
+    )
     {
         int maxActions = 3;
         bool swapped = false;
@@ -368,7 +378,7 @@ public static class ArenaRunner
             MCTS.Action chosenAction = default;
             if (mcts != null)
             {
-                var (pv, _) = mcts.Search(ref state, playerId, MatchConfig.Default, BoardConfig.Default);
+                var (pv, _) = mcts.Search(ref state, playerId, matchConfig, boardConfig);
 
                 if (pv.Count > 0)
                     chosenAction = pv[0];
@@ -381,8 +391,8 @@ public static class ArenaRunner
                     !TryGetRandomActionForPhase(
                         ref state,
                         playerId,
-                        MatchConfig.Default,
-                        BoardConfig.Default,
+                        matchConfig,
+                        boardConfig,
                         rnd,
                         out chosenAction
                     )
@@ -390,7 +400,7 @@ public static class ArenaRunner
                     break;
             }
 
-            state.ApplyAction(playerId, ref chosenAction, MatchConfig.Default, rnd);
+            state.ApplyAction(playerId, ref chosenAction, matchConfig, rnd);
         }
 
         if (swapped)

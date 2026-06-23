@@ -1,3 +1,4 @@
+using PomomonAI.Configuration;
 using PomomonAI.State;
 using PomomonShared.Models;
 
@@ -18,13 +19,15 @@ public static class MctsSimulator
     /// <param name="boardConfig">The board configuration.</param>
     /// <param name="maxDepth">The maximum number of actions to simulate.</param>
     /// <param name="random">Random number generator.</param>
+    /// <param name="weights">The heuristic weights used to evaluate the final state.</param>
     /// <returns>The computed heuristic value of the final state.</returns>
     public static double RunRollout(
         ref SimGameState state,
         MatchConfig matchConfig,
         BoardConfig boardConfig,
         int maxDepth,
-        Random random
+        Random random,
+        HeuristicWeights weights
     )
     {
         int numPlayers = 1 + state.EnemyCount;
@@ -72,7 +75,7 @@ public static class MctsSimulator
             state.AdvancePhase(matchConfig, random);
         }
 
-        return state.ComputeValue();
+        return state.ComputeValue(weights);
     }
 
     private static bool TryGetRandomActionForPhase(

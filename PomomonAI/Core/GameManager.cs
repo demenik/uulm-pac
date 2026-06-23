@@ -15,6 +15,7 @@ public class GameManager
     private readonly ClientState _state;
     private readonly ServerConnectionService _network;
     private readonly AIConfig _config;
+    private readonly HeuristicWeights _weights;
     private readonly MctsSearchManager _searchManager;
     private readonly List<MctsSearchStats> _gameStats = new();
 
@@ -42,11 +43,12 @@ public class GameManager
         _state = state;
         _network = networkService;
         _config = config;
+        _weights = HeuristicWeights.Default; // TODO: load from JSON
         SimState = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
 
         // Base time limit is 950ms. Scale it with ComplexityFactor (1 to 10).
         int timeLimitMs = _config.ComplexityFactor * 95;
-        _searchManager = new MctsSearchManager(timeLimitMs);
+        _searchManager = new MctsSearchManager(timeLimitMs, weights: _weights);
     }
 
     /// <summary>
@@ -206,7 +208,7 @@ public class GameManager
                 if (_state.PlayerId.HasValue)
                 {
                     SimState.ApplyGameState(gameState, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
-                    Log.Debug(SimState.GetValueExplanationTable());
+                    Log.Debug(SimState.GetValueExplanationTable(_weights));
                 }
                 break;
             case (MessageType.PHASE_START, PhaseStartData phaseStart):

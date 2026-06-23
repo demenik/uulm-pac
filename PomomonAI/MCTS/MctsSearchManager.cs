@@ -2,6 +2,7 @@ using System.Diagnostics;
 using PomomonAI.State;
 using PomomonShared.Models;
 using PomomonAI.Tools;
+using PomomonAI.Configuration;
 
 namespace PomomonAI.MCTS;
 
@@ -25,6 +26,8 @@ public class MctsSearchManager
 
     private readonly int? _seed;
 
+    private readonly HeuristicWeights _weights;
+
     /// <summary>
     /// Initializes a new instance of the MctsSearchManager, pre-allocating MCTS trees for each thread.
     /// </summary>
@@ -33,14 +36,17 @@ public class MctsSearchManager
     /// <param name="threadCount">The number of threads to use for root parallelization. Defaults to Environment.ProcessorCount if null.</param>
     /// <param name="maxNodesPerTree">The maximum number of nodes allocated for each thread's MCTS tree.</param>
     /// <param name="seed">Optional seed for deterministic random number generation (used for testing).</param>
+    /// <param name="weights">Optional heuristic weights. Defaults to HeuristicWeights.Default if null.</param>
     public MctsSearchManager(
         int timeLimitMs = 950,
         int batchSize = 50,
         int? threadCount = null,
         int maxNodesPerTree = 500000,
-        int? seed = null
+        int? seed = null,
+        HeuristicWeights? weights = null
     )
     {
+        _weights = weights ?? HeuristicWeights.Default;
         int actualThreadCount = threadCount ?? Environment.ProcessorCount;
 
         // Convert milliseconds to Stopwatch ticks
@@ -372,7 +378,14 @@ public class MctsSearchManager
             if (currentDepth > maxDepth) maxDepth = currentDepth;
 
             // Simulation
-            double value = MctsSimulator.RunRollout(ref scratchState, matchConfig, boardConfig, 50, random);
+            double value = MctsSimulator.RunRollout(
+                ref scratchState,
+                matchConfig,
+                boardConfig,
+                50,
+                random,
+                _weights
+            );
 
             // MCTS Backpropagation
             MctsBackpropagator.Backpropagate(tree, currentIdx, (float)value);
