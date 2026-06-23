@@ -1,3 +1,5 @@
+using PomomonAI.Configuration;
+
 namespace PomomonAI.Tools;
 
 /// <summary>
@@ -62,11 +64,11 @@ public partial class GameStatisticsTracker
     /// <summary>
     /// Initializes a new instance of the <see cref="GameStatisticsTracker"/> class.
     /// </summary>
-    public GameStatisticsTracker()
+    public GameStatisticsTracker(AIConfig config)
     {
         string dir = Path.Combine(Directory.GetCurrentDirectory(), "stats");
         Directory.CreateDirectory(dir);
-        _filePath = Path.Combine(dir, $"game_stats_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+        _filePath = Path.Combine(dir, $"game_stats_C{config.ComplexityFactor}_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
 
         try
         {

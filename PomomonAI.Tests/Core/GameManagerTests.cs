@@ -15,7 +15,7 @@ public class GameManagerTests
     {
         var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test" };
         var network = new ServerConnectionService(config);
-        return new GameManager(state, network, config, new GameStatisticsTracker());
+        return new GameManager(state, network, config, new GameStatisticsTracker(new AIConfig()));
     }
 
     [Fact]
@@ -225,7 +225,7 @@ public class GameManagerTests
             BoardConfig = BoardConfig.Default
         };
         var network = new ServerConnectionService(config);
-        var manager = new GameManager(state, network, config, new GameStatisticsTracker());
+        var manager = new GameManager(state, network, config, new GameStatisticsTracker(new AIConfig()));
 
         var phaseStart = new PhaseStartData
         {
@@ -278,7 +278,7 @@ public class GameManagerTests
         };
 
         var network = new ServerConnectionService(config);
-        var manager = new GameManager(state, network, config, new GameStatisticsTracker());
+        var manager = new GameManager(state, network, config, new GameStatisticsTracker(new AIConfig()));
 
         // Act
         manager.Initialize();

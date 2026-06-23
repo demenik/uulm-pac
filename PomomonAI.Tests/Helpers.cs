@@ -67,7 +67,11 @@ public static class Helpers
             config = new AIConfig { ServerUrl = wsUrl, Name = "TestAI" };
         }
         var networkService = new ServerConnectionService(config);
-        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService, new GameStatisticsTracker());
+        var sessionManager = new PomomonAI.Core.SessionManager(
+            config,
+            networkService,
+            new GameStatisticsTracker(new AIConfig())
+        );
 
         var cts = new CancellationTokenSource();
         var runTask = sessionManager.RunAsync(cts.Token);

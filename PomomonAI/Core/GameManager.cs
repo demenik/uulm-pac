@@ -333,7 +333,7 @@ public class GameManager
             string dir = Path.Combine(Directory.GetCurrentDirectory(), "stats");
             Directory.CreateDirectory(dir);
 
-            string filename = $"mcts_stats_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+            string filename = $"mcts_stats_C{_config.ComplexityFactor}_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
             string path = Path.Combine(dir, filename);
 
             using var writer = new StreamWriter(path);
