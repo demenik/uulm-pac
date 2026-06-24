@@ -4,7 +4,7 @@ namespace PomomonAI.Tools;
 /// Provides a global, static logging interface tailored for the AI client.
 /// Acts as a drop-in replacement for the Server's Log class without requiring external NuGet packages.
 /// </summary>
-public static class Log
+public static partial class Log
 {
     private static void WriteLine(string message, ConsoleColor? textColor = null)
     {

@@ -55,9 +55,10 @@ public static class ArenaRunner
 
         var matchResults = new List<string[]>();
 
+        Log.StartProgress(matches, "Baseline Matches");
+
         for (int i = 0; i < matches; i++)
         {
-            Log.Info($"Match {i + 1}/{matches} is starting...");
             var result = PlayMatch(
                 useMctsForPlayer1: true,
                 timeLimitMs: 200,
@@ -87,8 +88,10 @@ public static class ArenaRunner
                 }
             );
 
-            Log.Info($"Match {i + 1} finished. Winner: {winnerName}, Rounds: {result.Rounds - 1}");
+            Log.TotalProgress++;
         }
+
+        Log.ClearProgress();
 
         Log.Info(
             Log.Table(
@@ -158,9 +161,10 @@ public static class ArenaRunner
         var generationResults = new List<string[]>();
         double previousBestScore = 0;
 
+        Log.StartProgress(generations * popSize * 2, "Evolution");
+
         for (int gen = 0; gen < generations; gen++)
         {
-            Log.Info($"--- Generation {gen + 1}/{generations} ---");
             var scoredPop = new List<(double[] weights, double score)>();
 
             foreach (var ind in population)
@@ -184,13 +188,13 @@ public static class ArenaRunner
                         wins++;
 
                     berryDiff += (result.P1Berries - result.P2Berries);
+                    Log.TotalProgress++;
                 }
                 double score = (wins * 1000) + berryDiff;
                 scoredPop.Add((ind, score));
             }
 
             scoredPop = scoredPop.OrderByDescending(x => x.score).ToList();
-            Log.Info($"Best Score in Gen {gen + 1}: {scoredPop[0].score}");
 
             double improvement = 0;
             if (gen > 0 && previousBestScore != 0)
@@ -239,6 +243,8 @@ public static class ArenaRunner
             }
             population = nextPop;
         }
+
+        Log.ClearProgress();
 
         ApplyWeights(population[0]); // Best weights
 
@@ -299,6 +305,8 @@ public static class ArenaRunner
 
         while (state.CurrentRound <= maxRounds)
         {
+            Log.RenderDoubleProgressBar(state.CurrentRound, maxRounds);
+
             if (CheckGameOver(ref state, out winner, out winReason)) break;
 
             TakeActions(ref state, p1Id, useMctsForPlayer1 ? mcts1 : null, rnd, matchConfig, boardConfig);
