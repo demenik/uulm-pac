@@ -474,46 +474,7 @@ public partial struct SimGameState
         }
 
         // Capture territories
-        for (int p = 0; p < PomCount; p++)
-        {
-            int px = Poms[p].X;
-            int py = Poms[p].Y;
-            short pOwner = Poms[p].OwnerId;
-
-            bool contested = false;
-            int pomCountOnTile = 0;
-
-            for (int p2 = 0; p2 < PomCount; p2++)
-            {
-                if (Poms[p2].X == px && Poms[p2].Y == py)
-                {
-                    if (Poms[p2].OwnerId != pOwner)
-                    {
-                        contested = true;
-                        break;
-                    }
-                    pomCountOnTile++;
-                }
-            }
-
-            if (!contested)
-            {
-                TileType type = TileType.NORMAL;
-                if (TileTypeMap.TryGetValue((px, py), out var tt)) type = tt;
-
-                int requiredPoms = 1;
-                if (
-                    config.Match.PomsToCaptureTile != null
-                    && config.Match.PomsToCaptureTile.TryGetValue(type, out var req)
-                )
-                    requiredPoms = req;
-
-                if (pomCountOnTile >= requiredPoms)
-                {
-                    if (TerritoryIndexMap.TryGetValue((px, py), out int idx))
-                        Territories[idx].OwnerId = pOwner;
-                }
-            }
-        }
+        for (int t = 0; t < TerritoryCount; t++)
+            UpdateTerritoryOwnership(Territories[t].X, Territories[t].Y, config);
     }
 }

@@ -236,8 +236,6 @@ public partial struct SimGameState
                 Fed = true,
             };
         }
-
-        UpdateTerritoryOwnership(action.PlaceX, action.PlaceY, config);
     }
 
     /// <summary> Applies a simulated movement action to update this state. </summary>
@@ -306,12 +304,6 @@ public partial struct SimGameState
                 movedCount++;
             }
         }
-
-        if (movedCount > 0)
-        {
-            UpdateTerritoryOwnership(action.MoveFromX, action.MoveFromY, config);
-            UpdateTerritoryOwnership(action.MoveToX, action.MoveToY, config);
-        }
     }
 
     /// <summary> Applies a simulated fighting action to update this state. </summary>
@@ -330,7 +322,6 @@ public partial struct SimGameState
             return;
 
         SimCombatEvaluator.ResolveCombat(ref this, playerId, ref action, config, random);
-        UpdateTerritoryOwnership(action.FightX, action.FightY, config);
     }
 
     /// <summary> Updates territory ownership dynamically based on Pom counts. Used internally by MCTS. </summary>
