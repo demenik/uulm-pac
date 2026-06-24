@@ -337,6 +337,7 @@ public partial struct SimGameState
                 CurrentPhase = PhaseType.MOVEMENT_PHASE;
                 break;
             case PhaseType.MOVEMENT_PHASE:
+                ApplyTeamZPhase(config);
                 CurrentPhase = PhaseType.FIGHT_PHASE;
                 break;
             case PhaseType.FIGHT_PHASE:
