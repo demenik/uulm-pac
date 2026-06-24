@@ -325,6 +325,10 @@ public partial struct SimGameState
         for (int i = 0; i < PomCount; i++)
             Poms[i].ActedThisPhase = false;
 
+        Player.PassedThisPhase = false;
+        for (int i = 0; i < EnemyCount; i++)
+            Enemies[i].PassedThisPhase = false;
+
         PaidWaterRoutes0 = 0;
         PaidWaterRoutes1 = 0;
 
