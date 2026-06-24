@@ -242,20 +242,77 @@ public class GameManager
                 {
                     if (_state.PlayerId.HasValue)
                     {
-                        Log.Info($"[Game] {phaseStart.Phase} started. Executing MCTS search...");
-                        int baseTimeLimitMs = _config.ComplexityFactor * 95;
-                        long currentTimeMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                        long remainingTimeMs = phaseStart.ActionEnd - currentTimeMs;
-                        int actualTimeLimitMs = (int)Math.Min(baseTimeLimitMs, Math.Max(0, remainingTimeMs - 500));
-                        _searchManager.SetTimeLimitMs(actualTimeLimitMs);
+                        List<MCTS.Action> actions = new();
+                        if (_config.RandomMode)
+                        {
+                            Log.Info($"[Game] {phaseStart.Phase} started. Executing random moves...");
+                            var simState = SimState; // copy struct
+                            var rnd = new Random();
+                            int maxActions = phaseStart.Phase == PhaseType.PLACEMENT_PHASE ? 1 : 3;
 
-                        var (actions, stats) = _searchManager.Search(
-                            ref SimState,
-                            Mapper.GetOrAdd(_state.PlayerId.Value),
-                            _state.MatchConfig!,
-                            _state.BoardConfig!
-                        );
-                        _gameStats.Add(stats);
+                            for (int i = 0; i < maxActions; i++)
+                            {
+                                bool hasAction = false;
+                                MCTS.Action action = default;
+
+                                switch (phaseStart.Phase)
+                                {
+                                    case PhaseType.PLACEMENT_PHASE:
+                                        hasAction = simState.TryGetRandomPlacementAction(
+                                            Mapper.GetOrAdd(_state.PlayerId.Value),
+                                            _state.MatchConfig!,
+                                            rnd,
+                                            out action
+                                        );
+                                        break;
+                                    case PhaseType.MOVEMENT_PHASE:
+                                        hasAction = simState.TryGetRandomMovementAction(
+                                            Mapper.GetOrAdd(_state.PlayerId.Value),
+                                            _state.MatchConfig!,
+                                            _state.BoardConfig!,
+                                            rnd,
+                                            out action
+                                        );
+                                        break;
+                                    case PhaseType.FIGHT_PHASE:
+                                        hasAction = simState.TryGetRandomFightAction(
+                                            Mapper.GetOrAdd(_state.PlayerId.Value),
+                                            rnd,
+                                            out action
+                                        );
+                                        break;
+                                }
+
+                                if (hasAction)
+                                {
+                                    actions.Add(action);
+                                    simState.ApplyAction(Mapper.GetOrAdd(_state.PlayerId.Value), ref action, _state.MatchConfig!, rnd);
+                                }
+                                else
+                                    break; // No more valid random actions
+                            }
+
+                            await Task.Delay(300);
+                        }
+                        else
+                        {
+                            Log.Info($"[Game] {phaseStart.Phase} started. Executing MCTS search...");
+                            int baseTimeLimitMs = _config.ComplexityFactor * 95;
+                            long currentTimeMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                            long remainingTimeMs = phaseStart.ActionEnd - currentTimeMs;
+                            int actualTimeLimitMs = (int)Math.Min(baseTimeLimitMs, Math.Max(0, remainingTimeMs - 500));
+                            _searchManager.SetTimeLimitMs(actualTimeLimitMs);
+
+                            var (mctsActions, stats) = _searchManager.Search(
+                                ref SimState,
+                                Mapper.GetOrAdd(_state.PlayerId.Value),
+                                _state.MatchConfig!,
+                                _state.BoardConfig!
+                            );
+                            actions = mctsActions;
+                            _gameStats.Add(stats);
+                        }
+
                         var payloadData = MCTS.Action.AggregateToPayload(actions, phaseStart.Phase, in SimState, Mapper);
 
                         if (payloadData != null)
