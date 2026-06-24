@@ -75,7 +75,7 @@ public static class MctsSimulator
             state.AdvancePhase(matchConfig, random);
         }
 
-        return state.ComputeValue(weights);
+        return state.ComputeValue(weights, matchConfig);
     }
 
     private static bool TryGetRandomActionForPhase(

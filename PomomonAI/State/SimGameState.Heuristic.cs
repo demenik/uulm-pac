@@ -25,12 +25,12 @@ public partial struct SimGameState
     /// Computes a heuristic value for this state from the AI player's perspective.
     /// Uses zero-allocation logic with span and stackalloc to avoid heap pressure during MCTS.
     /// </summary>
-    public readonly double ComputeValue(HeuristicWeights w)
+    public readonly double ComputeValue(HeuristicWeights w, MatchConfig? config = null)
     {
         Span<PlayerFactors> enemyFactors = stackalloc PlayerFactors[EnemyCount];
         PlayerFactors myFactors = default;
 
-        CalculateAllFactors(ref myFactors, enemyFactors, w);
+        CalculateAllFactors(ref myFactors, enemyFactors, w, config);
 
         double bestEnemyScore = 0.0;
         double sumEnemyScore = 0.0;
@@ -54,12 +54,12 @@ public partial struct SimGameState
     /// Generates a detailed ASCII/Unicode table explaining the current heuristic value.
     /// Safe for logging, but allocates strings/arrays so it should not be used inside MCTS simulations.
     /// </summary>
-    public readonly string GetValueExplanationTable(HeuristicWeights w)
+    public readonly string GetValueExplanationTable(HeuristicWeights w, MatchConfig? config = null)
     {
         PlayerFactors[] enemyFactors = new PlayerFactors[EnemyCount];
         PlayerFactors myFactors = default;
 
-        CalculateAllFactors(ref myFactors, enemyFactors, w);
+        CalculateAllFactors(ref myFactors, enemyFactors, w, config);
 
         double bestEnemyScore = 0.0;
         double sumEnemyScore = 0.0;
@@ -114,9 +114,12 @@ public partial struct SimGameState
     private readonly void CalculateAllFactors(
         ref PlayerFactors myFactors,
         Span<PlayerFactors> enemyFactors,
-        HeuristicWeights w
+        HeuristicWeights w,
+        MatchConfig? config
     )
     {
+        CalculateTerritoryFactors(ref myFactors, enemyFactors);
+
         Span<int> requiredBerries = stackalloc int[EnemyCount + 1];
         requiredBerries.Clear();
 
@@ -153,11 +156,31 @@ public partial struct SimGameState
             }
         }
 
-        myFactors.MissingBerries = Math.Max(0, requiredBerries[0] - Player.OwnedBerries);
-        for (int i = 0; i < EnemyCount; i++)
-            enemyFactors[i].MissingBerries = Math.Max(0, requiredBerries[i + 1] - Enemies[i].OwnedBerries);
+        int incomeTile = config?.Economy?.Income?.Tile ?? 1;
+        int incomeFarm = config?.Economy?.Income?.FarmBonus ?? 1;
 
-        CalculateTerritoryFactors(ref myFactors, enemyFactors);
+        int myIncome =
+            (myFactors.Arenas + myFactors.Farms + myFactors.Tiles) * incomeTile
+            + myFactors.Farms * incomeFarm;
+
+        myFactors.MissingBerries = Math.Max(
+            0,
+            requiredBerries[0] - (Player.OwnedBerries + myIncome)
+        );
+
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            int enemyIncome =
+                (enemyFactors[i].Arenas + enemyFactors[i].Farms + enemyFactors[i].Tiles)
+                    * incomeTile
+                + enemyFactors[i].Farms * incomeFarm;
+
+            enemyFactors[i].MissingBerries = Math.Max(
+                0,
+                requiredBerries[i + 1] - (Enemies[i].OwnedBerries + enemyIncome)
+            );
+        }
+
         CalculatePomFactors(ref myFactors, enemyFactors);
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
