@@ -221,7 +221,7 @@ public partial struct SimGameState
                         }
 
                         int maxAllowed = Math.Min(availableCount, maxCapacity - myPomsOnTarget);
-                        for (int c = 1; c <= maxAllowed; c++)
+                        if (maxAllowed > 0)
                         {
                             if (count >= buffer.Length)
                                 return;
@@ -232,7 +232,7 @@ public partial struct SimGameState
                                 MoveFromX = pom.X,
                                 MoveFromY = pom.Y,
                                 MovePomType = pom.Type,
-                                MoveCount = c,
+                                MoveCount = maxAllowed,
                                 MoveToX = neighbors[n].X,
                                 MoveToY = neighbors[n].Y,
                                 MoveWaterRoute = isWater,
@@ -242,7 +242,7 @@ public partial struct SimGameState
                 }
 
                 // "Stay" actions
-                for (int c = 1; c <= availableCount; c++)
+                if (availableCount > 0)
                 {
                     if (count < buffer.Length)
                     {
@@ -252,7 +252,7 @@ public partial struct SimGameState
                             MoveFromX = pom.X,
                             MoveFromY = pom.Y,
                             MovePomType = pom.Type,
-                            MoveCount = c,
+                            MoveCount = availableCount,
                             MoveToX = pom.X,
                             MoveToY = pom.Y,
                             MoveWaterRoute = false,
