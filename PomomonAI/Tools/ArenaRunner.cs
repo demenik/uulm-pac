@@ -17,6 +17,8 @@ public static class ArenaRunner
     /// <param name="config">The AI configuration object.</param>
     public static async Task RunAsync(AIConfig config)
     {
+        MctsSearchManager.EnableLogging = false;
+
         string mode = config.Arena?.ToLower() ?? "baseline";
 
         string matchConfigPath =
