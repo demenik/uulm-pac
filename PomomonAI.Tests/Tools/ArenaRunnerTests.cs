@@ -12,7 +12,7 @@ public class ArenaRunnerTests
         var state = ArenaRunner.CreateStateFromConfig(MatchConfig.Default, BoardConfig.Default);
 
         Assert.Equal(1, state.EnemyCount);
-        Assert.Equal(2, state.TerritoryCount);
+        Assert.Equal(BoardConfig.Default.Tiles.Count, state.TerritoryCount);
         Assert.Equal(0, state.PomCount);
         Assert.Equal(10, state.Player.OwnedBerries);
         Assert.Equal(10, state.Enemies[0].OwnedBerries);

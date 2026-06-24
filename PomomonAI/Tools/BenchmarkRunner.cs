@@ -170,6 +170,7 @@ public static class BenchmarkRunner
         SimGameState.TerrainTypeMap.Clear();
         SimGameState.DistToArenaMap.Clear();
         SimGameState.NeighborMap.Clear();
+        SimGameState.TerritoryIndexMap.Clear();
         SimGameState.TotalArenas = 2;
 
         // Create a 5x5 grid
@@ -221,9 +222,13 @@ public static class BenchmarkRunner
 
         // 3. Add Territories
         state.Territories[0] = new SimTerritory { X = 2, Y = 2, TileType = TileType.ARENA, OwnerId = player1 };
+        SimGameState.TerritoryIndexMap[(2, 2)] = 0;
         state.Territories[1] = new SimTerritory { X = 0, Y = 4, TileType = TileType.ARENA, OwnerId = player2 };
+        SimGameState.TerritoryIndexMap[(0, 4)] = 1;
         state.Territories[2] = new SimTerritory { X = 1, Y = 1, TileType = TileType.BERRYFARM, OwnerId = player1 };
+        SimGameState.TerritoryIndexMap[(1, 1)] = 2;
         state.Territories[3] = new SimTerritory { X = 3, Y = 3, TileType = TileType.BERRYFARM, OwnerId = player2 };
+        SimGameState.TerritoryIndexMap[(3, 3)] = 3;
         state.TerritoryCount = 4;
 
         // 4. Add Poms
