@@ -100,6 +100,14 @@ public partial class GameStatisticsTracker
         if (playerId.HasValue)
         {
             short myId = mapper.GetOrAdd(playerId.Value);
+
+            SimGameState stateCopy = new SimGameState(
+                new SimPlayer[simState.EnemyCount],
+                new SimPom[simState.PomCount],
+                new SimTerritory[simState.TerritoryCount]
+            );
+            simState.DeepCloneTo(ref stateCopy);
+
             foreach (var attack in fightUpdate.Attacks)
             {
                 bool amInvolved = (
@@ -110,15 +118,15 @@ public partial class GameStatisticsTracker
                 {
                     int myPomsBefore = 0;
                     int enemyPomsBefore = 0;
-                    for (int i = 0; i < simState.PomCount; i++)
+                    for (int i = 0; i < stateCopy.PomCount; i++)
                     {
-                        if (simState.Poms[i].X == attack.X && simState.Poms[i].Y == attack.Y)
+                        if (stateCopy.Poms[i].X == attack.X && stateCopy.Poms[i].Y == attack.Y)
                         {
-                            if (simState.Poms[i].OwnerId == myId)
+                            if (stateCopy.Poms[i].OwnerId == myId)
                                 myPomsBefore++;
                             else if (
-                                simState.Poms[i].OwnerId == mapper.GetOrAdd(attack.Target)
-                                || simState.Poms[i].OwnerId == mapper.GetOrAdd(attack.Attacker)
+                                stateCopy.Poms[i].OwnerId == mapper.GetOrAdd(attack.Target)
+                                || stateCopy.Poms[i].OwnerId == mapper.GetOrAdd(attack.Attacker)
                             )
                                 enemyPomsBefore++;
                         }
@@ -127,17 +135,17 @@ public partial class GameStatisticsTracker
                     int myPomsAfter = 0;
                     int enemyPomsAfter = 0;
 
-                    for (int i = 0; i < simState.PomCount; i++)
+                    for (int i = 0; i < stateCopy.PomCount; i++)
                     {
-                        if (simState.Poms[i].X == attack.X && simState.Poms[i].Y == attack.Y)
+                        if (stateCopy.Poms[i].X == attack.X && stateCopy.Poms[i].Y == attack.Y)
                         {
-                            if (attack.Poms.Contains(mapper.GetGuid(simState.Poms[i].PomId)))
+                            if (attack.Poms.Contains(mapper.GetGuid(stateCopy.Poms[i].PomId)))
                             {
-                                if (simState.Poms[i].OwnerId == myId)
+                                if (stateCopy.Poms[i].OwnerId == myId)
                                     myPomsAfter++;
                                 else if (
-                                    simState.Poms[i].OwnerId == mapper.GetOrAdd(attack.Target)
-                                    || simState.Poms[i].OwnerId == mapper.GetOrAdd(attack.Attacker)
+                                    stateCopy.Poms[i].OwnerId == mapper.GetOrAdd(attack.Target)
+                                    || stateCopy.Poms[i].OwnerId == mapper.GetOrAdd(attack.Attacker)
                                 )
                                     enemyPomsAfter++;
                             }
@@ -152,6 +160,19 @@ public partial class GameStatisticsTracker
                             FightsWon++;
                         else if (myPomsAfter == 0 && enemyPomsAfter > 0)
                             FightsLost++;
+                    }
+                }
+
+                // Update stateCopy for subsequent attacks by removing dead Poms
+                for (int i = stateCopy.PomCount - 1; i >= 0; i--)
+                {
+                    if (stateCopy.Poms[i].X == attack.X && stateCopy.Poms[i].Y == attack.Y)
+                    {
+                        if (!attack.Poms.Contains(mapper.GetGuid(stateCopy.Poms[i].PomId)))
+                        {
+                            stateCopy.Poms[i] = stateCopy.Poms[stateCopy.PomCount - 1];
+                            stateCopy.PomCount--;
+                        }
                     }
                 }
             }
