@@ -306,7 +306,7 @@ public partial struct SimGameState
             }
 
             int maxAllowed = Math.Min(availableCount, chosenMaxPoms - chosenMyPomsOnTarget);
-            int moveCount = maxAllowed > 1 ? random.Next(1, maxAllowed + 1) : 1;
+            int moveCount = maxAllowed;
 
             action = new MCTS.Action
             {
