@@ -42,7 +42,7 @@ public class ArenaRunnerTests
         for (int i = 0; i < p2Arenas; i++)
             state.Territories[state.TerritoryCount++] = new SimTerritory { OwnerId = p2, TileType = TileType.ARENA };
 
-        bool isGameOver = ArenaRunner.CheckGameOver(ref state, p1, p2, out int winner);
+        bool isGameOver = ArenaRunner.CheckGameOver(ref state, out int winner, out _);
 
         if (expectedWinner == 0)
         {
@@ -74,7 +74,7 @@ public class ArenaRunnerTests
         state.Player.OwnedBerries = p1Alive ? 10 : 0;
         state.Enemies[0].OwnedBerries = p2Alive ? 10 : 0;
 
-        bool isGameOver = ArenaRunner.CheckGameOver(ref state, p1, p2, out int winner);
+        bool isGameOver = ArenaRunner.CheckGameOver(ref state, out int winner, out _);
 
         if (expectedWinner == 0)
         {
@@ -141,7 +141,8 @@ public class ArenaRunnerTests
         state.Player.OwnedBerries = p1Berries;
         state.Enemies[0].OwnedBerries = p2Berries;
 
-        int winner = ArenaRunner.DetermineWinnerByTiebreakers(ref state, p1, p2);
+        var result = ArenaRunner.DetermineWinnerByTiebreakers(ref state);
+        int winner = result.Winner;
 
         Assert.Equal(expectedWinner, winner);
     }

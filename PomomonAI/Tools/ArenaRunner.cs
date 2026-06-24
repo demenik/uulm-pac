@@ -51,6 +51,8 @@ public static class ArenaRunner
         int totalBerryDiff = 0;
         int totalPomDiff = 0;
 
+        var matchResults = new List<string[]>();
+
         for (int i = 0; i < matches; i++)
         {
             Log.Info($"Match {i + 1}/{matches} is starting...");
@@ -65,8 +67,34 @@ public static class ArenaRunner
             totalRounds += result.Rounds - 1;
             totalBerryDiff += result.P1Berries - result.P2Berries;
             totalPomDiff += result.P1Poms - result.P2Poms;
-            Log.Info($"Match {i + 1} finished. Winner: {(result.Winner == 1 ? "MCTS" : "Baseline")}, Rounds: {result.Rounds}");
+
+            string winnerName =
+                result.Winner == 1
+                    ? "MCTS"
+                    : (result.Winner == 2 ? "Baseline" : $"Random (P{result.Winner})");
+
+            matchResults.Add(
+                new string[]
+                {
+                    (i + 1).ToString(),
+                    winnerName,
+                    result.WinReason.ToString(),
+                    (result.Rounds - 1).ToString(),
+                    $"{result.P1Berries} / {result.P2Berries}",
+                    $"{result.P1Poms} / {result.P2Poms}",
+                }
+            );
+
+            Log.Info($"Match {i + 1} finished. Winner: {winnerName}, Rounds: {result.Rounds - 1}");
         }
+
+        Log.Info(
+            Log.Table(
+                "MATCH RESULTS",
+                new string[] { "Match", "Winner", "Reason", "Rounds", "Berries (P1/P2)", "Poms (P1/P2)" },
+                matchResults.ToArray()
+            )
+        );
 
         double winrate = (double)mctsWins / matches;
         double avgRounds = (double)totalRounds / matches;
@@ -233,6 +261,7 @@ public static class ArenaRunner
 
     private static (
         int Winner,
+        WinReason WinReason,
         int Rounds,
         int P1Berries,
         int P2Berries,
@@ -256,10 +285,11 @@ public static class ArenaRunner
 
         int maxRounds = matchConfig.Match.MaxRounds;
         int winner = 0;
+        WinReason winReason = WinReason.RANDOM_ALGO;
 
         while (state.CurrentRound <= maxRounds)
         {
-            if (CheckGameOver(ref state, p1Id, p2Id, out winner)) break;
+            if (CheckGameOver(ref state, out winner, out winReason)) break;
 
             TakeActions(ref state, p1Id, useMctsForPlayer1 ? mcts1 : null, rnd, matchConfig, boardConfig);
             TakeActions(ref state, p2Id, mcts2, rnd, matchConfig, boardConfig);
@@ -272,7 +302,9 @@ public static class ArenaRunner
 
         if (winner == 0)
         {
-            winner = DetermineWinnerByTiebreakers(ref state, p1Id, p2Id);
+            var tb = DetermineWinnerByTiebreakers(ref state);
+            winner = tb.Winner;
+            winReason = tb.Reason;
         }
 
         int p1Poms = 0, p2Poms = 0;
@@ -284,6 +316,7 @@ public static class ArenaRunner
 
         return (
             winner,
+            winReason,
             state.CurrentRound,
             state.Player.OwnedBerries,
             state.Enemies[0].OwnedBerries,
@@ -292,57 +325,64 @@ public static class ArenaRunner
         );
     }
 
-    internal static int DetermineWinnerByTiebreakers(ref SimGameState state, short p1Id, short p2Id)
+    internal static (int Winner, WinReason Reason) DetermineWinnerByTiebreakers(ref SimGameState state)
     {
-        int p1Arenas = 0, p2Arenas = 0;
-        int p1Territories = 0, p2Territories = 0;
+        var playerIds = new List<short> { state.Player.PlayerId };
+        for (int i = 0; i < state.EnemyCount; i++)
+            playerIds.Add(state.Enemies[i].PlayerId);
+
+        var arenas = new Dictionary<short, int>();
+        var territories = new Dictionary<short, int>();
+        var poms = new Dictionary<short, int>();
+        var berries = new Dictionary<short, int>();
+
+        foreach (var p in playerIds)
+        {
+            arenas[p] = 0;
+            territories[p] = 0;
+            poms[p] = 0;
+            berries[p] = 0;
+        }
 
         for (int i = 0; i < state.TerritoryCount; i++)
         {
-            if (state.Territories[i].OwnerId == p1Id)
+            var owner = state.Territories[i].OwnerId;
+            if (owner != -1 && playerIds.Contains(owner))
             {
-                p1Territories++;
-                if (state.Territories[i].TileType == TileType.ARENA) p1Arenas++;
-            }
-            else if (state.Territories[i].OwnerId == p2Id)
-            {
-                p2Territories++;
-                if (state.Territories[i].TileType == TileType.ARENA) p2Arenas++;
+                territories[owner]++;
+                if (state.Territories[i].TileType == TileType.ARENA)
+                    arenas[owner]++;
             }
         }
 
-        if (p1Arenas != p2Arenas)
-            return p1Arenas > p2Arenas ? 1 : 2;
-        if (p1Territories != p2Territories)
-            return p1Territories > p2Territories ? 1 : 2;
-
-        int p1Poms = 0, p2Poms = 0;
         for (int i = 0; i < state.PomCount; i++)
         {
-            if (state.Poms[i].OwnerId == p1Id)
-                p1Poms++;
-            else if (state.Poms[i].OwnerId == p2Id)
-                p2Poms++;
+            var owner = state.Poms[i].OwnerId;
+            if (owner != -1 && playerIds.Contains(owner))
+                poms[owner]++;
         }
 
-        if (p1Poms != p2Poms)
-            return p1Poms > p2Poms ? 1 : 2;
+        berries[state.Player.PlayerId] = state.Player.OwnedBerries;
+        for (int i = 0; i < state.EnemyCount; i++)
+            berries[state.Enemies[i].PlayerId] = state.Enemies[i].OwnedBerries;
 
-        int p1Berries = 0, p2Berries = 0;
-        if (state.Player.PlayerId == p1Id)
-        {
-            p1Berries = state.Player.OwnedBerries;
-            p2Berries = state.Enemies[0].OwnedBerries;
-        }
-        else
-        {
-            p2Berries = state.Player.OwnedBerries;
-            p1Berries = state.Enemies[0].OwnedBerries;
-        }
+        var maxArenas = arenas.Values.Max();
+        var topArenas = arenas.Where(x => x.Value == maxArenas).Select(x => x.Key).ToList();
+        if (topArenas.Count == 1) return (topArenas[0], WinReason.MOST_ARENAS_CONTROLLED);
 
-        if (p1Berries != p2Berries) return p1Berries > p2Berries ? 1 : 2;
+        var maxTerritories = topArenas.Max(p => territories[p]);
+        var topTerritories = topArenas.Where(p => territories[p] == maxTerritories).ToList();
+        if (topTerritories.Count == 1) return (topTerritories[0], WinReason.MOST_TERRITORY_CONTROLLED);
 
-        return 1; // tiebreaker
+        var maxPoms = topTerritories.Max(p => poms[p]);
+        var topPoms = topTerritories.Where(p => poms[p] == maxPoms).ToList();
+        if (topPoms.Count == 1) return (topPoms[0], WinReason.MOST_POMS_OWNED);
+
+        var maxBerries = topPoms.Max(p => berries[p]);
+        var topBerries = topPoms.Where(p => berries[p] == maxBerries).ToList();
+        if (topBerries.Count == 1) return (topBerries[0], WinReason.MOST_BERRIES_OWNED);
+
+        return (topBerries[0], WinReason.RANDOM_ALGO);
     }
 
     private static void TakeActions(
@@ -448,57 +488,77 @@ public static class ArenaRunner
         };
     }
 
-    internal static bool CheckGameOver(ref SimGameState state, short p1Id, short p2Id, out int winner)
+    internal static bool CheckGameOver(ref SimGameState state, out int winner, out WinReason winReason)
     {
         winner = 0;
-        int p1Arenas = 0, p2Arenas = 0;
+        winReason = WinReason.RANDOM_ALGO;
+
+        var playerIds = new List<short> { state.Player.PlayerId };
+        for (int i = 0; i < state.EnemyCount; i++)
+            playerIds.Add(state.Enemies[i].PlayerId);
+
+        var arenasCount = new Dictionary<short, int>();
+        var isAlive = new Dictionary<short, bool>();
+
+        foreach (var pId in playerIds)
+        {
+            arenasCount[pId] = 0;
+            isAlive[pId] = false;
+        }
+
+        if (state.Player.OwnedBerries > 0) isAlive[state.Player.PlayerId] = true;
+        for (int i = 0; i < state.EnemyCount; i++)
+        {
+            if (state.Enemies[i].OwnedBerries > 0)
+                isAlive[state.Enemies[i].PlayerId] = true;
+        }
+
         for (int i = 0; i < state.TerritoryCount; i++)
         {
-            if (state.Territories[i].TileType == TileType.ARENA)
+            var owner = state.Territories[i].OwnerId;
+            if (owner != -1 && isAlive.ContainsKey(owner))
             {
-                if (state.Territories[i].OwnerId == p1Id) p1Arenas++;
-                else if (state.Territories[i].OwnerId == p2Id) p2Arenas++;
-            }
-        }
-        if (SimGameState.TotalArenas > 0)
-        {
-            if (p1Arenas == SimGameState.TotalArenas)
-            {
-                winner = 1;
-                return true;
-            }
-            if (p2Arenas == SimGameState.TotalArenas)
-            {
-                winner = 2;
-                return true;
+                isAlive[owner] = true;
+                if (state.Territories[i].TileType == TileType.ARENA)
+                    arenasCount[owner]++;
             }
         }
 
-        bool p1Alive = state.Player.OwnedBerries > 0;
-        bool p2Alive = state.Enemies[0].OwnedBerries > 0;
         for (int i = 0; i < state.PomCount; i++)
         {
-            if (state.Poms[i].OwnerId == p1Id)
-                p1Alive = true;
-            if (state.Poms[i].OwnerId == p2Id)
-                p2Alive = true;
-        }
-        for (int i = 0; i < state.TerritoryCount; i++)
-        {
-            if (state.Territories[i].OwnerId == p1Id)
-                p1Alive = true;
-            if (state.Territories[i].OwnerId == p2Id)
-                p2Alive = true;
+            var owner = state.Poms[i].OwnerId;
+            if (owner != -1 && isAlive.ContainsKey(owner))
+                isAlive[owner] = true;
         }
 
-        if (!p1Alive)
+        if (SimGameState.TotalArenas > 0)
         {
-            winner = 2;
-            return true;
+            foreach (var kvp in arenasCount)
+            {
+                if (kvp.Value == SimGameState.TotalArenas)
+                {
+                    winner = kvp.Key;
+                    winReason = WinReason.ALL_ARENAS_CONTROLLED;
+                    return true;
+                }
+            }
         }
-        if (!p2Alive)
+
+        int aliveCount = 0;
+        short lastAlive = 0;
+        foreach (var kvp in isAlive)
         {
-            winner = 1;
+            if (kvp.Value)
+            {
+                aliveCount++;
+                lastAlive = kvp.Key;
+            }
+        }
+
+        if (aliveCount <= 1)
+        {
+            winner = aliveCount == 1 ? lastAlive : 0;
+            winReason = WinReason.ONLY_PLAYER_WITH_POMS;
             return true;
         }
 
