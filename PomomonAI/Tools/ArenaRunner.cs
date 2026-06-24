@@ -153,6 +153,9 @@ public static class ArenaRunner
             });
         }
 
+        var generationResults = new List<string[]>();
+        double previousBestScore = 0;
+
         for (int gen = 0; gen < generations; gen++)
         {
             Log.Info($"--- Generation {gen + 1}/{generations} ---");
@@ -187,6 +190,29 @@ public static class ArenaRunner
             scoredPop = scoredPop.OrderByDescending(x => x.score).ToList();
             Log.Info($"Best Score in Gen {gen + 1}: {scoredPop[0].score}");
 
+            double improvement = 0;
+            if (gen > 0 && previousBestScore != 0)
+                improvement =
+                    ((scoredPop[0].score - previousBestScore) / Math.Abs(previousBestScore)) * 100;
+            previousBestScore = scoredPop[0].score;
+
+            var bestW = scoredPop[0].weights;
+            string impStr = gen == 0 ? "-" : (improvement >= 0 ? $"+{improvement:F1}%" : $"{improvement:F1}%");
+
+            generationResults.Add(new string[] {
+                (gen + 1).ToString(),
+                scoredPop[0].score.ToString("F1"),
+                impStr,
+                bestW[0].ToString("F1"),
+                bestW[1].ToString("F1"),
+                bestW[2].ToString("F1"),
+                bestW[3].ToString("F1"),
+                bestW[4].ToString("F1"),
+                bestW[5].ToString("F1"),
+                bestW[6].ToString("F1"),
+                bestW[7].ToString("F1")
+            });
+
             // Select top half, breed, mutate
             var nextPop = new List<double[]>();
             int elites = popSize / 2;
@@ -216,32 +242,14 @@ public static class ArenaRunner
 
         Log.Info(
             Log.Table(
-                "EVOLUTION FINISHED - BEST WEIGHTS",
+                "EVOLUTION GENERATIONS",
                 new string[]
                 {
-                    "wArenas",
-                    "wTiles",
-                    "wFarms",
-                    "wPoms",
-                    "wStarvation",
-                    "wDist",
-                    "wTerrain",
-                    "wTypeAdv",
+                    "Gen", "Best Score", "Improv",
+                    "wArenas", "wTiles", "wFarms", "wPoms",
+                    "wStarv", "wDist", "wTerr", "wTypeAdv"
                 },
-                new string[][]
-                {
-                    new string[]
-                    {
-                        population[0][0].ToString("F1"),
-                        population[0][1].ToString("F1"),
-                        population[0][2].ToString("F1"),
-                        population[0][3].ToString("F1"),
-                        population[0][4].ToString("F1"),
-                        population[0][5].ToString("F1"),
-                        population[0][6].ToString("F1"),
-                        population[0][7].ToString("F1"),
-                    },
-                }
+                generationResults.ToArray()
             )
         );
     }
