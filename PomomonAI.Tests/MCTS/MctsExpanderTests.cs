@@ -26,10 +26,10 @@ public class MctsExpanderTests
 
         MctsExpander.Expand(tree, rootIndex, ref state, playerId, config, actionLookup, ref actionCount);
 
-        // Expecting 10 actions generated for 10 berries (Water: 1..5, Plant: 1..3, Fire: 1..2)
-        Assert.Equal(10, actionCount);
+        // Expecting 11 actions generated for 10 berries (None + Water: 1..5, Plant: 1..3, Fire: 1..2)
+        Assert.Equal(11, actionCount);
 
-        Assert.Equal(11, tree.NodeCount); // Root + 10 children
+        Assert.Equal(12, tree.NodeCount); // Root + 11 children
 
         ref MctsNode root = ref tree.GetNode(rootIndex);
         Assert.NotEqual(-1, root.FirstChildIndex);
@@ -41,14 +41,14 @@ public class MctsExpanderTests
         Assert.NotEqual(-1, c1.NextSiblingIndex);
 
         // Verify Lookup table
-        Assert.Equal(ActionType.Placement, actionLookup[4].Type);
-        Assert.Equal(5, actionLookup[4].PlaceWaterCount);
+        Assert.Equal(ActionType.Placement, actionLookup[5].Type);
+        Assert.Equal(5, actionLookup[5].PlaceWaterCount);
 
-        Assert.Equal(ActionType.Placement, actionLookup[7].Type);
-        Assert.Equal(3, actionLookup[7].PlacePlantCount);
+        Assert.Equal(ActionType.Placement, actionLookup[8].Type);
+        Assert.Equal(3, actionLookup[8].PlacePlantCount);
 
-        Assert.Equal(ActionType.Placement, actionLookup[9].Type);
-        Assert.Equal(2, actionLookup[9].PlaceFireCount);
+        Assert.Equal(ActionType.Placement, actionLookup[10].Type);
+        Assert.Equal(2, actionLookup[10].PlaceFireCount);
     }
 
     [Fact]
