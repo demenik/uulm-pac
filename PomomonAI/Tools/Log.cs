@@ -6,70 +6,71 @@ namespace PomomonAI.Tools;
 /// </summary>
 public static class Log
 {
+    private static void WriteLine(string message, ConsoleColor? textColor = null)
+    {
+        if (message.Contains('┌') || message.Contains('│'))
+        {
+            foreach (char c in message)
+            {
+                if ("┌┬┐─├┼┤└┴┘│".Contains(c))
+                {
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.Write(c);
+                }
+                else
+                {
+                    if (textColor.HasValue) Console.ForegroundColor = textColor.Value;
+                    else Console.ResetColor();
+                    Console.Write(c);
+                }
+            }
+            Console.ResetColor();
+            Console.WriteLine();
+        }
+        else
+        {
+            if (textColor.HasValue) Console.ForegroundColor = textColor.Value;
+            Console.WriteLine(message);
+            Console.ResetColor();
+        }
+    }
+
     /// <summary>
     /// Logs an informational message.
     /// </summary>
     /// <param name="message">The message to log.</param>
-    public static void Info(string message)
-    {
-        Console.WriteLine(message);
-    }
+    public static void Info(string message) => WriteLine(message, null);
 
     /// <summary>
     /// Logs a success message in green.
     /// </summary>
     /// <param name="message">The message to log.</param>
-    public static void Success(string message)
-    {
-        Console.ForegroundColor = ConsoleColor.Green;
-        Console.WriteLine(message);
-        Console.ResetColor();
-    }
+    public static void Success(string message) => WriteLine(message, ConsoleColor.Green);
 
     /// <summary>
     /// Logs a warning message.
     /// </summary>
     /// <param name="message">The message to log.</param>
-    public static void Warning(string message)
-    {
-        Console.ForegroundColor = ConsoleColor.Yellow;
-        Console.WriteLine(message);
-        Console.ResetColor();
-    }
+    public static void Warning(string message) => WriteLine(message, ConsoleColor.Yellow);
 
     /// <summary>
     /// Logs an error message.
     /// </summary>
     /// <param name="message">The message to log.</param>
-    public static void Error(string message)
-    {
-        Console.ForegroundColor = ConsoleColor.Red;
-        Console.WriteLine(message);
-        Console.ResetColor();
-    }
+    public static void Error(string message) => WriteLine(message, ConsoleColor.Red);
 
     /// <summary>
     /// Logs an error message with an associated exception.
     /// </summary>
     /// <param name="message">The message to log.</param>
     /// <param name="exception">The exception to include in the log.</param>
-    public static void Error(string message, Exception exception)
-    {
-        Console.ForegroundColor = ConsoleColor.Red;
-        Console.WriteLine($"{message}\n{exception}");
-        Console.ResetColor();
-    }
+    public static void Error(string message, Exception exception) => WriteLine($"{message}\n{exception}", ConsoleColor.Red);
 
     /// <summary>
     /// Logs a debug message.
     /// </summary>
     /// <param name="message">The message to log.</param>
-    public static void Debug(string message)
-    {
-        Console.ForegroundColor = ConsoleColor.DarkGray;
-        Console.WriteLine(message);
-        Console.ResetColor();
-    }
+    public static void Debug(string message) => WriteLine(message, ConsoleColor.DarkGray);
 
     /// <summary>
     /// Truncates a JSON payload for logging purposes.
