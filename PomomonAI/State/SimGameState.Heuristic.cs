@@ -34,18 +34,20 @@ public partial struct SimGameState
 
         double bestEnemyScore = 0.0;
         double sumEnemyScore = 0.0;
+        int aliveEnemies = 0;
         for (int i = 0; i < EnemyCount; i++)
         {
             if (Enemies[i].IsDisqualified)
                 continue;
 
+            aliveEnemies++;
             sumEnemyScore += enemyFactors[i].Score;
             if (enemyFactors[i].Score > bestEnemyScore)
                 bestEnemyScore = enemyFactors[i].Score;
         }
 
-        double averageOtherEnemies = EnemyCount > 1 ? (sumEnemyScore - bestEnemyScore) / (EnemyCount - 1) : 0.0;
-        double effectiveEnemyScore = EnemyCount > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
+        double averageOtherEnemies = aliveEnemies > 1 ? (sumEnemyScore - bestEnemyScore) / (aliveEnemies - 1) : 0.0;
+        double effectiveEnemyScore = aliveEnemies > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
 
         return CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K);
     }
@@ -64,10 +66,12 @@ public partial struct SimGameState
         double bestEnemyScore = 0.0;
         double sumEnemyScore = 0.0;
         int bestEnemyIndex = -1;
+        int aliveEnemies = 0;
         for (int i = 0; i < EnemyCount; i++)
         {
             if (Enemies[i].IsDisqualified) continue;
 
+            aliveEnemies++;
             sumEnemyScore += enemyFactors[i].Score;
             if (bestEnemyIndex == -1 || enemyFactors[i].Score > bestEnemyScore)
             {
@@ -76,8 +80,8 @@ public partial struct SimGameState
             }
         }
 
-        double averageOtherEnemies = EnemyCount > 1 ? (sumEnemyScore - bestEnemyScore) / (EnemyCount - 1) : 0.0;
-        double effectiveEnemyScore = EnemyCount > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
+        double averageOtherEnemies = aliveEnemies > 1 ? (sumEnemyScore - bestEnemyScore) / (aliveEnemies - 1) : 0.0;
+        double effectiveEnemyScore = aliveEnemies > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
 
         double finalValue = CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K);
         double scoreDifference = myFactors.Score - effectiveEnemyScore;
@@ -95,6 +99,9 @@ public partial struct SimGameState
             sumTypeAdv = 0;
         for (int i = 0; i < EnemyCount; i++)
         {
+            if (Enemies[i].IsDisqualified)
+                continue;
+
             sumArenas += enemyFactors[i].Arenas;
             sumTiles += enemyFactors[i].Tiles;
             sumFarms += enemyFactors[i].Farms;
@@ -123,14 +130,14 @@ public partial struct SimGameState
         PlayerFactors bestEnemy = bestEnemyIndex >= 0 ? enemyFactors[bestEnemyIndex] : default;
         double bestEnemyPomRatio = PomCount > 0 ? (double)bestEnemy.Poms / PomCount : 0.0;
 
-        double effArenas = getEffective(bestEnemy.Arenas, sumArenas, EnemyCount);
-        double effTiles = getEffective(bestEnemy.Tiles, sumTiles, EnemyCount);
-        double effFarms = getEffective(bestEnemy.Farms, sumFarms, EnemyCount);
-        double effPomRatio = getEffective(bestEnemyPomRatio, PomCount > 0 ? (double)sumPoms / PomCount : 0.0, EnemyCount);
-        double effMissingBerries = getEffective(bestEnemy.MissingBerries, sumMissingBerries, EnemyCount);
-        double effDist = getEffective(bestEnemy.PomDistReward, sumDist, EnemyCount);
-        double effTerrain = getEffective(bestEnemy.PomTerrainReward, sumTerrain, EnemyCount);
-        double effTypeAdv = getEffective(bestEnemy.TypeAdvantage, sumTypeAdv, EnemyCount);
+        double effArenas = getEffective(bestEnemy.Arenas, sumArenas, aliveEnemies);
+        double effTiles = getEffective(bestEnemy.Tiles, sumTiles, aliveEnemies);
+        double effFarms = getEffective(bestEnemy.Farms, sumFarms, aliveEnemies);
+        double effPomRatio = getEffective(bestEnemyPomRatio, PomCount > 0 ? (double)sumPoms / PomCount : 0.0, aliveEnemies);
+        double effMissingBerries = getEffective(bestEnemy.MissingBerries, sumMissingBerries, aliveEnemies);
+        double effDist = getEffective(bestEnemy.PomDistReward, sumDist, aliveEnemies);
+        double effTerrain = getEffective(bestEnemy.PomTerrainReward, sumTerrain, aliveEnemies);
+        double effTypeAdv = getEffective(bestEnemy.TypeAdvantage, sumTypeAdv, aliveEnemies);
 
         var headers = new[]
         {
