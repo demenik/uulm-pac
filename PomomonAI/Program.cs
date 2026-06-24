@@ -44,6 +44,7 @@ Console.CancelKeyPress += (s, e) =>
 var services = new ServiceCollection();
 services.AddSingleton(config);
 services.AddSingleton<ServerConnectionService>();
+services.AddSingleton<GameStatisticsTracker>();
 services.AddSingleton<SessionManager>();
 
 var serviceProvider = services.BuildServiceProvider();

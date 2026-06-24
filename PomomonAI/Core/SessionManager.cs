@@ -14,6 +14,7 @@ public class SessionManager
     private readonly ServerConnectionService _network;
     private readonly LobbyManager _lobbyManager;
     private readonly GameManager _gameManager;
+    private readonly GameStatisticsTracker _statsTracker;
 
     /// <summary>
     /// Gets or sets the action to perform when a fatal error occurs and the application needs to exit.
@@ -29,12 +30,18 @@ public class SessionManager
     /// </summary>
     /// <param name="config">The AI configuration.</param>
     /// <param name="networkService">The server connection service.</param>
-    public SessionManager(AIConfig config, ServerConnectionService networkService)
+    /// <param name="statsTracker">The game statistics tracker.</param>
+    public SessionManager(
+        AIConfig config,
+        ServerConnectionService networkService,
+        GameStatisticsTracker statsTracker
+    )
     {
         _config = config;
         _network = networkService;
+        _statsTracker = statsTracker;
         _lobbyManager = new LobbyManager(_config, _network, State);
-        _gameManager = new GameManager(State, _network, _config);
+        _gameManager = new GameManager(State, _network, _config, _statsTracker);
     }
 
     /// <summary>
@@ -129,6 +136,10 @@ public class SessionManager
                 {
                     if (payload is VictoryData victory)
                     {
+                        _gameManager.CompleteStats();
+                        _statsTracker.GameWon = (victory.PomomonArenaChampion == State.PlayerId);
+                        _statsTracker.WinReason = victory.WinReason.ToString();
+
                         if (victory.PomomonArenaChampion == State.PlayerId)
                             Log.Success($"[State] Match ended (VICTORY) - Reason: {victory.WinReason}");
                         else
@@ -142,6 +153,7 @@ public class SessionManager
                         Log.Info("[State] Match ended");
 
                     _gameManager.SaveStatistics();
+                    _statsTracker.Commit();
 
                     if (_config.SessionId.HasValue)
                     {

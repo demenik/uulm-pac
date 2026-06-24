@@ -1,3 +1,4 @@
+using System.Text.Json;
 using PomomonAI.Configuration;
 using PomomonAI.MCTS;
 using PomomonAI.Network;
@@ -18,6 +19,7 @@ public class GameManager
     private readonly HeuristicWeights _weights;
     private readonly MctsSearchManager _searchManager;
     private readonly List<MctsSearchStats> _gameStats = new();
+    private readonly GameStatisticsTracker _statsTracker;
 
     /// <summary> Optimized simulation state for MCTS. Updated alongside ClientState. </summary>
     public SimGameState SimState;
@@ -38,11 +40,18 @@ public class GameManager
     /// <param name="state">The client state.</param>
     /// <param name="networkService">The network service.</param>
     /// <param name="config">The AI configuration.</param>
-    public GameManager(ClientState state, ServerConnectionService networkService, AIConfig config)
+    /// <param name="statsTracker">The game statistics tracker.</param>
+    public GameManager(
+        ClientState state,
+        ServerConnectionService networkService,
+        AIConfig config,
+        GameStatisticsTracker statsTracker
+    )
     {
         _state = state;
         _network = networkService;
         _config = config;
+        _statsTracker = statsTracker;
         _weights = HeuristicWeights.Default; // TODO: load from JSON
         SimState = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
 
@@ -212,6 +221,8 @@ public class GameManager
                 }
                 break;
             case (MessageType.PHASE_START, PhaseStartData phaseStart):
+                _statsTracker.RecordPhaseStart(phaseStart);
+
                 SimState.ApplyPhaseStart(phaseStart);
                 if (phaseStart.Phase == PhaseType.PLACEMENT_PHASE ||
                     phaseStart.Phase == PhaseType.MOVEMENT_PHASE ||
@@ -244,10 +255,14 @@ public class GameManager
                 }
                 break;
             case (MessageType.SUPPLY_UPDATE, SupplyUpdateData supplyUpdate):
+                _statsTracker.RecordSupplyUpdate(supplyUpdate, _state.PlayerId);
+
                 if (_state.PlayerId.HasValue)
                     SimState.ApplySupplyUpdate(supplyUpdate, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
                 break;
             case (MessageType.PLACE_UPDATE, PlaceUpdateData placeUpdate):
+                _statsTracker.RecordPlaceUpdate(placeUpdate, _state.PlayerId, SimState, Mapper);
+
                 if (_state.PlayerId.HasValue)
                     SimState.ApplyPlaceUpdate(placeUpdate, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
                 break;
@@ -256,9 +271,13 @@ public class GameManager
                     SimState.ApplyMoveUpdate(moveUpdate, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
                 break;
             case (MessageType.FIGHT_UPDATE, FightUpdateData fightUpdate):
+                _statsTracker.RecordFightUpdate(fightUpdate, _state.PlayerId, SimState, Mapper);
+
                 SimState.ApplyFightUpdate(fightUpdate, Mapper);
                 break;
             case (MessageType.END_MESSAGE, EndMessageData endMessage):
+                _statsTracker.RecordEndMessage(endMessage, _state.PlayerId, SimState, Mapper);
+
                 SimState.ApplyEndMessage(endMessage, Mapper);
                 break;
             case (MessageType.PAUSED, PausedData pausedData):
@@ -290,6 +309,18 @@ public class GameManager
     }
 
     /// <summary>
+    /// Completes tracking of stats before saving them.
+    /// </summary>
+    public void CompleteStats() =>
+        _statsTracker.RecordMatchStats(
+            _gameStats,
+            JsonSerializer.Serialize(_weights),
+            _state.MatchConfig,
+            _state.Players,
+            _state.PlayerId
+        );
+
+    /// <summary>
     /// Saves the accumulated MCTS statistics to a CSV file.
     /// </summary>
     public void SaveStatistics()
@@ -302,7 +333,7 @@ public class GameManager
             string dir = Path.Combine(Directory.GetCurrentDirectory(), "stats");
             Directory.CreateDirectory(dir);
 
-            string filename = $"mcts_stats_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+            string filename = $"mcts_stats_C{_config.ComplexityFactor}_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
             string path = Path.Combine(dir, filename);
 
             using var writer = new StreamWriter(path);

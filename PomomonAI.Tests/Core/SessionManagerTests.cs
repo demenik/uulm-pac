@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using PomomonAI.Configuration;
 using PomomonAI.Core;
+using PomomonAI.Tools;
 using PomomonShared.Models;
 
 namespace PomomonAI.Tests.Core;
@@ -72,8 +73,16 @@ public class SessionManagerTests
         {
             Sessions = new List<SessionInfo>
             {
-                new SessionInfo { SessionId = explicitSessionId, ConnectedPlayers = 1, MaxPlayers = 2, GameRunning = false, GameConfig = null, BoardConfig = null }
-            }
+                new SessionInfo
+                {
+                    SessionId = explicitSessionId,
+                    ConnectedPlayers = 1,
+                    MaxPlayers = 2,
+                    GameRunning = false,
+                    GameConfig = null,
+                    BoardConfig = null,
+                },
+            },
         };
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(helloClient.UncheckedToMessage()));
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
@@ -278,7 +287,11 @@ public class SessionManagerTests
 
         var config = new AIConfig { ServerUrl = wsUrl, Name = "TestAI" };
         var networkService = new PomomonAI.Network.ServerConnectionService(config);
-        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService);
+        var sessionManager = new PomomonAI.Core.SessionManager(
+            config,
+            networkService,
+            new GameStatisticsTracker(new AIConfig())
+        );
 
         // Simulate existing reconnect data
         sessionManager.State.ReconnectToken = Guid.NewGuid();
@@ -340,7 +353,11 @@ public class SessionManagerTests
 
         var config = new AIConfig { ServerUrl = wsUrl, Name = "TestAI" };
         var networkService = new PomomonAI.Network.ServerConnectionService(config);
-        var sessionManager = new PomomonAI.Core.SessionManager(config, networkService);
+        var sessionManager = new PomomonAI.Core.SessionManager(
+            config,
+            networkService,
+            new GameStatisticsTracker(new AIConfig())
+        );
 
         sessionManager.State.ReconnectToken = Guid.NewGuid();
         sessionManager.State.PlayerId = Guid.NewGuid();
