@@ -102,13 +102,25 @@ public class GameManager
         SimGameState.InitializeWaterRoutes(_state.BoardConfig.WaterRoutes);
         SimGameState.TotalArenas = 0;
 
+        int terrIdx = 0;
         foreach (var tile in _state.BoardConfig.Tiles)
         {
             SimGameState.TileTypeMap[(tile.X, tile.Y)] = tile.Type;
             SimGameState.TerrainTypeMap[(tile.X, tile.Y)] = tile.Terrain;
             if (tile.Type == TileType.ARENA)
                 SimGameState.TotalArenas++;
+
+            SimGameState.TerritoryIndexMap[(tile.X, tile.Y)] = terrIdx;
+            SimState.Territories[terrIdx] = new SimTerritory
+            {
+                X = tile.X,
+                Y = tile.Y,
+                OwnerId = -1,
+                TileType = tile.Type
+            };
+            terrIdx++;
         }
+        SimState.TerritoryCount = terrIdx;
 
         _state.BoardConfig.TileMap.Clear();
         foreach (var tile in _state.BoardConfig.Tiles)

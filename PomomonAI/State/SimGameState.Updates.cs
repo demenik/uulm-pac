@@ -52,20 +52,13 @@ public partial struct SimGameState
             Poms[PomCount++] = SimPom.FromPom(p, mapper);
         }
 
-        TerritoryCount = 0;
+        for (int i = 0; i < TerritoryCount; i++)
+            Territories[i].OwnerId = -1;
+
         foreach (var t in gameState.Territory)
         {
             if (TerritoryIndexMap.TryGetValue((t.X, t.Y), out int idx))
-            {
                 Territories[idx] = SimTerritory.FromTerritory(t, mapper);
-            }
-            else
-            {
-                TerritoryIndexMap[(t.X, t.Y)] = TerritoryCount;
-                if (TerritoryCount >= Territories.Length)
-                    Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
-                Territories[TerritoryCount++] = SimTerritory.FromTerritory(t, mapper);
-            }
         }
     }
 
@@ -278,14 +271,6 @@ public partial struct SimGameState
                 Territories[idx].OwnerId = t.OwnerId.HasValue
                     ? mapper.GetOrAdd(t.OwnerId.Value)
                     : (short)-1;
-            }
-            else
-            {
-                TerritoryIndexMap[(t.X, t.Y)] = TerritoryCount;
-                if (TerritoryCount >= Territories.Length)
-                    Array.Resize(ref Territories, Territories.Length == 0 ? 100 : Territories.Length * 2);
-
-                Territories[TerritoryCount++] = SimTerritory.FromTerritory(t, mapper);
             }
         }
 
@@ -524,27 +509,8 @@ public partial struct SimGameState
 
                 if (pomCountOnTile >= requiredPoms)
                 {
-                    bool found = false;
-                    for (int t = 0; t < TerritoryCount; t++)
-                    {
-                        if (Territories[t].X == px && Territories[t].Y == py)
-                        {
-                            Territories[t].OwnerId = pOwner;
-                            found = true;
-                            break;
-                        }
-                    }
-
-                    if (!found && TerritoryCount < Territories.Length)
-                    {
-                        Territories[TerritoryCount++] = new SimTerritory
-                        {
-                            X = px,
-                            Y = py,
-                            OwnerId = pOwner,
-                            TileType = type
-                        };
-                    }
+                    if (TerritoryIndexMap.TryGetValue((px, py), out int idx))
+                        Territories[idx].OwnerId = pOwner;
                 }
             }
         }

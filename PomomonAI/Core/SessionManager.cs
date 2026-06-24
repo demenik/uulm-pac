@@ -155,6 +155,8 @@ public class SessionManager
                     _gameManager.SaveStatistics();
                     _statsTracker.Commit();
 
+                    ClearSessionData();
+
                     if (_config.SessionId.HasValue)
                     {
                         Log.Info("[State] Session finished. Terminating AI.");
@@ -310,9 +312,7 @@ public class SessionManager
         if (State.Status == ClientStatus.Reconnecting && isReconnectError)
         {
             Log.Warning("[State] Reconnect failed or was rejected. Falling back to clean join.");
-            State.ReconnectToken = null;
-            State.PlayerId = null;
-            State.SessionId = null;
+            ClearSessionData();
 
             if (_config.SessionId.HasValue)
             {
@@ -361,5 +361,15 @@ public class SessionManager
     {
         Log.Info("[State] Resetting internal state...");
         _lobbyManager.Reset();
+    }
+
+    private void ClearSessionData()
+    {
+        State.ReconnectToken = null;
+        State.PlayerId = null;
+        State.SessionId = null;
+        State.MatchConfig = null;
+        State.BoardConfig = null;
+        State.Players.Clear();
     }
 }

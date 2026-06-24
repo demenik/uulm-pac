@@ -511,15 +511,20 @@ public static class ArenaRunner
 
         SimGameState.TileTypeMap.Clear();
         SimGameState.TerrainTypeMap.Clear();
+        SimGameState.TerritoryIndexMap.Clear();
         SimGameState.InitializeWaterRoutes(boardConfig.WaterRoutes);
         SimGameState.TotalArenas = 0;
 
+        int terrIdx = 0;
         foreach (var tile in boardConfig.Tiles)
         {
             SimGameState.TileTypeMap[(tile.X, tile.Y)] = tile.Type;
             SimGameState.TerrainTypeMap[(tile.X, tile.Y)] = tile.Terrain;
             if (tile.Type == TileType.ARENA)
                 SimGameState.TotalArenas++;
+
+            SimGameState.TerritoryIndexMap[(tile.X, tile.Y)] = terrIdx;
+            terrIdx++;
         }
 
         boardConfig.TileMap.Clear();
@@ -633,20 +638,22 @@ public static class ArenaRunner
         int pIndex = 1;
         foreach (var tile in boardConfig.Tiles)
         {
+            state.Territories[state.TerritoryCount] = new SimTerritory
+            {
+                X = tile.X,
+                Y = tile.Y,
+                TileType = tile.Type,
+                OwnerId = -1,
+            };
             if (tile.Type == TileType.STARTFIELD)
             {
                 if (pIndex <= maxPlayers)
                 {
-                    state.Territories[state.TerritoryCount++] = new SimTerritory
-                    {
-                        X = tile.X,
-                        Y = tile.Y,
-                        TileType = tile.Type,
-                        OwnerId = (short)pIndex,
-                    };
+                    state.Territories[state.TerritoryCount].OwnerId = (short)pIndex;
                     pIndex++;
                 }
             }
+            state.TerritoryCount++;
         }
 
         return state;

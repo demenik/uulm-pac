@@ -18,6 +18,10 @@ public class StateApplyTests
 
         var state = CreateEmptyState();
 
+        SimGameState.TerritoryIndexMap[(3, 4)] = 0;
+        state.Territories[0] = new SimTerritory { X = 3, Y = 4, OwnerId = -1 };
+        state.TerritoryCount = 1;
+
         var gameState = new GameStateData
         {
             Players = new List<GameStatePlayer>
