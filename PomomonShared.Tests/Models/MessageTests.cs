@@ -145,6 +145,7 @@ public class MessageSerializationTests
         {
             Poms = new List<Pom>(),
             BerriesAmount = new List<BerryInfo>(),
+            LostPoms = new List<Pom>(),
         };
 
         var json = SerializeMessage(data);
