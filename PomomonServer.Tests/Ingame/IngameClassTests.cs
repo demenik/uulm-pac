@@ -539,7 +539,7 @@ public class IngameClassTests
         Assert.True(session.IsGameRunning);
 
         // Act
-        ingame.DisconnectAllPlayerAndDeleteSession();
+        await ingame.DisconnectAllPlayerAndDeleteSession();
 
         // Assert
         Assert.Equal(System.Net.WebSockets.WebSocketState.Closed, socket.State);

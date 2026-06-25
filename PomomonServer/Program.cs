@@ -29,9 +29,12 @@ using (var scope = app.Services.CreateScope())
     if (app.Environment.IsEnvironment("Testing"))
     {
         // Load default configs for testing purposes
+        var testBoardPath = Path.GetFullPath(
+            Path.Combine(app.Environment.ContentRootPath, "../config/lobby1/board.json")
+        );
         configService.LoadConfigPairFromJson(
             "lobby_test",
-            BoardConfig.Default.ToJson(),
+            File.ReadAllText(testBoardPath),
             MatchConfig.Default.ToJson()
         );
     }

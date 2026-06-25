@@ -608,10 +608,7 @@
                     "pattern": "^-?(?:0|[1-9]\\d*)$"
                   },
                   "gameConfig": {
-                    "type": [
-                      "object",
-                      "null"
-                    ],
+                    "type": "object",
                     "properties": {
                       "match": {
                         "type": "object",
@@ -971,10 +968,7 @@
                     ]
                   },
                   "boardConfig": {
-                    "type": [
-                      "object",
-                      "null"
-                    ],
+                    "type": "object",
                     "properties": {
                       "tiles": {
                         "type": "array",
@@ -1269,10 +1263,7 @@
               }
             },
             "lostPoms": {
-              "type": [
-                "array",
-                "null"
-              ],
+              "type": "array",
               "items": {
                 "$ref": "#/properties/data/properties/poms/items"
               }
@@ -1280,7 +1271,8 @@
           },
           "required": [
             "poms",
-            "berriesAmount"
+            "berriesAmount",
+            "lostPoms"
           ]
         }
       },

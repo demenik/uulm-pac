@@ -194,7 +194,7 @@ public class MovementPhase : IngamePhase
             }
         }
 
-        ExecuteTeamZMovement();
+        var lostPoms = ExecuteTeamZMovement();
 
         await Session.BroadcastMessage(new MoveUpdateData
         {
@@ -205,7 +205,8 @@ public class MovementPhase : IngamePhase
                 Spent = _pendingTolls.GetValueOrDefault(p.Client.PlayerId, 0),
                 Gained = 0,
                 Total = p.Berries
-            }).ToList()
+            }).ToList(),
+            LostPoms = lostPoms
         });
     }
 
@@ -263,12 +264,13 @@ public class MovementPhase : IngamePhase
     /// Identifies territories with the most Poms, shuffles them if tied,
     /// sequentially "visits" them, and then escapes to a random water field.
     /// </summary>
-    private void ExecuteTeamZMovement()
+    private List<Pom> ExecuteTeamZMovement()
     {
+        var stolenPoms = new List<Pom>();
         Ingame.Board.LastTeamZRoute = new List<Coordinate>();
 
         if (!Ingame.Board.IsTeamZActive)
-            return;
+            return stolenPoms;
 
         int maxPoms = 0;
         var targetTiles = new List<Tile>();
@@ -290,7 +292,7 @@ public class MovementPhase : IngamePhase
         }
 
         if (maxPoms <= 0)
-            return;
+            return stolenPoms;
 
         // Shuffle tied territories for a random visiting order
         var visitedTiles = targetTiles.OrderBy(_ => _random.Next()).ToList();
@@ -307,7 +309,7 @@ public class MovementPhase : IngamePhase
                 if (territoryState.OwnerPlayerId != null)
                 {
                     // Controlled territory: only the owner player loses poms
-                    ExecuteTheft(territoryState, territoryState.OwnerPlayerId.Value);
+                    stolenPoms.AddRange(ExecuteTheft(territoryState, territoryState.OwnerPlayerId.Value));
                 }
                 else
                 {
@@ -315,7 +317,7 @@ public class MovementPhase : IngamePhase
                     var playerIds = territoryState.Teams.Keys.ToList();
                     foreach (var playerId in playerIds)
                     {
-                        ExecuteTheft(territoryState, playerId);
+                        stolenPoms.AddRange(ExecuteTheft(territoryState, playerId));
                     }
                 }
             }
@@ -323,14 +325,16 @@ public class MovementPhase : IngamePhase
 
         // Escape back to a random water field after the visits
         Ingame.Board.TeamZPosition = GetRandomWaterPosition(Session, _random);
+        return stolenPoms;
     }
 
     /// <summary>
     /// Executes the Pom theft for a single player's team in the specified territory.
     /// Deducts a percentage of Poms from each PomType (FIRE, WATER, PLANT) and rounds down.
     /// </summary>
-    private void ExecuteTheft(States.TerritoryState territory, Guid playerId)
+    private List<Pom> ExecuteTheft(States.TerritoryState territory, Guid playerId)
     {
+        var stolenPoms = new List<Pom>();
         if (territory.Teams.TryGetValue(playerId, out var team))
         {
             float stealPercentage = Session.MatchConfig.KidnappingFactor;
@@ -351,9 +355,11 @@ public class MovementPhase : IngamePhase
 
                 for (int i = 0; i < stealCount && i < pomsOfThisType.Count; i++)
                 {
+                    stolenPoms.Add(pomsOfThisType[i]);
                     Ingame.Board.RemovePom(pomsOfThisType[i]);
                 }
             }
         }
+        return stolenPoms;
     }
 }

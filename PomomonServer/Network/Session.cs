@@ -77,9 +77,9 @@ namespace PomomonServer.Network
         /// <summary>
         /// Signals that the game session has ended.
         /// </summary>
-        public void EndSessionAsync()
+        public async Task EndSessionAsync()
         {
-            DisconnectAllPlayersAsync("Session ended").Wait();
+            await DisconnectAllPlayersAsync("Session ended");
             OnSessionEnded?.Invoke(this);
         }
 

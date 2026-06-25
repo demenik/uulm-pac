@@ -33,7 +33,7 @@ public class EndPhase : IngamePhase
     /// Maintains a history of player statistics at the end of each round for the victory-screen.
     /// Key is the round number, value is a mapping from player ID to their statistics snapshot.
     /// </summary>
-    public readonly Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory = new();
+    public Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory => Ingame.RoundHistory;
 
     /// <inheritdoc />
     public override async Task StartAsync(int round)
@@ -101,7 +101,7 @@ public class EndPhase : IngamePhase
         if (victory != null)
         {
             await HandleVictory(victory.Value.WinnerId, victory.Value.Reason);
-            Ingame.DisconnectAllPlayerAndDeleteSession();
+            await Ingame.DisconnectAllPlayerAndDeleteSession();
             return;
         }
     }
@@ -241,6 +241,10 @@ public class EndPhase : IngamePhase
         };
 
         await Session.BroadcastMessage(victoryData);
+
+        // Give WebSocket clients one scheduler turn to process the terminal text
+        // frame before the session cleanup sends the close frame.
+        await Task.Delay(250);
     }
 
     /// <summary>
