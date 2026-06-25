@@ -60,7 +60,7 @@ public class BoardConfig
                         X = 2,
                         Y = 1,
                         Type = TileType.NORMAL,
-                        Terrain = TerrainType.SWAMP,
+                        Terrain = TerrainType.VOLCANICSOIL,
                     },
                     new Tile()
                     {
