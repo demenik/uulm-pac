@@ -11,10 +11,6 @@ namespace PomomonServer.Tests
 {
     public static class Helpers
     {
-        public static string ValidBoardJson => File.ReadAllText(
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../config/lobby1/board.json"))
-        );
-
         /// <summary>
         /// Creates a fully initialized SessionManager with valid default configurations.
         /// </summary>
@@ -29,7 +25,7 @@ namespace PomomonServer.Tests
             var configService = new ConfigService();
             configService.LoadConfigPairFromJson(
                 "lobby_test",
-                ValidBoardJson,
+                BoardConfig.Default.ToJson(),
                 MatchConfig.Default.ToJson()
             );
 
