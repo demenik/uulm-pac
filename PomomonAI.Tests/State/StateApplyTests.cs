@@ -113,7 +113,8 @@ public class StateApplyTests
             Poms = new List<Pom>
             {
                 new Pom { PomId = pomIdToMove, OwnerId = aiId, X = 5, Y = 5, Type = PomType.WATER }
-            }
+            },
+            LostPoms = []
         };
 
         state.ApplyMoveUpdate(moveUpdate, mapper.GetOrAdd(aiId), mapper);

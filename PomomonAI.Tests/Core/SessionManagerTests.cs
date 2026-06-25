@@ -79,8 +79,8 @@ public class SessionManagerTests
                     ConnectedPlayers = 1,
                     MaxPlayers = 2,
                     GameRunning = false,
-                    GameConfig = null,
-                    BoardConfig = null,
+                    GameConfig = null!,
+                    BoardConfig = null!,
                 },
             },
         };
@@ -110,8 +110,8 @@ public class SessionManagerTests
         {
             Sessions = new List<SessionInfo>
             {
-                new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 2, MaxPlayers = 2, GameRunning = false, GameConfig = null, BoardConfig = null },
-                new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 2, GameRunning = true, GameConfig = null, BoardConfig = null }
+                new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 2, MaxPlayers = 2, GameRunning = false, GameConfig = null!, BoardConfig = null! },
+                new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 2, GameRunning = true, GameConfig = null!, BoardConfig = null! }
             }
         };
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(helloClient.UncheckedToMessage()));
@@ -136,8 +136,8 @@ public class SessionManagerTests
 
         var sessions = new List<SessionInfo>
         {
-            new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = playersInLobbyA, MaxPlayers = 4, GameRunning = false, GameConfig = null, BoardConfig = null },
-            new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = playersInLobbyB, MaxPlayers = 4, GameRunning = false, GameConfig = null, BoardConfig = null }
+            new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = playersInLobbyA, MaxPlayers = 4, GameRunning = false, GameConfig = null!, BoardConfig = null! },
+            new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = playersInLobbyB, MaxPlayers = 4, GameRunning = false, GameConfig = null!, BoardConfig = null! }
         };
 
         var expectedWinnerId = sessions[expectedWinnerIndex].SessionId;
@@ -183,7 +183,7 @@ public class SessionManagerTests
         var buffer = new byte[8192];
         await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
 
-        var sessions = new List<SessionInfo> { new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 4, GameRunning = false, GameConfig = null, BoardConfig = null } };
+        var sessions = new List<SessionInfo> { new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 4, GameRunning = false, GameConfig = null!, BoardConfig = null! } };
         var helloClient = new HelloClientData { Sessions = sessions };
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(helloClient.UncheckedToMessage()));
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
@@ -208,7 +208,7 @@ public class SessionManagerTests
         var buffer = new byte[8192];
         await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
 
-        var sessions = new List<SessionInfo> { new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 4, GameRunning = false, GameConfig = null, BoardConfig = null } };
+        var sessions = new List<SessionInfo> { new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 4, GameRunning = false, GameConfig = null!, BoardConfig = null! } };
         var helloClient = new HelloClientData { Sessions = sessions };
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(helloClient.UncheckedToMessage()));
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
@@ -239,7 +239,7 @@ public class SessionManagerTests
         var buffer = new byte[8192];
         await env.ServerSocket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
 
-        var sessions = new List<SessionInfo> { new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 4, GameRunning = false, GameConfig = null, BoardConfig = null } };
+        var sessions = new List<SessionInfo> { new SessionInfo { SessionId = Guid.NewGuid(), ConnectedPlayers = 1, MaxPlayers = 4, GameRunning = false, GameConfig = null!, BoardConfig = null! } };
         var helloClient = new HelloClientData { Sessions = sessions };
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(helloClient.UncheckedToMessage()));
         await env.ServerSocket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, CancellationToken.None);
