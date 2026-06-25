@@ -18,7 +18,7 @@ public class HeuristicWeights
     public double Poms { get; set; } = 46.4;
 
     /// <summary> Weight for the starvation penalty. </summary>
-    public double Starvation { get; set; } = 50.0;
+    public double Starvation { get; set; } = 5.0;
 
     /// <summary> Weight for the distance of Poms to Arenas. </summary>
     public double Dist { get; set; } = 39.9;
@@ -30,7 +30,7 @@ public class HeuristicWeights
     public double TypeAdv { get; set; } = 6.0;
 
     /// <summary> Normalization constant for the final score. </summary>
-    public double K { get; set; } = 500.0;
+    public double K { get; set; } = 1000.0;
 
     /// <summary>
     /// Default heuristic weights based on hardcoded baseline.
