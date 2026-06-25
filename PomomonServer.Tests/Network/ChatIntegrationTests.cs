@@ -70,7 +70,7 @@ namespace PomomonServer.Tests.Network
             var configService = new ConfigService();
             configService.LoadConfigPairFromJson(
                 "test",
-                Helpers.ValidBoardJson,
+                BoardConfig.Default.ToJson(),
                 MatchConfig.Default.ToJson()
             );
 
@@ -183,7 +183,7 @@ namespace PomomonServer.Tests.Network
             var configService = new ConfigService();
             configService.LoadConfigPairFromJson(
                 "test",
-                Helpers.ValidBoardJson,
+                BoardConfig.Default.ToJson(),
                 MatchConfig.Default.ToJson()
             );
 
