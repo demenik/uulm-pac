@@ -35,7 +35,6 @@ namespace PomomonServer.Services
             {
                 var coord = kvp.Key;
                 var tile = kvp.Value;
-                var sameTerrainCount = 0;
 
                 foreach (var neighborCoord in board.GraphEdges[coord])
                 {
@@ -43,15 +42,12 @@ namespace PomomonServer.Services
                     {
                         if (neighborTile.Terrain == tile.Terrain)
                         {
-                            sameTerrainCount++;
+                            throw new InvalidDataException(
+                                $"Tile at {coord} has adjacent tile {neighborCoord} with the same terrain type ({tile.Terrain}), but adjacent tiles must have different terrain types."
+                            );
                         }
                     }
                 }
-
-                if (sameTerrainCount > 2)
-                    throw new InvalidDataException(
-                        $"Tile at {coord} has {sameTerrainCount} neighbors with the same terrain type ({tile.Terrain}), but max 2 are allowed."
-                    );
             }
         }
 

@@ -29,8 +29,8 @@ namespace PomomonServer.Tests.Services.Config
         public void LoadConfigs_Success_LoadsValidLobbyFolders()
         {
             // Arrange
-            CreateLobbyFolder("lobby1", BoardConfig.Default.ToJson(), MatchConfig.Default.ToJson());
-            CreateLobbyFolder("lobby2", BoardConfig.Default.ToJson(), MatchConfig.Default.ToJson());
+            CreateLobbyFolder("lobby1", Helpers.ValidBoardJson, MatchConfig.Default.ToJson());
+            CreateLobbyFolder("lobby2", Helpers.ValidBoardJson, MatchConfig.Default.ToJson());
             var service = new ConfigService();
 
             // Act
@@ -61,7 +61,7 @@ namespace PomomonServer.Tests.Services.Config
         public void LoadConfigs_Skips_InvalidFolders()
         {
             // Arrange
-            CreateLobbyFolder("lobby1", BoardConfig.Default.ToJson(), MatchConfig.Default.ToJson());
+            CreateLobbyFolder("lobby1", Helpers.ValidBoardJson, MatchConfig.Default.ToJson());
             Directory.CreateDirectory(Path.Combine(_tempPath, "lobby_empty"));
             Directory.CreateDirectory(Path.Combine(_tempPath, "not_a_lobby"));
 
@@ -91,7 +91,7 @@ namespace PomomonServer.Tests.Services.Config
         {
             // Arrange
             var service = new ConfigService();
-            service.LoadConfigPairFromJson("test", BoardConfig.Default.ToJson(), MatchConfig.Default.ToJson());
+            service.LoadConfigPairFromJson("test", Helpers.ValidBoardJson, MatchConfig.Default.ToJson());
 
             // Act
             var pair = service.GetRandomConfigPair();
@@ -113,7 +113,7 @@ namespace PomomonServer.Tests.Services.Config
         {
             // Arrange
             var service = new ConfigService();
-            service.LoadConfigPairFromJson("test", BoardConfig.Default.ToJson(), MatchConfig.Default.ToJson());
+            service.LoadConfigPairFromJson("test", Helpers.ValidBoardJson, MatchConfig.Default.ToJson());
             Assert.Single(service.GetAllConfigPairs());
 
             // Act

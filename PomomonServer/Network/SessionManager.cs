@@ -71,14 +71,15 @@ namespace PomomonServer.Network
             if (_playerInfos.TryGetValue(playerId, out var info))
             {
                 var newCount = info.ViolationCount + 1;
-                var shouldKick = newCount >= MaxProtocolViolations;
+                var maxViolations = GetMaxViolations(playerId);
+                var shouldKick = newCount >= maxViolations;
 
                 _logger?.LogWarning(
                     "Player {PlayerName} ({PlayerId}) recorded violation {ViolationCount}/{MaxViolations}. Kick: {ShouldKick}",
                     info.Name,
                     playerId,
                     newCount,
-                    MaxProtocolViolations,
+                    maxViolations,
                     shouldKick
                 );
 
@@ -90,6 +91,19 @@ namespace PomomonServer.Network
                 return shouldKick;
             }
             return false;
+        }
+
+        private int GetMaxViolations(Guid playerId)
+        {
+            if (
+                _playerToSessionMap.TryGetValue(playerId, out var sessionId)
+                && _sessions.TryGetValue(sessionId, out var session)
+            )
+            {
+                return session.MatchConfig.Match.MaxStrikes;
+            }
+
+            return MaxProtocolViolations;
         }
 
         /// <summary>

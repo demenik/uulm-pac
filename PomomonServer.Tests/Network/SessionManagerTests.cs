@@ -1,5 +1,8 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using PomomonShared.Models;
 using PomomonServer.Network;
+using PomomonServer.Services;
 
 namespace PomomonServer.Tests.Network
 {
@@ -139,6 +142,41 @@ namespace PomomonServer.Tests.Network
             // Assert: The first one should have been deleted
             var remainingSessions = manager.GetAvailableSessions();
             Assert.Single(remainingSessions);
+        }
+
+        [Fact]
+        public async Task RecordViolation_UsesSessionMaxStrikes()
+        {
+            // Arrange
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(
+                new Dictionary<string, string?> { ["MAX_PROTOCOL_VIOLATIONS"] = "10" }
+            ).Build();
+            var configService = new ConfigService();
+            var matchConfig = MatchConfig.Default.ToJson().FromJson<MatchConfig>()!;
+            matchConfig.Match.MaxStrikes = 2;
+            configService.LoadConfigPairFromJson(
+                "lobby_test",
+                Helpers.ValidBoardJson,
+                matchConfig.ToJson()
+            );
+            var chatLoggerMock = new Moq.Mock<ILogger<ChatService>>();
+            var chatService = new ChatService(new HttpClient(), configuration, chatLoggerMock.Object);
+            var manager = new SessionManager(configService, chatService, configuration);
+            var sessionId = manager.GetAvailableSessions()[0].SessionId;
+            var client = new ConnectedClient(
+                Guid.NewGuid(),
+                sessionId,
+                "Ash",
+                PlayerRole.PLAYER,
+                new FakeWebSocket(),
+                manager
+            );
+            await manager.TryJoinSessionAsync(client, Guid.NewGuid());
+
+            // Act / Assert
+            Assert.False(manager.RecordViolation(client.PlayerId));
+            Assert.True(manager.RecordViolation(client.PlayerId));
+            Assert.True(manager.IsKicked(client.PlayerId));
         }
     }
 }
