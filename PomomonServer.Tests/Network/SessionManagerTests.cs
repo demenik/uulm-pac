@@ -156,7 +156,7 @@ namespace PomomonServer.Tests.Network
             matchConfig.Match.MaxStrikes = 2;
             configService.LoadConfigPairFromJson(
                 "lobby_test",
-                Helpers.ValidBoardJson,
+                BoardConfig.Default.ToJson(),
                 matchConfig.ToJson()
             );
             var chatLoggerMock = new Moq.Mock<ILogger<ChatService>>();
