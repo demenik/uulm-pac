@@ -28,20 +28,17 @@ public partial struct SimGameState
             }
             else
             {
-                for (int e = 0; e < EnemyCount; e++)
+                int idx = GetEnemyIndex(t.OwnerId);
+                if (idx != -1)
                 {
-                    if (Enemies[e].PlayerId == t.OwnerId)
+                    switch (type)
                     {
-                        switch (type)
-                        {
-                            case TileType.ARENA: enemyFactors[e].Arenas++; break;
-                            case TileType.BERRYFARM: enemyFactors[e].Farms++; break;
-                            case TileType.NORMAL:
-                            case TileType.STARTFIELD:
-                                enemyFactors[e].Tiles++;
-                                break;
-                        }
-                        break;
+                        case TileType.ARENA: enemyFactors[idx].Arenas++; break;
+                        case TileType.BERRYFARM: enemyFactors[idx].Farms++; break;
+                        case TileType.NORMAL:
+                        case TileType.STARTFIELD:
+                            enemyFactors[idx].Tiles++;
+                            break;
                     }
                 }
             }

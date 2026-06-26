@@ -18,15 +18,12 @@ public partial struct SimGameState
             }
             else
             {
-                for (int i = 0; i < EnemyCount; i++)
+                int idx = GetEnemyIndex(mapper.GetOrAdd(b.PlayerId));
+                if (idx != -1)
                 {
-                    if (Enemies[i].PlayerId == mapper.GetOrAdd(b.PlayerId))
-                    {
-                        Enemies[i].OwnedBerries = b.Total;
-                        Enemies[i].SpentBerries = b.Spent;
-                        Enemies[i].GainedBerries = b.Gained;
-                        break;
-                    }
+                    Enemies[idx].OwnedBerries = b.Total;
+                    Enemies[idx].SpentBerries = b.Spent;
+                    Enemies[idx].GainedBerries = b.Gained;
                 }
             }
         }
@@ -36,7 +33,7 @@ public partial struct SimGameState
             if (PomCount >= Poms.Length)
                 Array.Resize(ref Poms, Poms.Length == 0 ? 100 : Poms.Length * 2);
 
-            Poms[PomCount++] = SimPom.FromPom(p, mapper);
+            AddPom(SimPom.FromPom(p, mapper));
         }
     }
 }

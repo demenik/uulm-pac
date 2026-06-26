@@ -14,7 +14,7 @@ public partial struct SimGameState
     )
     {
         int myBerries =
-            playerId == Player.PlayerId ? Player.OwnedBerries : GetEnemyBerries(playerId);
+            playerId == Player.PlayerId ? Player.OwnedBerries : GetPlayer(playerId).OwnedBerries;
         int waterRouteCost = WaterRouteToll;
 
         for (int i = 0; i < PomCount; i++)

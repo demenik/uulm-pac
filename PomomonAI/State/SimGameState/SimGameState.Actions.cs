@@ -18,14 +18,9 @@ public partial struct SimGameState
                 Player.PassedThisPhase = true;
             else
             {
-                for (int i = 0; i < EnemyCount; i++)
-                {
-                    if (Enemies[i].PlayerId == playerId)
-                    {
-                        Enemies[i].PassedThisPhase = true;
-                        break;
-                    }
-                }
+                var idx = GetEnemyIndex(playerId);
+                if (idx != -1)
+                    Enemies[idx].PassedThisPhase = true;
             }
             return;
         }
@@ -68,58 +63,55 @@ public partial struct SimGameState
         }
         else
         {
-            for (int i = 0; i < EnemyCount; i++)
+            var idx = GetEnemyIndex(playerId);
+            if (idx != -1)
             {
-                if (Enemies[i].PlayerId == playerId)
-                {
-                    if (totalCost > Enemies[i].OwnedBerries)
-                        return;
+                if (totalCost > Enemies[idx].OwnedBerries)
+                    return;
 
-                    Enemies[i].OwnedBerries -= totalCost;
-                    Enemies[i].SpentBerries += totalCost;
-                    break;
-                }
+                Enemies[idx].OwnedBerries -= totalCost;
+                Enemies[idx].SpentBerries += totalCost;
             }
         }
 
         for (int i = 0; i < action.PlaceWaterCount && PomCount < Poms.Length; i++)
-        {
-            Poms[PomCount++] = new SimPom
-            {
-                PomId = (short)(1000 + PomCount),
-                OwnerId = playerId,
-                Type = PomType.WATER,
-                X = action.PlaceX,
-                Y = action.PlaceY,
-                Fed = true,
-            };
-        }
+            AddPom(
+                new SimPom
+                {
+                    PomId = (short)(1000 + PomCount),
+                    OwnerId = playerId,
+                    Type = PomType.WATER,
+                    X = action.PlaceX,
+                    Y = action.PlaceY,
+                    Fed = true,
+                }
+            );
 
         for (int i = 0; i < action.PlacePlantCount && PomCount < Poms.Length; i++)
-        {
-            Poms[PomCount++] = new SimPom
-            {
-                PomId = (short)(1000 + PomCount),
-                OwnerId = playerId,
-                Type = PomType.PLANT,
-                X = action.PlaceX,
-                Y = action.PlaceY,
-                Fed = true,
-            };
-        }
+            AddPom(
+                new SimPom
+                {
+                    PomId = (short)(1000 + PomCount),
+                    OwnerId = playerId,
+                    Type = PomType.PLANT,
+                    X = action.PlaceX,
+                    Y = action.PlaceY,
+                    Fed = true,
+                }
+            );
 
         for (int i = 0; i < action.PlaceFireCount && PomCount < Poms.Length; i++)
-        {
-            Poms[PomCount++] = new SimPom
-            {
-                PomId = (short)(1000 + PomCount),
-                OwnerId = playerId,
-                Type = PomType.FIRE,
-                X = action.PlaceX,
-                Y = action.PlaceY,
-                Fed = true,
-            };
-        }
+            AddPom(
+                new SimPom
+                {
+                    PomId = (short)(1000 + PomCount),
+                    OwnerId = playerId,
+                    Type = PomType.FIRE,
+                    X = action.PlaceX,
+                    Y = action.PlaceY,
+                    Fed = true,
+                }
+            );
     }
 
     /// <summary> Applies a simulated movement action to update this state. </summary>
@@ -154,18 +146,21 @@ public partial struct SimGameState
                 else
                 {
                     bool found = false;
-                    for (int i = 0; i < EnemyCount; i++)
+                    if (playerId >= 0 && playerId < 4)
                     {
-                        if (Enemies[i].PlayerId == playerId)
+                        var idx = GetEnemyIndex(playerId);
+                        if (idx != -1)
                         {
-                            if (toll > Enemies[i].OwnedBerries) return;
-                            Enemies[i].OwnedBerries -= toll;
-                            Enemies[i].SpentBerries += toll;
+                            if (toll > Enemies[idx].OwnedBerries)
+                                return;
+
+                            Enemies[idx].OwnedBerries -= toll;
+                            Enemies[idx].SpentBerries += toll;
                             found = true;
-                            break;
                         }
                     }
-                    if (!found) return;
+                    if (!found)
+                        return;
                 }
                 MarkWaterRoutePaid(routeId);
             }

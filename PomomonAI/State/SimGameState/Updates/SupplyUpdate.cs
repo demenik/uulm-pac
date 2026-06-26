@@ -22,16 +22,13 @@ public partial struct SimGameState
             else
             {
                 bool found = false;
-                for (int i = 0; i < EnemyCount; i++)
+                int idx = GetEnemyIndex(mapper.GetOrAdd(b.PlayerId));
+                if (idx != -1)
                 {
-                    if (Enemies[i].PlayerId == mapper.GetOrAdd(b.PlayerId))
-                    {
-                        Enemies[i].OwnedBerries = b.Total;
-                        Enemies[i].SpentBerries = b.Spent;
-                        Enemies[i].GainedBerries = b.Gained;
-                        found = true;
-                        break;
-                    }
+                    Enemies[idx].OwnedBerries = b.Total;
+                    Enemies[idx].SpentBerries = b.Spent;
+                    Enemies[idx].GainedBerries = b.Gained;
+                    found = true;
                 }
 
                 if (!found)
@@ -39,14 +36,16 @@ public partial struct SimGameState
                     if (EnemyCount >= Enemies.Length)
                         Array.Resize(ref Enemies, Enemies.Length == 0 ? 4 : Enemies.Length * 2);
 
-                    Enemies[EnemyCount++] = new SimPlayer
-                    {
-                        PlayerId = mapper.GetOrAdd(b.PlayerId),
-                        OwnedBerries = b.Total,
-                        SpentBerries = b.Spent,
-                        GainedBerries = b.Gained,
-                        IsDisqualified = false,
-                    };
+                    AddEnemy(
+                        new SimPlayer
+                        {
+                            PlayerId = mapper.GetOrAdd(b.PlayerId),
+                            OwnedBerries = b.Total,
+                            SpentBerries = b.Spent,
+                            GainedBerries = b.Gained,
+                            IsDisqualified = false,
+                        }
+                    );
                 }
             }
         }
@@ -57,7 +56,7 @@ public partial struct SimGameState
             if (PomCount >= Poms.Length)
                 Array.Resize(ref Poms, Poms.Length == 0 ? 100 : Poms.Length * 2);
 
-            Poms[PomCount++] = SimPom.FromPom(p, mapper);
+            AddPom(SimPom.FromPom(p, mapper));
         }
     }
 }

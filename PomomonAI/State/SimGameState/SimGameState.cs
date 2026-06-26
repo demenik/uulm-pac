@@ -35,6 +35,12 @@ public partial struct SimGameState
     /// <summary> Current game phase. </summary>
     public PhaseType CurrentPhase;
 
+    /// <summary> Maps PlayerId to index in Enemies array. Size 4. </summary>
+    public byte[] EnemyIndexMap;
+
+    /// <summary> Maps PomId to index in Poms array. Size 256. </summary>
+    public short[] PomIndexMap;
+
     /// <summary> Bitmask for paid water routes (IDs 0-63). </summary>
     public ulong PaidWaterRoutes0;
 
@@ -93,6 +99,11 @@ public partial struct SimGameState
         TerritoryCount = 0;
         CurrentPhase = PhaseType.SUPPLY_PHASE;
         Player = new SimPlayer { PlayerId = -1 };
+
+        EnemyIndexMap = new byte[16];
+        PomIndexMap = new short[4096];
+        Array.Fill(EnemyIndexMap, (byte)255);
+        Array.Fill(PomIndexMap, (short)-1);
     }
 
     /// <summary> Fast-clones this state into a pre-allocated target (no heap alloc). </summary>
@@ -111,5 +122,7 @@ public partial struct SimGameState
         Enemies.AsSpan(0, EnemyCount).CopyTo(target.Enemies);
         Poms.AsSpan(0, PomCount).CopyTo(target.Poms);
         Territories.AsSpan(0, TerritoryCount).CopyTo(target.Territories);
+        EnemyIndexMap.AsSpan().CopyTo(target.EnemyIndexMap);
+        PomIndexMap.AsSpan().CopyTo(target.PomIndexMap);
     }
 }

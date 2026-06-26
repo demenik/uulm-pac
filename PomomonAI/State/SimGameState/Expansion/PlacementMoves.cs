@@ -17,7 +17,7 @@ public partial struct SimGameState
         int myBerries =
             Player.PlayerId == playerId
                 ? Player.OwnedBerries
-                : GetEnemyBerries(playerId);
+                : GetPlayer(playerId).OwnedBerries;
 
         int costWater = CostWater;
         int costPlant = CostPlant;

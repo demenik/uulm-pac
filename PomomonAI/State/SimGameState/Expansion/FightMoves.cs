@@ -69,14 +69,4 @@ public partial struct SimGameState
             }
         }
     }
-
-    private int GetEnemyBerries(short playerId)
-    {
-        for (int i = 0; i < EnemyCount; i++)
-        {
-            if (Enemies[i].PlayerId == playerId)
-                return Enemies[i].OwnedBerries;
-        }
-        return 0;
-    }
 }

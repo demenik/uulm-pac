@@ -24,14 +24,14 @@ public partial struct SimGameState
     )
     {
         action = default;
-        if (IsPlayerDisqualified(playerId))
+        if (GetPlayer(playerId).IsDisqualified)
             return false;
 
         config ??= MatchConfig.Default;
         boardConfig ??= BoardConfig.Default;
         random ??= Random.Shared;
 
-        int remainingBerries = GetPlayerBerries(playerId);
+        int remainingBerries = GetPlayer(playerId).OwnedBerries;
         int waterRouteToll = config.Economy.Cost.WaterRoutes;
 
         Span<int> myPomIndices = stackalloc int[PomCount];

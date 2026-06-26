@@ -19,7 +19,7 @@ public partial struct SimGameState
     )
     {
         action = default;
-        if (IsPlayerDisqualified(playerId))
+        if (GetPlayer(playerId).IsDisqualified)
             return false;
 
         random ??= Random.Shared;
@@ -36,18 +36,7 @@ public partial struct SimGameState
             matrixSize <= 16384 ? stackalloc int[matrixSize] : new int[matrixSize];
         playerPomCounts.Clear();
 
-        int GetPlayerIndex(short id)
-        {
-            if (id == playerId)
-                return 0;
-            for (int i = 0; i < enemyCount; i++)
-            {
-                if (enemies[i].PlayerId == id)
-                    return i + 1;
-            }
-            return -1;
-        }
-
+        SimGameState state = this;
         for (int i = 0; i < PomCount; i++)
         {
             var pom = Poms[i];

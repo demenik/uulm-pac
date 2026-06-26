@@ -32,14 +32,9 @@ public partial struct SimGameState
             }
             else
             {
-                for (int i = 0; i < EnemyCount; i++)
-                {
-                    if (Enemies[i].PlayerId == mappedElim)
-                    {
-                        Enemies[i].IsDisqualified = true;
-                        break;
-                    }
-                }
+                int idx = GetEnemyIndex(mappedElim);
+                if (idx != -1)
+                    Enemies[idx].IsDisqualified = true;
             }
         }
     }

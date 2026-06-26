@@ -39,13 +39,13 @@ public partial struct SimGameState
     )
     {
         action = default;
-        if (IsPlayerDisqualified(playerId))
+        if (GetPlayer(playerId).IsDisqualified)
             return false;
 
         config ??= MatchConfig.Default;
         random ??= Random.Shared;
 
-        int remainingBerries = GetPlayerBerries(playerId);
+        int remainingBerries = GetPlayer(playerId).OwnedBerries;
 
         int minCost = Math.Min(CostWater, Math.Min(CostPlant, CostFire));
         if (remainingBerries < minCost)

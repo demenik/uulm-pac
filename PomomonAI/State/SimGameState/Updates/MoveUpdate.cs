@@ -18,15 +18,12 @@ public partial struct SimGameState
             }
             else
             {
-                for (int i = 0; i < EnemyCount; i++)
+                int idx = GetEnemyIndex(mapper.GetOrAdd(b.PlayerId));
+                if (idx != -1)
                 {
-                    if (Enemies[i].PlayerId == mapper.GetOrAdd(b.PlayerId))
-                    {
-                        Enemies[i].OwnedBerries = b.Total;
-                        Enemies[i].SpentBerries = b.Spent;
-                        Enemies[i].GainedBerries = b.Gained;
-                        break;
-                    }
+                    Enemies[idx].OwnedBerries = b.Total;
+                    Enemies[idx].SpentBerries = b.Spent;
+                    Enemies[idx].GainedBerries = b.Gained;
                 }
             }
         }
@@ -34,14 +31,9 @@ public partial struct SimGameState
         // Apply moved poms
         foreach (var p in moveUpdate.Poms)
         {
-            for (int i = 0; i < PomCount; i++)
-            {
-                if (Poms[i].PomId == mapper.GetOrAdd(p.PomId))
-                {
-                    Poms[i] = SimPom.FromPom(p, mapper);
-                    break;
-                }
-            }
+            int idx = GetPomIndex(mapper.GetOrAdd(p.PomId));
+            if (idx != -1)
+                Poms[idx] = SimPom.FromPom(p, mapper);
         }
     }
 }

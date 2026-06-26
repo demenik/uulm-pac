@@ -18,20 +18,7 @@ public partial struct SimGameState
     {
         int count = 0;
 
-        bool passed = Player.PlayerId == playerId ? Player.PassedThisPhase : false;
-        if (!passed)
-        {
-            for (int i = 0; i < EnemyCount; i++)
-            {
-                if (Enemies[i].PlayerId == playerId)
-                {
-                    passed = Enemies[i].PassedThisPhase;
-                    break;
-                }
-            }
-        }
-
-        if (passed)
+        if (GetPlayer(playerId).PassedThisPhase)
             return 0;
 
         if (buffer.Length > 0)

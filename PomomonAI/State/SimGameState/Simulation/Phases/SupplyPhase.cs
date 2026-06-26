@@ -21,14 +21,9 @@ public partial struct SimGameState
                 if (ownerId == Player.PlayerId) idx = 0;
                 else
                 {
-                    for (int e = 0; e < EnemyCount; e++)
-                    {
-                        if (Enemies[e].PlayerId == ownerId)
-                        {
-                            idx = e + 1;
-                            break;
-                        }
-                    }
+                    int eIdx = GetEnemyIndex(ownerId);
+                    if (eIdx != -1)
+                        idx = eIdx + 1;
                 }
 
                 if (idx != -1)
@@ -73,14 +68,9 @@ public partial struct SimGameState
             if (ownerId == Player.PlayerId) idx = 0;
             else
             {
-                for (int e = 0; e < EnemyCount; e++)
-                {
-                    if (Enemies[e].PlayerId == ownerId)
-                    {
-                        idx = e + 1;
-                        break;
-                    }
-                }
+                int eIdx = GetEnemyIndex(ownerId);
+                if (eIdx != -1)
+                    idx = eIdx + 1;
             }
 
             if (idx == -1) continue;

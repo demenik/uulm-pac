@@ -90,14 +90,9 @@ public partial struct SimGameState
                 requiredBerries[0] += hunger;
             else
             {
-                for (int e = 0; e < EnemyCount; e++)
-                {
-                    if (Enemies[e].PlayerId == Poms[i].OwnerId)
-                    {
-                        requiredBerries[e + 1] += hunger;
-                        break;
-                    }
-                }
+                int idx = GetEnemyIndex(Poms[i].OwnerId);
+                if (idx != -1)
+                    requiredBerries[idx + 1] += hunger;
             }
         }
 
