@@ -2,75 +2,13 @@ using System.Diagnostics;
 using PomomonAI.State;
 using PomomonShared.Models;
 using PomomonAI.Tools;
-using PomomonAI.Configuration;
 
 namespace PomomonAI.MCTS;
 
-/// <summary>
-/// Manages the MCTS/DUCT execution, handling the 950ms time constraint using batch-checking,
-/// and orchestrates root parallelization across multiple threads.
-/// </summary>
-public class MctsSearchManager
+public partial class MctsSearchManager
 {
-    /// <summary>
-    /// If false, detailed MCTS round statistics are suppressed.
-    /// </summary>
-    public static bool EnableLogging { get; set; } = true;
-
-    private long _timeLimitTicks;
-    private readonly int _batchSize;
-    private readonly MctsTree[] _trees;
-
-    private SimGameState[]? _threadRootStates;
-    private SimGameState[]? _threadScratchStates;
-    private Action[][]? _threadActionLookupTables;
-    private int[]? _threadActionCounts;
-    private Random[]? _threadRandoms;
     private readonly object _searchLock = new object();
     private volatile bool _stopSearch;
-
-    private readonly int? _seed;
-
-    private readonly HeuristicWeights _weights;
-
-    /// <summary>
-    /// Initializes a new instance of the MctsSearchManager, pre-allocating MCTS trees for each thread.
-    /// </summary>
-    /// <param name="timeLimitMs">Maximum computation time in milliseconds (e.g., 950).</param>
-    /// <param name="batchSize">How many iterations to run before checking the stopwatch.</param>
-    /// <param name="threadCount">The number of threads to use for root parallelization. Defaults to Environment.ProcessorCount if null.</param>
-    /// <param name="maxNodesPerTree">The maximum number of nodes allocated for each thread's MCTS tree.</param>
-    /// <param name="seed">Optional seed for deterministic random number generation (used for testing).</param>
-    /// <param name="weights">Optional heuristic weights. Defaults to HeuristicWeights.Default if null.</param>
-    public MctsSearchManager(
-        int timeLimitMs = 950,
-        int batchSize = 50,
-        int? threadCount = null,
-        int maxNodesPerTree = 500000,
-        int? seed = null,
-        HeuristicWeights? weights = null
-    )
-    {
-        _weights = weights ?? HeuristicWeights.Default;
-        int actualThreadCount = threadCount ?? Environment.ProcessorCount;
-
-        // Convert milliseconds to Stopwatch ticks
-        _timeLimitTicks = timeLimitMs * Stopwatch.Frequency / 1000;
-        _batchSize = batchSize;
-        _seed = seed;
-
-        _trees = new MctsTree[actualThreadCount];
-        for (int i = 0; i < actualThreadCount; i++)
-        {
-            _trees[i] = new MctsTree(maxNodesPerTree);
-        }
-    }
-
-    /// <summary>
-    /// Sets the time limit for the MCTS search.
-    /// </summary>
-    /// <param name="timeLimitMs">Maximum computation time in milliseconds.</param>
-    public void SetTimeLimitMs(int timeLimitMs) => _timeLimitTicks = timeLimitMs * Stopwatch.Frequency / 1000;
 
     /// <summary>
     /// Executes the parallel DUCT search and ensures it stops strictly within the time limit.
@@ -311,94 +249,5 @@ public class MctsSearchManager
 
             return (pv, stats);
         }
-    }
-
-    private (int iterations, int maxDepth) RunSingleTreeSearch(
-        MctsTree tree,
-        SimGameState rootState,
-        SimGameState scratchState,
-        long startTicks,
-        short playerId,
-        MatchConfig matchConfig,
-        BoardConfig boardConfig,
-        Action[] actionLookupTable,
-        ref int actionCount,
-        Random random
-    )
-    {
-        tree.Reset();
-        int iterations = 0;
-        int maxDepth = 0;
-
-        int rootIdx = tree.AllocateNode(-1, -1);
-        if (rootIdx == -1)
-            return (0, 0);
-
-        while (true)
-        {
-            if (_stopSearch)
-                break;
-
-            if (iterations > 0 && iterations % _batchSize == 0)
-            {
-                long currentTicks = Stopwatch.GetTimestamp();
-                if (currentTicks - startTicks >= _timeLimitTicks)
-                {
-                    _stopSearch = true;
-                    break;
-                }
-            }
-
-            rootState.DeepCloneTo(ref scratchState);
-
-            // MCTS Selection
-            int currentIdx = rootIdx;
-            int currentDepth = 0;
-            var nodes = tree.Nodes;
-
-            while (nodes[currentIdx].FirstChildIndex != -1)
-            {
-                int nextIdx = MctsSelector.SelectChild(tree, currentIdx);
-                var move = actionLookupTable[nodes[nextIdx].MoveIndex];
-                scratchState.ApplyAction(playerId, ref move, matchConfig, random);
-                currentIdx = nextIdx;
-                currentDepth++;
-
-                if (nodes[currentIdx].Visits == 0)
-                    break;
-            }
-
-            // Expansion
-            if (nodes[currentIdx].FirstChildIndex == -1 && (nodes[currentIdx].Visits > 0 || currentIdx == rootIdx))
-            {
-                MctsExpander.Expand(tree, currentIdx, ref scratchState, playerId, matchConfig, actionLookupTable, ref actionCount);
-                if (nodes[currentIdx].FirstChildIndex != -1)
-                {
-                    currentIdx = nodes[currentIdx].FirstChildIndex;
-                    var move = actionLookupTable[nodes[currentIdx].MoveIndex];
-                    scratchState.ApplyAction(playerId, ref move, matchConfig, random);
-                    currentDepth++;
-                }
-            }
-
-            if (currentDepth > maxDepth) maxDepth = currentDepth;
-
-            // Simulation
-            double value = MctsSimulator.RunRollout(
-                ref scratchState,
-                matchConfig,
-                boardConfig,
-                50,
-                random,
-                _weights
-            );
-
-            // MCTS Backpropagation
-            MctsBackpropagator.Backpropagate(tree, currentIdx, (float)value);
-
-            iterations++;
-        }
-
-        return (iterations, maxDepth);
     }
 }
