@@ -18,8 +18,7 @@ public class ApplyActionTests
         short ownerId = (short)Random.Shared.Next(1, 10000);
         short pomId = (short)Random.Shared.Next(1, 10000);
 
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 });
 
         var action = new Action
         {
@@ -47,8 +46,7 @@ public class ApplyActionTests
         short otherPlayerId = (short)Random.Shared.Next(1, 10000);
         short pomId = (short)Random.Shared.Next(1, 10000);
 
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 });
 
         var action = new Action
         {
@@ -77,8 +75,7 @@ public class ApplyActionTests
         short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Player = new SimPlayer { PlayerId = ownerId, OwnedBerries = 10, SpentBerries = 0 };
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 });
 
         SimGameState.InitializeWaterRoutes(new List<List<Coordinate>>
         {
@@ -118,8 +115,7 @@ public class ApplyActionTests
         short pomId = (short)Random.Shared.Next(1, 10000);
 
         state.Player = new SimPlayer { PlayerId = ownerId, OwnedBerries = 10, SpentBerries = 0 };
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = ownerId, X = 1, Y = 1 });
 
         SimGameState.InitializeWaterRoutes(new List<List<Coordinate>>
         {
@@ -169,9 +165,8 @@ public class ApplyActionTests
         short attackerId = (short)Random.Shared.Next(1, 10000);
         short defenderId = (short)Random.Shared.Next(1, 10000);
 
-        state.Poms[0] = new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 2, Y = 2 };
-        state.Poms[1] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 2, Y = 2 };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 2, Y = 2 });
+        state.AddPom(new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 2, Y = 2 });
 
         SimGameState.TerrainTypeMap = new Dictionary<(int, int), TerrainType>();
         SimGameState.TerrainTypeMap[(2, 2)] = TerrainType.SAVANNA;
@@ -202,8 +197,7 @@ public class ApplyActionTests
         short ownerId = (short)Random.Shared.Next(1, 10000);
         short pomId = (short)Random.Shared.Next(1, 10000);
 
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = ownerId, X = 0, Y = 0 };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = ownerId, X = 0, Y = 0 });
 
         var action = new Action
         {
@@ -317,9 +311,8 @@ public class ApplyActionTests
         short aiPlayerId = (short)Random.Shared.Next(1, 10000);
         short enemyPlayerId = (short)Random.Shared.Next(1, 10000);
         var state = Helpers.CreateEmptyState(PhaseType.SUPPLY_PHASE, 2, 10, 5);
-        state.EnemyCount = 1;
         state.Player = new SimPlayer { PlayerId = aiPlayerId, OwnedBerries = 10 };
-        state.Enemies[0] = new SimPlayer { PlayerId = enemyPlayerId, OwnedBerries = 8, SpentBerries = 0 };
+        state.AddEnemy(new SimPlayer { PlayerId = enemyPlayerId, OwnedBerries = 8, SpentBerries = 0 });
 
         var config = MatchConfig.Default;
         config.Poms[PomType.PLANT].Cost = 3;
@@ -359,20 +352,18 @@ public class ApplyActionTests
         short p2Id = 2;
 
         state.Player = new SimPlayer { PlayerId = p1Id };
-        state.Enemies[0] = new SimPlayer { PlayerId = p2Id };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = p2Id });
 
         state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
         SimGameState.TerritoryIndexMap[(2, 2)] = 0;
         state.TerritoryCount = 1;
 
         // Player 1 has 3 Poms on (2,2)
-        state.Poms[0] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
-        state.Poms[1] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
-        state.Poms[2] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.AddPom(new SimPom { OwnerId = p1Id, X = 2, Y = 2 });
+        state.AddPom(new SimPom { OwnerId = p1Id, X = 2, Y = 2 });
+        state.AddPom(new SimPom { OwnerId = p1Id, X = 2, Y = 2 });
         // Player 2 has 1 Pom on (2,2)
-        state.Poms[3] = new SimPom { OwnerId = p2Id, X = 2, Y = 2 };
-        state.PomCount = 4;
+        state.AddPom(new SimPom { OwnerId = p2Id, X = 2, Y = 2 });
 
         var config = MatchConfig.Default;
         config.Match.PomsToCaptureTile = new Dictionary<TileType, int> { { TileType.NORMAL, 2 } };
@@ -390,20 +381,18 @@ public class ApplyActionTests
         short p2Id = 2;
 
         state.Player = new SimPlayer { PlayerId = p1Id };
-        state.Enemies[0] = new SimPlayer { PlayerId = p2Id };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = p2Id });
 
         state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
         SimGameState.TerritoryIndexMap[(2, 2)] = 0;
         state.TerritoryCount = 1;
 
         // Player 1 has 2 Poms on (2,2)
-        state.Poms[0] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
-        state.Poms[1] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
+        state.AddPom(new SimPom { OwnerId = p1Id, X = 2, Y = 2 });
+        state.AddPom(new SimPom { OwnerId = p1Id, X = 2, Y = 2 });
         // Player 2 has 2 Poms on (2,2)
-        state.Poms[2] = new SimPom { OwnerId = p2Id, X = 2, Y = 2 };
-        state.Poms[3] = new SimPom { OwnerId = p2Id, X = 2, Y = 2 };
-        state.PomCount = 4;
+        state.AddPom(new SimPom { OwnerId = p2Id, X = 2, Y = 2 });
+        state.AddPom(new SimPom { OwnerId = p2Id, X = 2, Y = 2 });
 
         var config = MatchConfig.Default;
         config.Match.PomsToCaptureTile = new Dictionary<TileType, int> { { TileType.NORMAL, 2 } };
@@ -422,17 +411,15 @@ public class ApplyActionTests
         short p2Id = 2;
 
         state.Player = new SimPlayer { PlayerId = p1Id };
-        state.Enemies[0] = new SimPlayer { PlayerId = p2Id };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = p2Id });
 
         state.Territories[0] = new SimTerritory { X = 2, Y = 2, OwnerId = p2Id, TileType = TileType.NORMAL };
         SimGameState.TerritoryIndexMap[(2, 2)] = 0;
         state.TerritoryCount = 1;
 
         // Player 1 has 2 Poms on (2,2)
-        state.Poms[0] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
-        state.Poms[1] = new SimPom { OwnerId = p1Id, X = 2, Y = 2 };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { OwnerId = p1Id, X = 2, Y = 2 });
+        state.AddPom(new SimPom { OwnerId = p1Id, X = 2, Y = 2 });
 
         var config = MatchConfig.Default;
         config.Match.PomsToCaptureTile = new Dictionary<TileType, int> { { TileType.NORMAL, 3 } };

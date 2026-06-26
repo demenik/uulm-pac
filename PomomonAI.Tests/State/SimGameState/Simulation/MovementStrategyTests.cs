@@ -74,8 +74,7 @@ public class MovementStrategyTests
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
         short pomId = (short)Random.Shared.Next(1, 10000);
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER });
 
         var (config, board) = CreateConfigs();
 
@@ -103,8 +102,7 @@ public class MovementStrategyTests
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
         short pomId = (short)Random.Shared.Next(1, 10000);
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER, ActedThisPhase = true };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER, ActedThisPhase = true });
 
         var (config, board) = CreateConfigs();
 
@@ -126,14 +124,12 @@ public class MovementStrategyTests
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
 
         var pomToMove = (short)Random.Shared.Next(1, 10000);
-        state.Poms[0] = new SimPom { PomId = pomToMove, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
+        state.AddPom(new SimPom { PomId = pomToMove, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER });
 
         // Target territory (1,0) is already full (limit 5)
         for (int i = 1; i <= 5; i++)
-        {
-            state.Poms[i] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
-        }
-        state.PomCount = 6;
+            state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER });
+
         state.Territories[0] = new SimTerritory { X = 1, Y = 0 };
         state.TerritoryCount = 1;
 
@@ -170,8 +166,7 @@ public class MovementStrategyTests
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 1 }; // toll is 2, so cannot afford
 
         short pomId = (short)Random.Shared.Next(1, 10000);
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER });
 
         var (config, board) = CreateConfigs();
 
@@ -225,8 +220,7 @@ public class MovementStrategyTests
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 1 }; // Cannot afford toll
 
         short pomId = (short)Random.Shared.Next(1, 10000);
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = aiId, X = 1, Y = 0, Type = PomType.WATER });
 
         var (config, board) = CreateConfigs();
 
@@ -271,8 +265,7 @@ public class MovementStrategyTests
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId, OwnedBerries = 10 };
         short pomId = (short)Random.Shared.Next(1, 10000);
-        state.Poms[0] = new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = pomId, OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER });
 
         var config = MatchConfig.Default;
         var board = new BoardConfig

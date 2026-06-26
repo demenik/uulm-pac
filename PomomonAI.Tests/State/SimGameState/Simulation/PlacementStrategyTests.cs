@@ -95,10 +95,9 @@ public class PlacementStrategyTests
         state.TerritoryCount = 1;
 
         // Current Poms: 3 Water Poms already on (2,2)
-        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER };
-        state.Poms[1] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER };
-        state.Poms[2] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER };
-        state.PomCount = 3;
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 2, Y = 2, Type = PomType.WATER });
 
         // Static maps: NORMAL limit = 5. So we can add at most 2 new Poms.
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();

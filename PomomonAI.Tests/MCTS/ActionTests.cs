@@ -69,14 +69,9 @@ public class ActionTests
             },
         };
 
-        var poms = new SimPom[]
-        {
-            new SimPom { PomId = mapper.GetOrAdd(pomId1), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER },
-            new SimPom { PomId = mapper.GetOrAdd(pomId2), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER }
-        };
-
-        var state = new SimGameState(new SimPlayer[0], poms, new SimTerritory[0]);
-        state.PomCount = 2;
+        var state = new SimGameState(new SimPlayer[0], new SimPom[10], new SimTerritory[0]);
+        state.AddPom(new SimPom { PomId = mapper.GetOrAdd(pomId1), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = mapper.GetOrAdd(pomId2), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });
 
         var payload = Action.AggregateToPayload(actions, PhaseType.MOVEMENT_PHASE, in state, mapper);
 

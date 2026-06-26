@@ -10,8 +10,7 @@ public class TeamZTests
         var state = Helpers.CreateEmptyState(PhaseType.MOVEMENT_PHASE, 10, 20, 20);
         state.CurrentRound = currentRound;
         state.Player = new SimPlayer { PlayerId = 1 };
-        state.Enemies[0] = new SimPlayer { PlayerId = 2 };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = 2 });
 
         // Setup initial map
         state.Territories[0] = new SimTerritory { X = 0, Y = 0, OwnerId = -1 };
@@ -40,9 +39,8 @@ public class TeamZTests
         var state = CreateState(currentRound: 3);
         var config = CreateConfig(blastOffRound: 5, factor: 0.5f);
 
-        state.Poms[0] = new SimPom { PomId = 100, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE };
-        state.Poms[1] = new SimPom { PomId = 101, OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { PomId = 100, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE });
+        state.AddPom(new SimPom { PomId = 101, OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });
 
         state.AdvancePhase(config, new Random());
 
@@ -56,8 +54,7 @@ public class TeamZTests
         var state = CreateState(currentRound: 10);
         var config = CreateConfig(blastOffRound: 0, factor: 0.5f);
 
-        state.Poms[0] = new SimPom { PomId = 100, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = 100, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE });
 
         state.AdvancePhase(config, new Random());
 
@@ -75,8 +72,7 @@ public class TeamZTests
         var config = CreateConfig(blastOffRound: 5, factor: factor);
 
         for (int i = 0; i < initialPoms; i++)
-            state.Poms[i] = new SimPom { PomId = (short)(100 + i), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER };
-        state.PomCount = initialPoms;
+            state.AddPom(new SimPom { PomId = (short)(100 + i), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });
 
         state.AdvancePhase(config, new Random());
 
@@ -91,13 +87,11 @@ public class TeamZTests
 
         // Territory 0 (Max) has 4 Poms
         for (int i = 0; i < 4; i++)
-            state.Poms[i] = new SimPom { PomId = (short)(100 + i), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER };
+            state.AddPom(new SimPom { PomId = (short)(100 + i), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });
 
         // Territory 1 has 2 Poms
         for (int i = 0; i < 2; i++)
-            state.Poms[4 + i] = new SimPom { PomId = (short)(200 + i), OwnerId = 1, X = 1, Y = 1, Type = PomType.WATER };
-
-        state.PomCount = 6;
+            state.AddPom(new SimPom { PomId = (short)(200 + i), OwnerId = 1, X = 1, Y = 1, Type = PomType.WATER });
 
         state.AdvancePhase(config, new Random());
 
@@ -124,14 +118,12 @@ public class TeamZTests
         var config = CreateConfig(blastOffRound: 5, factor: 0.5f);
 
         // Territory 0 has 2 Poms
-        state.Poms[0] = new SimPom { PomId = 101, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE };
-        state.Poms[1] = new SimPom { PomId = 102, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE };
+        state.AddPom(new SimPom { PomId = 101, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE });
+        state.AddPom(new SimPom { PomId = 102, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE });
 
         // Territory 1 has 2 Poms (Tie)
-        state.Poms[2] = new SimPom { PomId = 103, OwnerId = 1, X = 1, Y = 1, Type = PomType.FIRE };
-        state.Poms[3] = new SimPom { PomId = 104, OwnerId = 1, X = 1, Y = 1, Type = PomType.FIRE };
-
-        state.PomCount = 4;
+        state.AddPom(new SimPom { PomId = 103, OwnerId = 1, X = 1, Y = 1, Type = PomType.FIRE });
+        state.AddPom(new SimPom { PomId = 104, OwnerId = 1, X = 1, Y = 1, Type = PomType.FIRE });
 
         state.AdvancePhase(config, new Random());
 
@@ -146,11 +138,10 @@ public class TeamZTests
         var config = CreateConfig(blastOffRound: 5, factor: 0.5f);
 
         // Territory 0 (Neutral) has 4 Poms (2 from Player 1, 2 from Player 2)
-        state.Poms[0] = new SimPom { PomId = 101, OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER };
-        state.Poms[1] = new SimPom { PomId = 102, OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER };
-        state.Poms[2] = new SimPom { PomId = 201, OwnerId = 2, X = 0, Y = 0, Type = PomType.WATER };
-        state.Poms[3] = new SimPom { PomId = 202, OwnerId = 2, X = 0, Y = 0, Type = PomType.WATER };
-        state.PomCount = 4;
+        state.AddPom(new SimPom { PomId = 101, OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = 102, OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = 201, OwnerId = 2, X = 0, Y = 0, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = 202, OwnerId = 2, X = 0, Y = 0, Type = PomType.WATER });
 
         state.AdvancePhase(config, new Random());
 
@@ -176,11 +167,10 @@ public class TeamZTests
         var config = CreateConfig(blastOffRound: 5, factor: 0.5f);
 
         // Territory 1 (Owned by Player 1) has 4 Poms (2 from Player 1, 2 from Player 2)
-        state.Poms[0] = new SimPom { PomId = 101, OwnerId = 1, X = 1, Y = 1, Type = PomType.PLANT };
-        state.Poms[1] = new SimPom { PomId = 102, OwnerId = 1, X = 1, Y = 1, Type = PomType.PLANT };
-        state.Poms[2] = new SimPom { PomId = 201, OwnerId = 2, X = 1, Y = 1, Type = PomType.PLANT };
-        state.Poms[3] = new SimPom { PomId = 202, OwnerId = 2, X = 1, Y = 1, Type = PomType.PLANT };
-        state.PomCount = 4;
+        state.AddPom(new SimPom { PomId = 101, OwnerId = 1, X = 1, Y = 1, Type = PomType.PLANT });
+        state.AddPom(new SimPom { PomId = 102, OwnerId = 1, X = 1, Y = 1, Type = PomType.PLANT });
+        state.AddPom(new SimPom { PomId = 201, OwnerId = 2, X = 1, Y = 1, Type = PomType.PLANT });
+        state.AddPom(new SimPom { PomId = 202, OwnerId = 2, X = 1, Y = 1, Type = PomType.PLANT });
 
         state.AdvancePhase(config, new Random());
 
@@ -206,12 +196,11 @@ public class TeamZTests
         var config = CreateConfig(blastOffRound: 5, factor: 0.5f);
 
         // Max territory (Neutral) with mixed Pom types from Player 1
-        state.Poms[0] = new SimPom { PomId = 101, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE };
-        state.Poms[1] = new SimPom { PomId = 102, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE };
-        state.Poms[2] = new SimPom { PomId = 103, OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER }; // Only 1 Water -> 0.5 cast to 0
-        state.Poms[3] = new SimPom { PomId = 104, OwnerId = 1, X = 0, Y = 0, Type = PomType.PLANT };
-        state.Poms[4] = new SimPom { PomId = 105, OwnerId = 1, X = 0, Y = 0, Type = PomType.PLANT };
-        state.PomCount = 5;
+        state.AddPom(new SimPom { PomId = 101, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE });
+        state.AddPom(new SimPom { PomId = 102, OwnerId = 1, X = 0, Y = 0, Type = PomType.FIRE });
+        state.AddPom(new SimPom { PomId = 103, OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER }); // Only 1 Water -> 0.5 cast to 0
+        state.AddPom(new SimPom { PomId = 104, OwnerId = 1, X = 0, Y = 0, Type = PomType.PLANT });
+        state.AddPom(new SimPom { PomId = 105, OwnerId = 1, X = 0, Y = 0, Type = PomType.PLANT });
 
         state.AdvancePhase(config, new Random());
 
@@ -239,8 +228,6 @@ public class TeamZTests
     {
         var state = CreateState(currentRound: 5);
         var config = CreateConfig(blastOffRound: 5, factor: 0.5f);
-
-        state.PomCount = 0; // No Poms on the board
 
         state.AdvancePhase(config, new Random());
 

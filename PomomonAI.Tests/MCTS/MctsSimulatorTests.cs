@@ -62,9 +62,8 @@ public class MctsSimulatorTests
         var boardConfig = new BoardConfig { Tiles = new List<Tile>(), GraphEdges = new Dictionary<(int, int), List<(int, int)>>(), WaterRoutes = new List<List<Coordinate>>() };
         var matchConfig = MatchConfig.Default;
 
-        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Player.PlayerId, Type = PomType.WATER, X = 0, Y = 0 };
-        state.Poms[1] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Enemies[0].PlayerId, Type = PomType.WATER, X = 1, Y = 1 };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Player.PlayerId, Type = PomType.WATER, X = 0, Y = 0 });
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Enemies[0].PlayerId, Type = PomType.WATER, X = 1, Y = 1 });
 
         // Don't need to assert exact state, just that it doesn't crash during iteration over players
         var score = MctsSimulator.RunRollout(
@@ -88,8 +87,7 @@ public class MctsSimulatorTests
         var boardConfig = new BoardConfig { Tiles = new List<Tile>(), GraphEdges = new Dictionary<(int, int), List<(int, int)>>(), WaterRoutes = new List<List<Coordinate>>() };
         var matchConfig = MatchConfig.Default;
 
-        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Player.PlayerId, Type = PomType.WATER, X = 0, Y = 0 };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Player.PlayerId, Type = PomType.WATER, X = 0, Y = 0 });
 
         var score = MctsSimulator.RunRollout(
             ref state,
@@ -111,9 +109,8 @@ public class MctsSimulatorTests
         var boardConfig = new BoardConfig { Tiles = new List<Tile>(), GraphEdges = new Dictionary<(int, int), List<(int, int)>>(), WaterRoutes = new List<List<Coordinate>>() };
         var matchConfig = MatchConfig.Default;
 
-        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Player.PlayerId, Type = PomType.WATER, X = 0, Y = 0 };
-        state.Poms[1] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Enemies[0].PlayerId, Type = PomType.FIRE, X = 0, Y = 0 };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Player.PlayerId, Type = PomType.WATER, X = 0, Y = 0 });
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = state.Enemies[0].PlayerId, Type = PomType.FIRE, X = 0, Y = 0 });
 
         var score = MctsSimulator.RunRollout(
             ref state,

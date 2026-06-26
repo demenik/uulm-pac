@@ -68,7 +68,7 @@ public class ArenaRunnerTests
 
         // Reset state
         state.TerritoryCount = 0;
-        state.PomCount = 0;
+
         SimGameState.TotalArenas = 0; // Ignore arenas for this test
 
         state.Player.OwnedBerries = p1Alive ? 10 : 0;
@@ -117,7 +117,6 @@ public class ArenaRunnerTests
 
         state.Territories = new SimTerritory[50];
         state.TerritoryCount = 0;
-        state.PomCount = 0;
 
         // Setup Arenas
         for (int i = 0; i < p1Arenas; i++)
@@ -133,9 +132,9 @@ public class ArenaRunnerTests
 
         // Setup Poms
         for (int i = 0; i < p1Poms; i++)
-            state.Poms[state.PomCount++] = new SimPom { OwnerId = p1 };
+            state.AddPom(new SimPom { OwnerId = p1 });
         for (int i = 0; i < p2Poms; i++)
-            state.Poms[state.PomCount++] = new SimPom { OwnerId = p2 };
+            state.AddPom(new SimPom { OwnerId = p2 });
 
         // Setup Berries
         state.Player.OwnedBerries = p1Berries;

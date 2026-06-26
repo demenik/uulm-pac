@@ -66,8 +66,7 @@ public class ActionGeneratorTests
         short enemyId = (short)Random.Shared.Next(1, 10000);
 
         state.Player = new SimPlayer { PlayerId = playerId, OwnedBerries = 0 };
-        state.Enemies[0] = new SimPlayer { PlayerId = enemyId, OwnedBerries = 5 };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = enemyId, OwnedBerries = 5 });
 
         state.Territories[0] = new SimTerritory { OwnerId = enemyId, X = 2, Y = 2 };
         state.TerritoryCount = 1;
@@ -93,8 +92,7 @@ public class ActionGeneratorTests
         SimGameState.NeighborMap = new Dictionary<(int, int), (int, int)[]>();
         SimGameState.NeighborMap[(2, 2)] = new[] { (2, 1), (3, 2), (2, 3), (1, 2) }; // 4 mock neighbors
 
-        state.Poms[0] = new SimPom { OwnerId = playerId, PomId = pomId, X = 2, Y = 2 };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { OwnerId = playerId, PomId = pomId, X = 2, Y = 2 });
 
         Span<Action> buffer = stackalloc Action[10];
         int count = state.GetPossibleMoves(playerId, config, buffer);
@@ -121,10 +119,9 @@ public class ActionGeneratorTests
         short playerId = (short)Random.Shared.Next(1, 10000);
         short enemyId = (short)Random.Shared.Next(1, 10000);
 
-        state.Poms[0] = new SimPom { OwnerId = playerId, X = 3, Y = 3 };
-        state.Poms[1] = new SimPom { OwnerId = enemyId, X = 3, Y = 3 }; // Target
-        state.Poms[2] = new SimPom { OwnerId = enemyId, X = 4, Y = 4 }; // Not on same tile
-        state.PomCount = 3;
+        state.AddPom(new SimPom { OwnerId = playerId, X = 3, Y = 3 });
+        state.AddPom(new SimPom { OwnerId = enemyId, X = 3, Y = 3 }); // Target
+        state.AddPom(new SimPom { OwnerId = enemyId, X = 4, Y = 4 }); // Not on same tile
 
         Span<Action> buffer = stackalloc Action[10];
         int count = state.GetPossibleMoves(playerId, config, buffer);

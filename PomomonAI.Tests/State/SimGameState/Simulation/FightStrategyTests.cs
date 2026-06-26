@@ -20,23 +20,16 @@ public class FightStrategyTests
         short enemyId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[myPomCount + enemyPomCount + 2], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId };
-        state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = enemyId });
         state.Territories[0] = new SimTerritory { X = 1, Y = 1 };
         SimGameState.TerritoryIndexMap[(1, 1)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
-        int pomIdx = 0;
         for (int i = 0; i < myPomCount; i++)
-        {
-            state.Poms[pomIdx++] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 1, Y = 1, Type = PomType.WATER };
-        }
+            state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 1, Y = 1, Type = PomType.WATER });
         for (int i = 0; i < enemyPomCount; i++)
-        {
-            state.Poms[pomIdx++] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyId, X = 1, Y = 1, Type = PomType.WATER };
-        }
-        state.PomCount = pomIdx;
+            state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyId, X = 1, Y = 1, Type = PomType.WATER });
 
         var random = new Random(42);
         bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
@@ -63,16 +56,14 @@ public class FightStrategyTests
         short enemyId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId };
-        state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = enemyId });
         state.Territories[0] = new SimTerritory { X = x, Y = y };
         SimGameState.TerritoryIndexMap[(x, y)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
-        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = x, Y = y, Type = PomType.WATER };
-        state.Poms[1] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyId, X = x, Y = y, Type = PomType.WATER };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = x, Y = y, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyId, X = x, Y = y, Type = PomType.WATER });
 
         var random = new Random(42);
         bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
@@ -95,22 +86,33 @@ public class FightStrategyTests
 
         state.Player = new SimPlayer { PlayerId = aiId };
         if (enemyRegistered)
-        {
-            state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
-            state.EnemyCount = 1;
-        }
-        else
-        {
-            state.EnemyCount = 0;
-        }
+            state.AddEnemy(new SimPlayer { PlayerId = enemyId });
+
         state.Territories[0] = new SimTerritory { X = 1, Y = 1 };
         SimGameState.TerritoryIndexMap[(1, 1)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
-        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = ownRegistered ? aiId : (short)Random.Shared.Next(1, 10000), X = 1, Y = 1, Type = PomType.WATER };
-        state.Poms[1] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyRegistered ? enemyId : (short)Random.Shared.Next(1, 10000), X = 1, Y = 1, Type = PomType.WATER };
-        state.PomCount = 2;
+        state.AddPom(
+            new SimPom
+            {
+                PomId = (short)Random.Shared.Next(1, 10000),
+                OwnerId = ownRegistered ? aiId : (short)Random.Shared.Next(1, 10000),
+                X = 1,
+                Y = 1,
+                Type = PomType.WATER,
+            }
+        );
+        state.AddPom(
+            new SimPom
+            {
+                PomId = (short)Random.Shared.Next(1, 10000),
+                OwnerId = enemyRegistered ? enemyId : (short)Random.Shared.Next(1, 10000),
+                X = 1,
+                Y = 1,
+                Type = PomType.WATER,
+            }
+        );
 
         var random = new Random(42);
         bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
@@ -128,8 +130,7 @@ public class FightStrategyTests
         short enemyId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId };
-        state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = enemyId });
         state.Territories[0] = new SimTerritory { X = 10, Y = 10 };
         SimGameState.TerritoryIndexMap[(10, 10)] = 0;
         state.TerritoryCount = 1;
@@ -137,9 +138,8 @@ public class FightStrategyTests
         // maxX * maxY * numPlayers = 100 * 100 * 2 = 20000 > 16384
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
-        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 10, Y = 10, Type = PomType.WATER };
-        state.Poms[1] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyId, X = 10, Y = 10, Type = PomType.WATER };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 10, Y = 10, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyId, X = 10, Y = 10, Type = PomType.WATER });
 
         var random = new Random(42);
         bool success = state.TryGetRandomFightAction(aiId, random, out var attack);
@@ -157,26 +157,23 @@ public class FightStrategyTests
         short enemyStrongId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[3], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId };
-        state.Enemies[0] = new SimPlayer { PlayerId = enemyWeakId };
-        state.Enemies[1] = new SimPlayer { PlayerId = enemyStrongId };
-        state.EnemyCount = 2;
+        state.AddEnemy(new SimPlayer { PlayerId = enemyWeakId });
+        state.AddEnemy(new SimPlayer { PlayerId = enemyStrongId });
         state.Territories[0] = new SimTerritory { X = 0, Y = 0 };
         SimGameState.TerritoryIndexMap[(0, 0)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
         // AI has 2 Poms on (0, 0)
-        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
-        state.Poms[1] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER };
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 0, Y = 0, Type = PomType.WATER });
 
         // Enemy Weak has 1 Pom on (0, 0)
-        state.Poms[2] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyWeakId, X = 0, Y = 0, Type = PomType.WATER };
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyWeakId, X = 0, Y = 0, Type = PomType.WATER });
 
         // Enemy Strong has 2 Poms on (0, 0)
-        state.Poms[3] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyStrongId, X = 0, Y = 0, Type = PomType.WATER };
-        state.Poms[4] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyStrongId, X = 0, Y = 0, Type = PomType.WATER };
-
-        state.PomCount = 5;
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyStrongId, X = 0, Y = 0, Type = PomType.WATER });
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyStrongId, X = 0, Y = 0, Type = PomType.WATER });
 
         var random = new Random(42);
 
@@ -195,17 +192,15 @@ public class FightStrategyTests
         short enemyId = (short)Random.Shared.Next(1, 10000);
         var state = new SimGameState(new SimPlayer[2], new SimPom[10], new SimTerritory[5]);
         state.Player = new SimPlayer { PlayerId = aiId };
-        state.Enemies[0] = new SimPlayer { PlayerId = enemyId };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = enemyId });
         state.Territories[0] = new SimTerritory { X = 1, Y = 1 };
         SimGameState.TerritoryIndexMap[(1, 1)] = 0;
         state.TerritoryCount = 1;
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
 
         // AI pom has already acted
-        state.Poms[0] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 1, Y = 1, Type = PomType.WATER, ActedThisPhase = true };
-        state.Poms[1] = new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyId, X = 1, Y = 1, Type = PomType.WATER };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = aiId, X = 1, Y = 1, Type = PomType.WATER, ActedThisPhase = true });
+        state.AddPom(new SimPom { PomId = (short)Random.Shared.Next(1, 10000), OwnerId = enemyId, X = 1, Y = 1, Type = PomType.WATER });
 
         var random = new Random(42);
         bool success = state.TryGetRandomFightAction(aiId, random, out var attack);

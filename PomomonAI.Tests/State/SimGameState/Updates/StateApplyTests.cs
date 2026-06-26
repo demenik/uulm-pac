@@ -77,9 +77,8 @@ public class StateApplyTests
     public void AdvancePhase_ResetsFlagsAndTolls()
     {
         var state = CreateEmptyState();
-        state.Poms[0] = new SimPom { ActedThisPhase = true };
-        state.Poms[1] = new SimPom { ActedThisPhase = true };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { ActedThisPhase = true });
+        state.AddPom(new SimPom { ActedThisPhase = true });
 
         state.PaidWaterRoutes0 = ulong.MaxValue;
         state.PaidWaterRoutes1 = ulong.MaxValue;
@@ -101,8 +100,7 @@ public class StateApplyTests
 
         var state = CreateEmptyState();
         state.Player = new SimPlayer { PlayerId = mapper.GetOrAdd(aiId), OwnedBerries = 0 };
-        state.Poms[0] = new SimPom { PomId = mapper.GetOrAdd(pomIdToMove), OwnerId = mapper.GetOrAdd(aiId), X = 0, Y = 0 };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = mapper.GetOrAdd(pomIdToMove), OwnerId = mapper.GetOrAdd(aiId), X = 0, Y = 0 });
 
         var moveUpdate = new MoveUpdateData
         {
@@ -137,9 +135,8 @@ public class StateApplyTests
         var pomIdCasualty = Guid.NewGuid();
 
         var state = CreateEmptyState();
-        state.Poms[0] = new SimPom { PomId = mapper.GetOrAdd(pomIdSurvivor), OwnerId = mapper.GetOrAdd(aiId), X = 2, Y = 2 };
-        state.Poms[1] = new SimPom { PomId = mapper.GetOrAdd(pomIdCasualty), OwnerId = mapper.GetOrAdd(aiId), X = 2, Y = 2 };
-        state.PomCount = 2;
+        state.AddPom(new SimPom { PomId = mapper.GetOrAdd(pomIdSurvivor), OwnerId = mapper.GetOrAdd(aiId), X = 2, Y = 2 });
+        state.AddPom(new SimPom { PomId = mapper.GetOrAdd(pomIdCasualty), OwnerId = mapper.GetOrAdd(aiId), X = 2, Y = 2 });
 
         var fightUpdate = new FightUpdateData
         {
@@ -169,11 +166,9 @@ public class StateApplyTests
         var pomId = Guid.NewGuid();
 
         var state = CreateEmptyState();
-        state.Enemies[0] = new SimPlayer { PlayerId = mapper.GetOrAdd(enemyId) };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = mapper.GetOrAdd(enemyId) });
 
-        state.Poms[0] = new SimPom { PomId = mapper.GetOrAdd(pomId) };
-        state.PomCount = 1;
+        state.AddPom(new SimPom { PomId = mapper.GetOrAdd(pomId) });
 
         state.Territories[0] = new SimTerritory { X = 1, Y = 1, OwnerId = mapper.GetOrAdd(enemyId) };
         SimGameState.TerritoryIndexMap[(1, 1)] = 0;
@@ -204,8 +199,7 @@ public class StateApplyTests
         var enemyPlayerId = Guid.NewGuid();
 
         var state = CreateEmptyState();
-        state.Enemies[0] = new SimPlayer { PlayerId = mapper.GetOrAdd(enemyPlayerId), OwnedBerries = 10 };
-        state.EnemyCount = 1;
+        state.AddEnemy(new SimPlayer { PlayerId = mapper.GetOrAdd(enemyPlayerId), OwnedBerries = 10 });
 
         var newPomId = Guid.NewGuid();
         var placeUpdate = new PlaceUpdateData

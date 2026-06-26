@@ -20,7 +20,6 @@ public class SimCombatEvaluatorTests
     public void ResolveCombat_NoPoms_ReturnsEarly()
     {
         var state = Helpers.CreateEmptyState(PhaseType.FIGHT_PHASE, 2, 10, 10);
-        state.PomCount = 0;
 
         var action = new Action
         {
@@ -59,15 +58,11 @@ public class SimCombatEvaluatorTests
 
         // Attacker has 10 Fire poms
         for (int i = 0; i < 10; i++)
-        {
-            state.Poms[state.PomCount++] = new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 1, Y = 1 };
-        }
+            state.AddPom(new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 1, Y = 1 });
 
         // Defender has 10 Plant poms
         for (int i = 0; i < 10; i++)
-        {
-            state.Poms[state.PomCount++] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 1, Y = 1 };
-        }
+            state.AddPom(new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 1, Y = 1 });
 
         var action = new Action
         {
@@ -119,15 +114,15 @@ public class SimCombatEvaluatorTests
 
         // Team A (Attacker): 6 Fire, 2 Water
         for (int i = 0; i < 6; i++)
-            state.Poms[state.PomCount++] = new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 2, Y = 2 };
+            state.AddPom(new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 2, Y = 2 });
         for (int i = 0; i < 2; i++)
-            state.Poms[state.PomCount++] = new SimPom { OwnerId = attackerId, Type = PomType.WATER, X = 2, Y = 2 };
+            state.AddPom(new SimPom { OwnerId = attackerId, Type = PomType.WATER, X = 2, Y = 2 });
 
         // Team B (Defender): 1 Fire, 1 Water, 5 Plant
-        state.Poms[state.PomCount++] = new SimPom { OwnerId = defenderId, Type = PomType.FIRE, X = 2, Y = 2 };
-        state.Poms[state.PomCount++] = new SimPom { OwnerId = defenderId, Type = PomType.WATER, X = 2, Y = 2 };
+        state.AddPom(new SimPom { OwnerId = defenderId, Type = PomType.FIRE, X = 2, Y = 2 });
+        state.AddPom(new SimPom { OwnerId = defenderId, Type = PomType.WATER, X = 2, Y = 2 });
         for (int i = 0; i < 5; i++)
-            state.Poms[state.PomCount++] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 2, Y = 2 };
+            state.AddPom(new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 2, Y = 2 });
 
         SimGameState.TerrainTypeMap[(2, 2)] = TerrainType.CANYON;
 
@@ -164,8 +159,8 @@ public class SimCombatEvaluatorTests
         customConfig.Poms[PomType.FIRE].Strength = 1000;
 
         var state = Helpers.CreateEmptyState(PhaseType.FIGHT_PHASE, 2, 10, 10);
-        state.Poms[state.PomCount++] = new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 0, Y = 0 };
-        state.Poms[state.PomCount++] = new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 0, Y = 0 };
+        state.AddPom(new SimPom { OwnerId = attackerId, Type = PomType.FIRE, X = 0, Y = 0 });
+        state.AddPom(new SimPom { OwnerId = defenderId, Type = PomType.PLANT, X = 0, Y = 0 });
 
         var action = new Action { Type = ActionType.Fighting, FightTargetId = defenderId, FightX = 0, FightY = 0 };
         SimGameState.TerrainTypeMap[(0, 0)] = TerrainType.SAVANNA;
