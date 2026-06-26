@@ -65,6 +65,7 @@ public partial class GameManager
     {
         _isInitialized = false;
         IsPaused = false;
+        Mapper.Clear();
         _gameStats.Clear();
         Initialize();
     }
