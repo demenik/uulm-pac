@@ -26,6 +26,12 @@ public class AIConfig
     public int ComplexityFactor { get; set; } = 10;
 
     /// <summary>
+    /// If true, the AI will execute random valid moves instead of running MCTS.
+    /// </summary>
+    [Option('r', "random", Required = false, HelpText = "Use random decision logic instead of MCTS.")]
+    public bool RandomMode { get; set; }
+
+    /// <summary>
     /// Optional specific Session ID to join. If not provided, an algorithmic selection is used.
     /// </summary>
     [Option('s', "session", Required = false, HelpText = "Optional Session ID to join directly.")]

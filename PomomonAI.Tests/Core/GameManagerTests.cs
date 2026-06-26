@@ -257,6 +257,39 @@ public class GameManagerTests
         Assert.True(diffMs <= 50, $"Expected {expectedLimitMs}ms, got {actualTicks / (System.Diagnostics.Stopwatch.Frequency / 1000)}ms");
     }
 
+    [Theory]
+    [InlineData(PhaseType.PLACEMENT_PHASE)]
+    [InlineData(PhaseType.MOVEMENT_PHASE)]
+    [InlineData(PhaseType.FIGHT_PHASE)]
+    public async Task HandleMessageAsync_PhaseStart_RandomMode_ExecutesRandomMovesWithoutError(PhaseType phase)
+    {
+        var config = new AIConfig { ServerUrl = "ws://localhost", Name = "Test", RandomMode = true };
+        var state = new ClientState
+        {
+            PlayerId = Guid.NewGuid(),
+            MatchConfig = MatchConfig.Default,
+            BoardConfig = BoardConfig.Default
+        };
+        var network = new ServerConnectionService(config);
+        var manager = new GameManager(state, network, config, new GameStatisticsTracker(config));
+        manager.Initialize();
+
+        // Add dummy pom so it has something to move/fight
+        manager.SimState.PomCount = 1;
+        manager.SimState.Poms[0] = new SimPom { OwnerId = manager.Mapper.GetOrAdd(state.PlayerId.Value), X = 0, Y = 0 };
+
+        var phaseStart = new PhaseStartData
+        {
+            Phase = phase,
+            ActionEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 5000,
+            PhaseEnd = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 6000,
+            Round = 1
+        };
+
+        var exception = await Record.ExceptionAsync(() => manager.HandleMessageAsync(MessageType.PHASE_START, phaseStart));
+        Assert.Null(exception);
+    }
+
     [Fact]
     public void Initialize_CalculatesDistToArenaMap()
     {

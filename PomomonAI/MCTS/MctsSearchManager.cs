@@ -12,6 +12,11 @@ namespace PomomonAI.MCTS;
 /// </summary>
 public class MctsSearchManager
 {
+    /// <summary>
+    /// If false, detailed MCTS round statistics are suppressed.
+    /// </summary>
+    public static bool EnableLogging { get; set; } = true;
+
     private long _timeLimitTicks;
     private readonly int _batchSize;
     private readonly MctsTree[] _trees;
@@ -301,7 +306,8 @@ public class MctsSearchManager
                 NodesCreated = totalNodes,
                 BestValue = bestActionValue
             };
-            Log.Info(stats.GetLogTable());
+            if (EnableLogging)
+                Log.Info(stats.GetLogTable());
 
             return (pv, stats);
         }
