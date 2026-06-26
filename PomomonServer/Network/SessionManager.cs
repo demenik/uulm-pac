@@ -360,6 +360,12 @@ namespace PomomonServer.Network
                         client.SessionId = Guid.Empty;
                     }
                     await session.RemovePlayerAsync(playerId);
+
+                    if (session.Players.Count == 0)
+                    {
+                        _logger?.LogInformation("Session {SessionId} has no connected clients left. Deleting session.", sessionId);
+                        await session.EndSessionAsync();
+                    }
                 }
 
                 // If they were NOT kicked, we remove their token and player info

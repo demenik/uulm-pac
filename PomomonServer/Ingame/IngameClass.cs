@@ -22,6 +22,8 @@ public class IngameClass
     public IngamePhase? CurrentPhase;
     /// <summary> Stores the current round. </summary>
     public int CurrentRound = 1;
+    /// <summary> Gets or sets the ID of the last remaining active player. </summary>
+    public Guid? LastRemainingPlayerId { get; set; }
 
     /// <summary>
     /// Stores one per-player statistics snapshot for every completed round.
@@ -318,6 +320,17 @@ public class IngameClass
         }
 
         await BroadcastPlayerInfoAsync();
+
+        var activeParticipants = Participants.ToList();
+        if (activeParticipants.Count == 1)
+        {
+            LastRemainingPlayerId = activeParticipants[0].Client.PlayerId;
+            _logger?.LogInformation(
+                "Only one active player left: {PlayerName} ({PlayerId}). Storing as last remaining player.",
+                activeParticipants[0].Client.Name,
+                LastRemainingPlayerId
+            );
+        }
     }
 
     /// <summary>
@@ -461,7 +474,7 @@ public class IngameClass
     {
         return new GameStateData
         {
-            Players = Participants
+            Players = AllParticipants
                 .Select(p => new GameStatePlayer
                 {
                     PlayerId = p.Client.PlayerId,

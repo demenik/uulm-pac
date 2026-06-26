@@ -517,6 +517,13 @@ public class IngameClassTests
 
         Assert.Contains(ingame.Participants, p => p.Client.PlayerId == player1Id);
         Assert.DoesNotContain(ingame.Participants, p => p.Client.PlayerId == player2Id);
+
+        // Verify GameState contains both players (including the eliminated player)
+        var method = typeof(IngameClass).GetMethod("GetCurrentGameState", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var gameState = (GameStateData)method!.Invoke(ingame, null)!;
+        Assert.Equal(2, gameState.Players.Count);
+        Assert.Contains(gameState.Players, p => p.PlayerId == player1Id);
+        Assert.Contains(gameState.Players, p => p.PlayerId == player2Id);
     }
 
     [Fact]
