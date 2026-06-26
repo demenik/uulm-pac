@@ -76,8 +76,8 @@ public partial struct SimGameState
     public void AddPom(SimPom pom)
     {
         Poms[PomCount] = pom;
-        if (pom.PomId >= 0 && pom.PomId < 256)
-            PomIndexMap[pom.PomId] = (byte)PomCount;
+        if (pom.PomId >= 0 && pom.PomId < 4096)
+            PomIndexMap[pom.PomId] = (short)PomCount;
         PomCount++;
     }
 
@@ -85,7 +85,7 @@ public partial struct SimGameState
     public void AddEnemy(SimPlayer enemy)
     {
         Enemies[EnemyCount] = enemy;
-        if (enemy.PlayerId >= 0 && enemy.PlayerId < 4)
+        if (enemy.PlayerId >= 0 && enemy.PlayerId < 16)
             EnemyIndexMap[enemy.PlayerId] = (byte)EnemyCount;
         EnemyCount++;
     }
@@ -102,15 +102,15 @@ public partial struct SimGameState
     public void RemovePomAt(int index)
     {
         short removedId = Poms[index].PomId;
-        if (removedId >= 0 && removedId < 256)
-            PomIndexMap[removedId] = 255;
+        if (removedId >= 0 && removedId < 4096)
+            PomIndexMap[removedId] = -1;
 
         Poms[index] = Poms[PomCount - 1];
         if (index < PomCount - 1)
         {
             short movedId = Poms[index].PomId;
-            if (movedId >= 0 && movedId < 256)
-                PomIndexMap[movedId] = (byte)index;
+            if (movedId >= 0 && movedId < 4096)
+                PomIndexMap[movedId] = (short)index;
         }
         PomCount--;
     }
