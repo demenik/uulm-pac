@@ -29,6 +29,8 @@ namespace PomomonServer.Services
         {
             if (config.Match.MaxRounds <= 0)
                 throw new InvalidDataException("MaxRounds needs to be greater than 0.");
+            if (config.Match.MaxStrikes < 0)
+                throw new InvalidDataException("MaxStrikes must be >= 0.");
             if (config.Match.PomFleeChance < 0f || config.Match.PomFleeChance > 1f)
                 throw new InvalidDataException("PomFleeChance must be between 0 and 1.");
             if (config.BlastOffRound < 0)

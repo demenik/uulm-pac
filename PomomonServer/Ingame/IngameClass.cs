@@ -24,6 +24,12 @@ public class IngameClass
     public int CurrentRound = 1;
     /// <summary> Gets or sets the ID of the last remaining active player. </summary>
     public Guid? LastRemainingPlayerId { get; set; }
+
+    /// <summary>
+    /// Stores one per-player statistics snapshot for every completed round.
+    /// </summary>
+    public Dictionary<int, Dictionary<Guid, RoundPlayerSnapshot>> RoundHistory { get; } = new();
+
     private CancellationTokenSource? _phaseTimerCts;
     private CancellationTokenSource? _actionTimerCts;
     private long _phaseStart;
@@ -98,6 +104,7 @@ public class IngameClass
         }
 
         CurrentRound = 1;
+        RoundHistory.Clear();
         PauseManager.Reset();
 
         var assignments = DistributeStartTerritories();
@@ -561,11 +568,11 @@ public class IngameClass
     /// Gracefully closes the session by disconnecting all players and removing the session from the manager.
     /// This ensures a fresh lobby can be created and player names are freed.
     /// </summary>
-    public void DisconnectAllPlayerAndDeleteSession()
+    public async Task DisconnectAllPlayerAndDeleteSession()
     {
         _logger?.LogInformation("Deleting Session {SessionId}.", _session.Id);
 
-        _session.EndSessionAsync();
+        await _session.EndSessionAsync();
     }
 
     private async Task HandleLeaveSession(ConnectedClient client, LeaveSessionData data)

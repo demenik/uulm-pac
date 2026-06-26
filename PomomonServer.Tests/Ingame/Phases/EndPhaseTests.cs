@@ -458,6 +458,25 @@ public class EndPhaseTests
     }
 
     [Fact]
+    public void RoundHistory_PersistsAcrossEndPhaseInstances()
+    {
+        // Arrange
+        _ingame.CurrentRound = 1;
+        var firstEndPhase = new EndPhase(_ingame, _session);
+        var secondEndPhase = new EndPhase(_ingame, _session);
+
+        // Act
+        firstEndPhase.SaveRoundSnapshot();
+        _ingame.CurrentRound = 2;
+        secondEndPhase.SaveRoundSnapshot();
+
+        // Assert
+        Assert.True(secondEndPhase.RoundHistory.ContainsKey(1));
+        Assert.True(secondEndPhase.RoundHistory.ContainsKey(2));
+        Assert.Equal(2, secondEndPhase.RoundHistory.Count);
+    }
+
+    [Fact]
     public async Task StartAsync_SendsPhaseStartBeforeEndMessage()
     {
         // Arrange

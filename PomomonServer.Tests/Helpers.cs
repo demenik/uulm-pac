@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 using Microsoft.Extensions.Configuration;
@@ -23,6 +22,7 @@ namespace PomomonServer.Tests
             }
 
             var configService = new ConfigService();
+
             configService.LoadConfigPairFromJson(
                 "lobby_test",
                 BoardConfig.Default.ToJson(),

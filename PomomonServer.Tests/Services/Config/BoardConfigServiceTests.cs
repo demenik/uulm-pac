@@ -205,17 +205,15 @@ namespace PomomonServer.Tests
         }
 
         [Fact]
-        public void ParseAndValidate_TooManySameTerrainNeighbors_ThrowsInvalidDataException()
+        public void ParseAndValidate_AdjacentSameTerrain_ThrowsInvalidDataException()
         {
-            // (0,0) neighbors: (1,0), (1,-1), (0,-1), (-1,0), (-1,1), (0,1)
             string json =
                 @"
             {
               ""tiles"": [
                 { ""x"": 0, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" },
                 { ""x"": 1, ""y"": 0, ""terrain"": ""SAVANNA"", ""type"": ""STARTFIELD"" },
-                { ""x"": 0, ""y"": 1, ""terrain"": ""SAVANNA"", ""type"": ""ARENA"" },
-                { ""x"": 1, ""y"": -1, ""terrain"": ""SAVANNA"", ""type"": ""NORMAL"" }
+                { ""x"": 0, ""y"": 1, ""terrain"": ""FOREST"", ""type"": ""ARENA"" }
               ],
               ""waterRoutes"": []
             }";
@@ -223,7 +221,7 @@ namespace PomomonServer.Tests
             var exception = Assert.Throws<InvalidDataException>(() =>
                 BoardConfigValidator.ParseAndValidate(json)
             );
-            Assert.Contains("max 2 are allowed", exception.Message);
+            Assert.Contains("adjacent tile", exception.Message);
         }
 
         [Fact]
