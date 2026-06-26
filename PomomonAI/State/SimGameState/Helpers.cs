@@ -11,6 +11,11 @@ public partial struct SimGameState
             if (idx != 255)
                 return idx;
         }
+
+        for (int i = 0; i < EnemyCount; i++)
+            if (Enemies[i].PlayerId == playerId)
+                return i;
+
         return -1;
     }
 
@@ -23,6 +28,11 @@ public partial struct SimGameState
             if (idx != -1)
                 return idx;
         }
+
+        for (int i = 0; i < PomCount; i++)
+            if (Poms[i].PomId == pomId)
+                return i;
+
         return -1;
     }
 
