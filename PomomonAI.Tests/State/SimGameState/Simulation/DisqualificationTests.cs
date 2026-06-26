@@ -1,7 +1,5 @@
 using PomomonAI.Configuration;
-using PomomonAI.State;
 using PomomonShared.Models;
-using Xunit;
 
 namespace PomomonAI.Tests.State;
 
