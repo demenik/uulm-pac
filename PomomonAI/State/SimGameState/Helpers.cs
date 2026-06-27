@@ -102,8 +102,8 @@ public partial struct SimGameState
     public void RemovePomAt(int index)
     {
         short removedId = Poms[index].PomId;
-        if (removedId >= 0 && removedId < 256)
-            PomIndexMap[removedId] = 255;
+        if (removedId >= 0 && removedId < 4096)
+            PomIndexMap[removedId] = -1;
 
         Poms[index] = Poms[PomCount - 1];
         if (index < PomCount - 1)
