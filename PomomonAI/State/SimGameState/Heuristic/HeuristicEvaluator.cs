@@ -18,6 +18,7 @@ public partial struct SimGameState
         public int PomDistReward;
         public int PomTerrainReward;
         public int TypeAdvantage;
+        public int SecuredArenas;
         public double Score;
     }
 
@@ -121,7 +122,10 @@ public partial struct SimGameState
             );
         }
 
-        CalculatePomFactors(ref myFactors, enemyFactors);
+        Span<bool> isArenaSecured = stackalloc bool[TerritoryCount];
+        isArenaSecured.Clear();
+        CalculateSecuredArenas(ref myFactors, enemyFactors, w, isArenaSecured);
+        CalculatePomFactors(ref myFactors, enemyFactors, isArenaSecured);
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
 
@@ -133,7 +137,8 @@ public partial struct SimGameState
             - w.Starvation * myFactors.MissingBerries
             + w.Dist * myFactors.PomDistReward
             + w.Terrain * myFactors.PomTerrainReward
-            + w.TypeAdv * myFactors.TypeAdvantage;
+            + w.TypeAdv * myFactors.TypeAdvantage
+            + myFactors.SecuredArenas * w.SecuredArena;
 
         for (int i = 0; i < EnemyCount; i++)
         {
@@ -147,7 +152,8 @@ public partial struct SimGameState
                 - w.Starvation * enemyFactors[i].MissingBerries
                 + w.Dist * enemyFactors[i].PomDistReward
                 + w.Terrain * enemyFactors[i].PomTerrainReward
-                + w.TypeAdv * enemyFactors[i].TypeAdvantage;
+                + w.TypeAdv * enemyFactors[i].TypeAdvantage
+                + enemyFactors[i].SecuredArenas * w.SecuredArena;
         }
     }
 

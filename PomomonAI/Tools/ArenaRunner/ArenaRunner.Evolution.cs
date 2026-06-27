@@ -14,21 +14,22 @@ public static partial class ArenaRunner
         int generations = 5;
         Random rnd = new Random(42);
 
-        // Individual: [wArenas, wTiles, wFarms, wPoms, wStarvation, wDist, wTerrain, wTypeAdv]
+        // Individual: [wArenas, wTiles, wFarms, wPoms, wStarvation, wDist, wTerrain, wTypeAdv, wSecuredArena]
         List<double[]> population = new List<double[]>();
         for (int i = 0; i < popSize; i++)
         {
             population.Add(
                 new double[]
                 {
-                    rnd.NextDouble() * 200, // wArenas
-                    rnd.NextDouble() * 50, // wTiles
-                    rnd.NextDouble() * 100, // wFarms
-                    rnd.NextDouble() * 100, // wPoms
-                    rnd.NextDouble() * 100, // wStarvation
-                    rnd.NextDouble() * 50, // wDist
-                    rnd.NextDouble() * 50, // wTerrain
-                    rnd.NextDouble() * 20, // wTypeAdv
+                    rnd.NextDouble() * 1500, // wArenas
+                    rnd.NextDouble() * 100, // wTiles
+                    rnd.NextDouble() * 800, // wFarms
+                    rnd.NextDouble() * 5000, // wPoms
+                    rnd.NextDouble() * 500, // wStarvation
+                    rnd.NextDouble() * 10, // wDist
+                    rnd.NextDouble() * 10, // wTerrain
+                    rnd.NextDouble() * 10, // wTypeAdv
+                    rnd.NextDouble() * 1000, // wSecuredArena
                 }
             );
         }
@@ -95,6 +96,7 @@ public static partial class ArenaRunner
                     bestW[5].ToString("F1"),
                     bestW[6].ToString("F1"),
                     bestW[7].ToString("F1"),
+                    bestW[8].ToString("F1"),
                 }
             );
 
@@ -108,13 +110,13 @@ public static partial class ArenaRunner
             {
                 var parent1 = scoredPop[rnd.Next(elites)].weights;
                 var parent2 = scoredPop[rnd.Next(elites)].weights;
-                var child = new double[8];
-                for (int j = 0; j < 8; j++)
+                var child = new double[9];
+                for (int j = 0; j < 9; j++)
                 {
                     child[j] = rnd.NextDouble() > 0.5 ? parent1[j] : parent2[j];
                     if (rnd.NextDouble() < 0.2) // 20% mutation
                     {
-                        child[j] += (rnd.NextDouble() - 0.5) * 20;
+                        child[j] += child[j] * (rnd.NextDouble() - 0.5) + (rnd.NextDouble() - 0.5) * 2;
                         if (child[j] < 0)
                             child[j] = 0;
                     }
@@ -144,6 +146,7 @@ public static partial class ArenaRunner
                     "wDist",
                     "wTerr",
                     "wTypeAdv",
+                    "wSecArena",
                 },
                 generationResults.ToArray()
             )
@@ -161,5 +164,6 @@ public static partial class ArenaRunner
             Dist = w[5],
             Terrain = w[6],
             TypeAdv = w[7],
+            SecuredArena = w[8],
         };
 }

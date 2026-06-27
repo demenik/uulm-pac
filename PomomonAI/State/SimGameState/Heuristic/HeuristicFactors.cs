@@ -4,6 +4,9 @@ namespace PomomonAI.State;
 
 public partial struct SimGameState
 {
+    /// <summary> Maximum distance reward for a pom (achieved when directly on an arena). </summary>
+    public const int MaxDistReward = 10;
+
     private readonly void CalculateTerritoryFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors)
     {
         short aiPlayerId = Player.PlayerId;
@@ -45,10 +48,13 @@ public partial struct SimGameState
         }
     }
 
-    private readonly void CalculatePomFactors(ref PlayerFactors myFactors, Span<PlayerFactors> enemyFactors)
+    private readonly void CalculatePomFactors(
+        ref PlayerFactors myFactors,
+        Span<PlayerFactors> enemyFactors,
+        Span<bool> isArenaSecured
+    )
     {
         short aiPlayerId = Player.PlayerId;
-        int maxDistReward = 10; // Max reward for a pom directly on the arena
 
         int myFire = 0, myWater = 0, myPlant = 0;
         Span<int> enemyFire = stackalloc int[EnemyCount];
@@ -59,11 +65,7 @@ public partial struct SimGameState
         {
             int distReward = 0;
             if (DistToArenaMap.TryGetValue((Poms[i].X, Poms[i].Y), out int dist))
-            {
-                // dist=0 (on arena) => maxDistReward
-                // dist=1 (next to) => maxDistReward - 1
-                distReward = Math.Max(0, maxDistReward - dist);
-            }
+                distReward = Math.Max(0, MaxDistReward - dist);
 
             int terrainReward = 0;
             if (TerrainTypeMap.TryGetValue((Poms[i].X, Poms[i].Y), out var terrain))

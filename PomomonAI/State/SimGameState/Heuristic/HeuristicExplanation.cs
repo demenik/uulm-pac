@@ -49,7 +49,8 @@ public partial struct SimGameState
             sumMissingBerries = 0,
             sumDist = 0,
             sumTerrain = 0,
-            sumTypeAdv = 0;
+            sumTypeAdv = 0,
+            sumSecuredArenas = 0;
         for (int i = 0; i < EnemyCount; i++)
         {
             if (Enemies[i].IsDisqualified)
@@ -63,6 +64,7 @@ public partial struct SimGameState
             sumDist += enemyFactors[i].PomDistReward;
             sumTerrain += enemyFactors[i].PomTerrainReward;
             sumTypeAdv += enemyFactors[i].TypeAdvantage;
+            sumSecuredArenas += enemyFactors[i].SecuredArenas;
         }
 
         static double getEffective(double best, double sum, int count)
@@ -91,6 +93,7 @@ public partial struct SimGameState
         double effDist = getEffective(bestEnemy.PomDistReward, sumDist, aliveEnemies);
         double effTerrain = getEffective(bestEnemy.PomTerrainReward, sumTerrain, aliveEnemies);
         double effTypeAdv = getEffective(bestEnemy.TypeAdvantage, sumTypeAdv, aliveEnemies);
+        double effSecuredArenas = getEffective(bestEnemy.SecuredArenas, sumSecuredArenas, aliveEnemies);
 
         var headers = new[]
         {
@@ -112,6 +115,7 @@ public partial struct SimGameState
             new[] { "Dist to Arena", w.Dist.ToString(), myFactors.PomDistReward.ToString(), bestEnemy.PomDistReward.ToString(), getAvgOther(bestEnemy.PomDistReward, sumDist, EnemyCount).ToString("F1"), effDist.ToString("F1"), ((myFactors.PomDistReward - effDist) * w.Dist).ToString("F1") },
             new[] { "Terrain Adv", w.Terrain.ToString(), myFactors.PomTerrainReward.ToString(), bestEnemy.PomTerrainReward.ToString(), getAvgOther(bestEnemy.PomTerrainReward, sumTerrain, EnemyCount).ToString("F1"), effTerrain.ToString("F1"), ((myFactors.PomTerrainReward - effTerrain) * w.Terrain).ToString("F1") },
             new[] { "Type Adv", w.TypeAdv.ToString(), myFactors.TypeAdvantage.ToString(), bestEnemy.TypeAdvantage.ToString(), getAvgOther(bestEnemy.TypeAdvantage, sumTypeAdv, EnemyCount).ToString("F1"), effTypeAdv.ToString("F1"), ((myFactors.TypeAdvantage - effTypeAdv) * w.TypeAdv).ToString("F1") },
+            new[] { "Secured Arenas", w.SecuredArena.ToString(), myFactors.SecuredArenas.ToString(), bestEnemy.SecuredArenas.ToString(), getAvgOther(bestEnemy.SecuredArenas, sumSecuredArenas, EnemyCount).ToString("F1"), effSecuredArenas.ToString("F1"), ((myFactors.SecuredArenas - effSecuredArenas) * w.SecuredArena).ToString("F1") },
             new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), bestEnemyScore.ToString("F1"), averageOtherEnemies.ToString("F1"), effectiveEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
             new[] { "Normalized", "-", "-", "-", "-", "-", finalValue.ToString("F4") }
         };
