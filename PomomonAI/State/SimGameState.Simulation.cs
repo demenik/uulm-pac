@@ -242,27 +242,17 @@ public partial struct SimGameState
         if (myPomsCount == 0)
             return false;
 
-        // Shuffle poms
-        for (int i = 0; i < myPomsCount; i++)
+        int pIdx = random.Next(myPomsCount);
+        ref var pom = ref Poms[myPomIndices[pIdx]];
+
+        boardConfig.GraphEdges.TryGetValue((pom.X, pom.Y), out var neighbors);
+        int neighborsCount = neighbors?.Count ?? 0;
+
+        Span<(int x, int y)> validNeighbors = stackalloc (int, int)[neighborsCount + 1];
+        int validCount = 0;
+
+        if (neighbors != null)
         {
-            int swapIdx = i + random.Next(myPomsCount - i);
-            int temp = myPomIndices[i];
-            myPomIndices[i] = myPomIndices[swapIdx];
-            myPomIndices[swapIdx] = temp;
-        }
-
-        for (int pIdx = 0; pIdx < myPomsCount; pIdx++)
-        {
-            ref var pom = ref Poms[myPomIndices[pIdx]];
-            if (
-                !boardConfig.GraphEdges.TryGetValue((pom.X, pom.Y), out var neighbors)
-                || neighbors.Count == 0
-            )
-                continue;
-
-            Span<(int x, int y)> validNeighbors = stackalloc (int, int)[neighbors.Count];
-            int validCount = 0;
-
             foreach (var neighbor in neighbors)
             {
                 if (!TileTypeMap.TryGetValue((neighbor.x, neighbor.y), out var tileType))
@@ -304,65 +294,64 @@ public partial struct SimGameState
 
                 validNeighbors[validCount++] = (neighbor.x, neighbor.y);
             }
-
-            if (validCount == 0)
-                continue;
-
-            var chosenNeighbor = validNeighbors[random.Next(validCount)];
-            bool chosenIsWater = WaterRouteMap.Contains(((pom.X, pom.Y), (chosenNeighbor.x, chosenNeighbor.y)));
-
-            // Calculate max allowed for target
-            int chosenMaxPoms = 5;
-            if (TileTypeMap.TryGetValue((chosenNeighbor.x, chosenNeighbor.y), out var chosenTileType))
-            {
-                if (
-                    config.Match.MaxPoms != null
-                    && config.Match.MaxPoms.TryGetValue(chosenTileType, out var limit)
-                )
-                    chosenMaxPoms = limit;
-            }
-            int chosenMyPomsOnTarget = 0;
-            for (int p = 0; p < PomCount; p++)
-            {
-                if (
-                    Poms[p].OwnerId == playerId
-                    && Poms[p].X == chosenNeighbor.x
-                    && Poms[p].Y == chosenNeighbor.y
-                )
-                    chosenMyPomsOnTarget++;
-            }
-
-            int availableCount = 0;
-            for (int k = 0; k < PomCount; k++)
-            {
-                if (
-                    Poms[k].OwnerId == playerId
-                    && !Poms[k].ActedThisPhase
-                    && Poms[k].X == pom.X
-                    && Poms[k].Y == pom.Y
-                    && Poms[k].Type == pom.Type
-                )
-                    availableCount++;
-            }
-
-            int maxAllowed = Math.Min(availableCount, chosenMaxPoms - chosenMyPomsOnTarget);
-            int moveCount = maxAllowed;
-
-            action = new MCTS.Action
-            {
-                Type = ActionType.Movement,
-                MoveFromX = pom.X,
-                MoveFromY = pom.Y,
-                MovePomType = pom.Type,
-                MoveCount = moveCount,
-                MoveToX = chosenNeighbor.x,
-                MoveToY = chosenNeighbor.y,
-                MoveWaterRoute = chosenIsWater,
-            };
-            return true;
         }
 
-        return false;
+        validNeighbors[validCount++] = (pom.X, pom.Y);
+
+        var chosenNeighbor = validNeighbors[random.Next(validCount)];
+        bool isStay = chosenNeighbor.x == pom.X && chosenNeighbor.y == pom.Y;
+        bool chosenIsWater = !isStay && WaterRouteMap.Contains(((pom.X, pom.Y), (chosenNeighbor.x, chosenNeighbor.y)));
+
+        // Calculate max allowed for target
+        int chosenMaxPoms = 5;
+        if (TileTypeMap.TryGetValue((chosenNeighbor.x, chosenNeighbor.y), out var chosenTileType))
+        {
+            if (
+                config.Match.MaxPoms != null
+                && config.Match.MaxPoms.TryGetValue(chosenTileType, out var limit)
+            )
+                chosenMaxPoms = limit;
+        }
+        int chosenMyPomsOnTarget = 0;
+        for (int p = 0; p < PomCount; p++)
+        {
+            if (
+                Poms[p].OwnerId == playerId
+                && Poms[p].X == chosenNeighbor.x
+                && Poms[p].Y == chosenNeighbor.y
+            )
+                chosenMyPomsOnTarget++;
+        }
+
+        int availableCount = 0;
+        for (int k = 0; k < PomCount; k++)
+        {
+            if (
+                Poms[k].OwnerId == playerId
+                && !Poms[k].ActedThisPhase
+                && Poms[k].X == pom.X
+                && Poms[k].Y == pom.Y
+                && Poms[k].Type == pom.Type
+            )
+                availableCount++;
+        }
+
+        int maxAllowed = isStay
+            ? availableCount
+            : Math.Min(availableCount, chosenMaxPoms - chosenMyPomsOnTarget);
+
+        action = new MCTS.Action
+        {
+            Type = ActionType.Movement,
+            MoveFromX = pom.X,
+            MoveFromY = pom.Y,
+            MovePomType = pom.Type,
+            MoveCount = maxAllowed,
+            MoveToX = chosenNeighbor.x,
+            MoveToY = chosenNeighbor.y,
+            MoveWaterRoute = chosenIsWater,
+        };
+        return true;
     }
 
     /// <summary>
