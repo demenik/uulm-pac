@@ -146,6 +146,24 @@ public partial struct SimGameState
     /// <param name="random">The random number generator to use.</param>
     public void ApplyAction(short playerId, ref MCTS.Action action, MatchConfig config, Random random)
     {
+        if (action.Type == ActionType.None)
+        {
+            if (Player.PlayerId == playerId)
+                Player.PassedThisPhase = true;
+            else
+            {
+                for (int i = 0; i < EnemyCount; i++)
+                {
+                    if (Enemies[i].PlayerId == playerId)
+                    {
+                        Enemies[i].PassedThisPhase = true;
+                        break;
+                    }
+                }
+            }
+            return;
+        }
+
         switch (action.Type)
         {
             case ActionType.Placement:

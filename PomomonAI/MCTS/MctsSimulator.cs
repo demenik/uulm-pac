@@ -75,7 +75,7 @@ public static class MctsSimulator
             state.AdvancePhase(matchConfig, random);
         }
 
-        return state.ComputeValue(weights);
+        return state.ComputeValue(weights, matchConfig);
     }
 
     private static bool TryGetRandomActionForPhase(
@@ -88,6 +88,22 @@ public static class MctsSimulator
     )
     {
         action = default;
+
+        bool passed = state.Player.PlayerId == pId ? state.Player.PassedThisPhase : false;
+        if (!passed)
+        {
+            for (int i = 0; i < state.EnemyCount; i++)
+            {
+                if (state.Enemies[i].PlayerId == pId)
+                {
+                    passed = state.Enemies[i].PassedThisPhase;
+                    break;
+                }
+            }
+        }
+        if (passed)
+            return false;
+
         return state.CurrentPhase switch
         {
             PhaseType.PLACEMENT_PHASE => state.TryGetRandomPlacementAction(
