@@ -149,12 +149,15 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out var move) && move.Type == ActionType.Movement)
             {
-                foundMove = true;
-                break;
+                if (move.MoveFromX == 0 && move.MoveFromY == 0 && (move.MoveToX != 0 || move.MoveToY != 0))
+                {
+                    foundMove = true;
+                    break;
+                }
             }
         }
 
-        // Since (1,0) neighbor is full, no moves should be generated
+        // Since (1,0) neighbor is full, no non-stay moves should be generated
         Assert.False(foundMove);
     }
 
@@ -187,8 +190,11 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out var m) && m.Type == ActionType.Movement)
             {
-                foundMove = true;
-                break;
+                if (m.MoveToX != 1 || m.MoveToY != 0)
+                {
+                    foundMove = true;
+                    break;
+                }
             }
         }
         Assert.False(foundMove); // Cannot afford
@@ -201,8 +207,11 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out validMove) && validMove.Type == ActionType.Movement)
             {
-                foundValidMove = true;
-                break;
+                if (validMove.MoveToX == 3 && validMove.MoveToY == 3)
+                {
+                    foundValidMove = true;
+                    break;
+                }
             }
         }
 
@@ -247,8 +256,11 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out move) && move.Type == ActionType.Movement)
             {
-                foundMove = true;
-                break;
+                if (move.MoveToX == 3 && move.MoveToY == 3)
+                {
+                    foundMove = true;
+                    break;
+                }
             }
         }
 

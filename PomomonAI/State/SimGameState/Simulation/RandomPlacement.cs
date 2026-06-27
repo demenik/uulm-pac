@@ -51,44 +51,6 @@ public partial struct SimGameState
         if (remainingBerries < minCost)
             return false;
 
-        // Calculate expected income and current maintenance
-        int expectedIncome = 0;
-        for (int i = 0; i < TerritoryCount; i++)
-        {
-            if (Territories[i].OwnerId == playerId)
-            {
-                expectedIncome += config.Economy.Income.Tile;
-                if (Territories[i].TileType == TileType.BERRYFARM)
-                    expectedIncome += config.Economy.Income.FarmBonus;
-            }
-        }
-
-        int GetMaint(PomType type) => type switch
-        {
-            PomType.WATER => HungerWater,
-            PomType.PLANT => HungerPlant,
-            PomType.FIRE => HungerFire,
-            _ => HungerWater
-        };
-
-        int currentMaintenance = 0;
-        for (int i = 0; i < PomCount; i++)
-        {
-            if (Poms[i].OwnerId == playerId)
-            {
-                currentMaintenance += GetMaint(Poms[i].Type);
-                if (
-                    TileTypeMap.TryGetValue((Poms[i].X, Poms[i].Y), out var tileType)
-                    && tileType == TileType.ARENA
-                )
-                    currentMaintenance += ArenaExtraHunger;
-            }
-        }
-
-        int safeBerries = remainingBerries + expectedIncome - currentMaintenance;
-        if (safeBerries < minCost)
-            return false;
-
         Span<int> ownedIndices = stackalloc int[TerritoryCount];
         int ownedCount = 0;
         for (int i = 0; i < TerritoryCount; i++)
@@ -134,11 +96,11 @@ public partial struct SimGameState
                 continue;
 
             int affordableCount = 0;
-            if (remainingBerries >= CostWater && safeBerries >= CostWater + GetMaint(PomType.WATER))
+            if (remainingBerries >= CostWater)
                 affordableTypes[affordableCount++] = PomType.WATER;
-            if (remainingBerries >= CostPlant && safeBerries >= CostPlant + GetMaint(PomType.PLANT))
+            if (remainingBerries >= CostPlant)
                 affordableTypes[affordableCount++] = PomType.PLANT;
-            if (remainingBerries >= CostFire && safeBerries >= CostFire + GetMaint(PomType.FIRE))
+            if (remainingBerries >= CostFire)
                 affordableTypes[affordableCount++] = PomType.FIRE;
 
             if (affordableCount == 0)
@@ -159,9 +121,8 @@ public partial struct SimGameState
                 int preferredIdx = random.Next(preferredTypes.Length);
                 var candidate = preferredTypes[preferredIdx];
                 int cost = GetCost(candidate, CostWater, CostPlant, CostFire);
-                int maint = GetMaint(candidate);
 
-                if (remainingBerries >= cost && safeBerries >= cost + maint)
+                if (remainingBerries >= cost)
                 {
                     chosenType = candidate;
                 }
@@ -169,18 +130,15 @@ public partial struct SimGameState
                 {
                     var otherCandidate = preferredTypes[1 - preferredIdx];
                     int otherCost = GetCost(otherCandidate, CostWater, CostPlant, CostFire);
-                    int otherMaint = GetMaint(otherCandidate);
-                    if (remainingBerries >= otherCost && safeBerries >= otherCost + otherMaint)
+                    if (remainingBerries >= otherCost)
                         chosenType = otherCandidate;
                 }
             }
 
             int costChosen = GetCost(chosenType, CostWater, CostPlant, CostFire);
-            int maintChosen = GetMaint(chosenType);
             int maxPomsForTile = maxPoms - myPomsOnTarget;
             int maxAffordable = remainingBerries / costChosen;
-            int maxSafe = safeBerries / (costChosen + maintChosen);
-            int maxToPlace = Math.Min(maxPomsForTile, Math.Min(maxAffordable, maxSafe));
+            int maxToPlace = Math.Min(maxPomsForTile, maxAffordable);
 
             int placeCount = maxToPlace > 1 ? random.Next(1, maxToPlace + 1) : 1;
 
