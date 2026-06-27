@@ -35,6 +35,12 @@ public static class ArgumentParser
             config.ComplexityFactor = cEnv;
 
         if (
+            Environment.GetEnvironmentVariable("RANDOM_MODE") is string randEnv
+            && bool.TryParse(randEnv, out bool rEnv)
+        )
+            config.RandomMode = rEnv;
+
+        if (
             Environment.GetEnvironmentVariable("SESSION_ID") is string sessionEnv
             && Guid.TryParse(sessionEnv, out Guid sEnv)
         )
