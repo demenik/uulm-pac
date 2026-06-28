@@ -113,6 +113,9 @@ public class ComputeValueTests
             territories: [(enemyId, tileType)]
         );
 
+        stateAiHasTerritory.CurrentRound = 30;
+        stateEnemyHasTerritory.CurrentRound = 30;
+
         double valAi = stateAiHasTerritory.ComputeValue(HeuristicWeights.Default);
         double valEnemy = stateEnemyHasTerritory.ComputeValue(HeuristicWeights.Default);
 
