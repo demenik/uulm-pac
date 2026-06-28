@@ -129,8 +129,13 @@ public partial struct SimGameState
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
 
+        int maxRounds = config?.Match?.MaxRounds ?? 30;
+        double endgameMultiplier = Math.Min(1.0, (double)CurrentRound / (maxRounds * 0.75));
+        double scaledArenaWeight = w.Arenas * endgameMultiplier;
+        double scaledSecuredArenaWeight = w.SecuredArena * endgameMultiplier;
+
         myFactors.Score =
-            w.Arenas * myFactors.Arenas
+            scaledArenaWeight * myFactors.Arenas
             + w.Tiles * myFactors.Tiles
             + w.Farms * myFactors.Farms
             + w.Poms * myPomRatio
@@ -138,14 +143,14 @@ public partial struct SimGameState
             + w.Dist * myFactors.PomDistReward
             + w.Terrain * myFactors.PomTerrainReward
             + w.TypeAdv * myFactors.TypeAdvantage
-            + myFactors.SecuredArenas * w.SecuredArena;
+            + myFactors.SecuredArenas * scaledSecuredArenaWeight;
 
         for (int i = 0; i < EnemyCount; i++)
         {
             double enemyPomRatio = PomCount > 0 ? (double)enemyFactors[i].Poms / PomCount : 0.0;
 
             enemyFactors[i].Score =
-                w.Arenas * enemyFactors[i].Arenas
+                scaledArenaWeight * enemyFactors[i].Arenas
                 + w.Tiles * enemyFactors[i].Tiles
                 + w.Farms * enemyFactors[i].Farms
                 + w.Poms * enemyPomRatio
@@ -153,7 +158,7 @@ public partial struct SimGameState
                 + w.Dist * enemyFactors[i].PomDistReward
                 + w.Terrain * enemyFactors[i].PomTerrainReward
                 + w.TypeAdv * enemyFactors[i].TypeAdvantage
-                + enemyFactors[i].SecuredArenas * w.SecuredArena;
+                + enemyFactors[i].SecuredArenas * scaledSecuredArenaWeight;
         }
     }
 
