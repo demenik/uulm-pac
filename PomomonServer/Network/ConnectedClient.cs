@@ -257,14 +257,24 @@ namespace PomomonServer.Network
             {
                 while (_socket.State == WebSocketState.Open)
                 {
-                    var result = await _socket.ReceiveAsync(
-                        new ArraySegment<byte>(buffer),
-                        CancellationToken.None
-                    );
+                    using var ms = new MemoryStream();
+                    WebSocketReceiveResult result;
+                    do
+                    {
+                        result = await _socket.ReceiveAsync(
+                            new ArraySegment<byte>(buffer),
+                            CancellationToken.None
+                        );
+                        if (result.MessageType == WebSocketMessageType.Close)
+                            break;
+
+                        ms.Write(buffer, 0, result.Count);
+                    } while (!result.EndOfMessage);
+
                     if (result.MessageType == WebSocketMessageType.Close)
                         break;
 
-                    var json = Encoding.UTF8.GetString(buffer, 0, result.Count);
+                    var json = Encoding.UTF8.GetString(ms.ToArray());
 
                     // Track the current message for automatic exception handling
                     ProtocolContext.CurrentRawMessage.Value = json;
