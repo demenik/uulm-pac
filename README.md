@@ -99,3 +99,7 @@ dotnet format
 ```bash
 dotnet test
 ```
+
+## Lizenz
+
+Dieses Projekt fällt unter die [MIT Lizenz](/LICENSE).
