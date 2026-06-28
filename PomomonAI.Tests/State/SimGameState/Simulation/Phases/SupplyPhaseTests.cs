@@ -52,7 +52,8 @@ public class SupplyPhaseTests
         var config = MatchConfig.Default;
         int tileIncome = config.Economy.Income.Tile;
 
-        int hunger = type switch {
+        int hunger = type switch
+        {
             PomType.WATER => SimGameState.HungerWater,
             PomType.PLANT => SimGameState.HungerPlant,
             PomType.FIRE => SimGameState.HungerFire,
