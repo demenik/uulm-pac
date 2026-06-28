@@ -140,12 +140,12 @@ public partial struct SimGameState
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
 
         int maxRounds = config?.Match?.MaxRounds ?? 30;
-        double endgameMultiplier = Math.Min(1.0, (double)CurrentRound / (maxRounds * 0.75));
-        double scaledArenaWeight = w.Arenas * endgameMultiplier;
-        double scaledSecuredArenaWeight = w.SecuredArena * endgameMultiplier;
+        double baseMultiplier = Math.Min(1.0, (double)CurrentRound / (maxRounds * 0.75));
+        double baseArenaWeight = w.Arenas * baseMultiplier;
+        double baseSecuredArenaWeight = w.SecuredArena * baseMultiplier;
 
         myFactors.Score =
-            scaledArenaWeight * myFactors.Arenas
+            baseArenaWeight * myFactors.Arenas
             + w.Tiles * myFactors.Tiles
             + w.Farms * myFactors.Farms
             + w.Poms * myPomRatio
@@ -153,7 +153,9 @@ public partial struct SimGameState
             + w.Dist * myFactors.PomDistReward
             + w.Terrain * myFactors.PomTerrainReward
             + w.TypeAdv * myFactors.TypeAdvantage
-            + myFactors.SecuredArenas * scaledSecuredArenaWeight;
+            + myFactors.SecuredArenas * baseSecuredArenaWeight;
+
+        double bestEnemyBaseScore = 0.0;
 
         for (int i = 0; i < EnemyCount; i++)
         {
@@ -163,7 +165,7 @@ public partial struct SimGameState
             enemyFactors[i].KillBonus = killProgress * killProgress * w.KillBonus;
 
             enemyFactors[i].Score =
-                scaledArenaWeight * enemyFactors[i].Arenas
+                baseArenaWeight * enemyFactors[i].Arenas
                 + w.Tiles * enemyFactors[i].Tiles
                 + w.Farms * enemyFactors[i].Farms
                 + w.Poms * enemyPomRatio
@@ -171,9 +173,25 @@ public partial struct SimGameState
                 + w.Dist * enemyFactors[i].PomDistReward
                 + w.Terrain * enemyFactors[i].PomTerrainReward
                 + w.TypeAdv * enemyFactors[i].TypeAdvantage
-                + enemyFactors[i].SecuredArenas * scaledSecuredArenaWeight
+                + enemyFactors[i].SecuredArenas * baseSecuredArenaWeight
                 - enemyFactors[i].KillBonus;
+
+            if (enemyFactors[i].Score > bestEnemyBaseScore)
+                bestEnemyBaseScore = enemyFactors[i].Score;
         }
+
+        double safeEnemyScore = Math.Max(0.1, bestEnemyBaseScore);
+        double leadMultiplier = Math.Min(1.0, Math.Max(0.0, myFactors.Score / safeEnemyScore / 2.0));
+        double endgameMultiplier = Math.Min(1.0, baseMultiplier + leadMultiplier * 0.5);
+
+        double extraArenaWeight = w.Arenas * (endgameMultiplier - baseMultiplier);
+        double extraSecuredWeight = w.SecuredArena * (endgameMultiplier - baseMultiplier);
+
+        myFactors.Score += myFactors.Arenas * extraArenaWeight + myFactors.SecuredArenas * extraSecuredWeight;
+        for (int i = 0; i < EnemyCount; i++)
+            enemyFactors[i].Score +=
+                enemyFactors[i].Arenas * extraArenaWeight
+                + enemyFactors[i].SecuredArenas * extraSecuredWeight;
     }
 
     private readonly double CalculateFinalValue(
