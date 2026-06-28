@@ -49,6 +49,33 @@ public class ComputeValueTests
     }
 
     [Fact]
+    public void ComputeValue_AllEnemiesDisqualified_ReturnsVictory()
+    {
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
+        var state = Helpers.CreateState(aiId, aiBerries: 10, enemies: [(enemyId, 10, 1)], pomsByOwner: [(aiId, 1), (enemyId, 1)]);
+
+        state.Enemies[0].IsDisqualified = true;
+
+        double value = state.ComputeValue(HeuristicWeights.Default);
+
+        Assert.Equal(1.0, value);
+    }
+
+    [Fact]
+    public void ComputeValue_AllEnemiesDeFactoEliminated_ReturnsVictory()
+    {
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
+        // Enemy exists but has 0 poms and 0 territories
+        var state = Helpers.CreateState(aiId, aiBerries: 10, enemies: [(enemyId, 10, 1)], pomsByOwner: [(aiId, 1)]);
+
+        double value = state.ComputeValue(HeuristicWeights.Default);
+
+        Assert.Equal(1.0, value);
+    }
+
+    [Fact]
     public void ComputeValue_BehindEnemy_ReturnsNegative()
     {
         short aiId = (short)Random.Shared.Next(1, 10000);

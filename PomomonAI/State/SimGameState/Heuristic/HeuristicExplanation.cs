@@ -24,6 +24,14 @@ public partial struct SimGameState
         {
             if (Enemies[i].IsDisqualified) continue;
 
+            if (
+                enemyFactors[i].Poms == 0
+                && enemyFactors[i].Arenas == 0
+                && enemyFactors[i].Tiles == 0
+                && enemyFactors[i].Farms == 0
+            )
+                continue; // eliminated
+
             aliveEnemies++;
             sumEnemyScore += enemyFactors[i].Score;
             if (bestEnemyIndex == -1 || enemyFactors[i].Score > bestEnemyScore)
@@ -36,7 +44,8 @@ public partial struct SimGameState
         double averageOtherEnemies = aliveEnemies > 1 ? (sumEnemyScore - bestEnemyScore) / (aliveEnemies - 1) : 0.0;
         double effectiveEnemyScore = aliveEnemies > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
 
-        double finalValue = CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K);
+        bool allEnemiesEliminated = aliveEnemies == 0 && EnemyCount > 0;
+        double finalValue = CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K, allEnemiesEliminated);
         double scoreDifference = myFactors.Score - effectiveEnemyScore;
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;

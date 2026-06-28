@@ -41,6 +41,14 @@ public partial struct SimGameState
             if (Enemies[i].IsDisqualified)
                 continue;
 
+            if (
+                enemyFactors[i].Poms == 0
+                && enemyFactors[i].Arenas == 0
+                && enemyFactors[i].Tiles == 0
+                && enemyFactors[i].Farms == 0
+            )
+                continue; // eliminated
+
             aliveEnemies++;
             sumEnemyScore += enemyFactors[i].Score;
             if (enemyFactors[i].Score > bestEnemyScore)
@@ -50,7 +58,8 @@ public partial struct SimGameState
         double averageOtherEnemies = aliveEnemies > 1 ? (sumEnemyScore - bestEnemyScore) / (aliveEnemies - 1) : 0.0;
         double effectiveEnemyScore = aliveEnemies > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
 
-        return CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K);
+        bool allEnemiesEliminated = aliveEnemies == 0 && EnemyCount > 0;
+        return CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K, allEnemiesEliminated);
     }
 
     /// <summary>
@@ -166,17 +175,26 @@ public partial struct SimGameState
         double myScore,
         double bestEnemyScore,
         PlayerFactors myFactors,
-        double k
+        double k,
+        bool allEnemiesEliminated
     )
     {
         if (Player.IsDisqualified)
             return -1.0; // Disqualified/Lost
 
-        if (TotalArenas > 0 && myFactors.Arenas == TotalArenas)
-            return 1.0; // Victory
+        if (
+            myFactors.Poms == 0
+            && myFactors.Arenas == 0
+            && myFactors.Tiles == 0
+            && myFactors.Farms == 0
+        )
+            return -1.0; // eliminated
 
-        if (myFactors.Poms == 0 && myFactors.Arenas == 0 && myFactors.Tiles == 0 && myFactors.Farms == 0)
-            return -1.0; // Eliminated
+        if (allEnemiesEliminated)
+            return 1.0; // Win-Con 1: Only party with Poms + Territories
+
+        if (TotalArenas > 0 && myFactors.Arenas == TotalArenas)
+            return 1.0; // Win-Con 2: All arenas secured
 
         double scoreDifference = myScore - bestEnemyScore;
         return scoreDifference / (k + Math.Abs(scoreDifference));
