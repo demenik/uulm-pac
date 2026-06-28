@@ -19,6 +19,7 @@ public partial struct SimGameState
         public int PomTerrainReward;
         public int TypeAdvantage;
         public int SecuredArenas;
+        public double KillBonus;
         public double Score;
     }
 
@@ -158,6 +159,9 @@ public partial struct SimGameState
         {
             double enemyPomRatio = PomCount > 0 ? (double)enemyFactors[i].Poms / PomCount : 0.0;
 
+            double killProgress = Math.Max(0.0, 1.0 - (double)enemyFactors[i].Poms / w.MaxRelevantPoms);
+            enemyFactors[i].KillBonus = killProgress * killProgress * w.KillBonus;
+
             enemyFactors[i].Score =
                 scaledArenaWeight * enemyFactors[i].Arenas
                 + w.Tiles * enemyFactors[i].Tiles
@@ -167,7 +171,8 @@ public partial struct SimGameState
                 + w.Dist * enemyFactors[i].PomDistReward
                 + w.Terrain * enemyFactors[i].PomTerrainReward
                 + w.TypeAdv * enemyFactors[i].TypeAdvantage
-                + enemyFactors[i].SecuredArenas * scaledSecuredArenaWeight;
+                + enemyFactors[i].SecuredArenas * scaledSecuredArenaWeight
+                - enemyFactors[i].KillBonus;
         }
     }
 

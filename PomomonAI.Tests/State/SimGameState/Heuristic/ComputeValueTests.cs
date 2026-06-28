@@ -96,13 +96,15 @@ public class ComputeValueTests
     public void ComputeValue_MultipleEnemies_ComparesWithStrongestEnemy()
     {
         short aiId = (short)Random.Shared.Next(1, 10000);
-        short enemyWeak = 1;
-        short enemyStrong = 2;
+        short weakEnemyId = (short)Random.Shared.Next(1, 10000);
+        short strongEnemyId = (short)Random.Shared.Next(1, 10000);
+
         var state = Helpers.CreateState(
             aiId,
-            aiBerries: 5,
-            enemies: [(enemyWeak, 2, 0), (enemyStrong, 10, 0)],
-            pomsByOwner: [(aiId, 1), (enemyWeak, 0), (enemyStrong, 2)]
+            aiBerries: 10,
+            enemies: [(weakEnemyId, 10, 1), (strongEnemyId, 10, 1)],
+            pomsByOwner: [(aiId, 5), (weakEnemyId, 5), (strongEnemyId, 5)],
+            territories: [(strongEnemyId, TileType.NORMAL)]
         );
 
         double value = state.ComputeValue(HeuristicWeights.Default);
@@ -111,9 +113,9 @@ public class ComputeValueTests
     }
 
     [Theory]
-    [InlineData(TileType.ARENA)]
-    [InlineData(TileType.BERRYFARM)]
     [InlineData(TileType.NORMAL)]
+    [InlineData(TileType.BERRYFARM)]
+    [InlineData(TileType.ARENA)]
     public void ComputeValue_WithTerritories_CorrectlyPrioritizes(TileType tileType)
     {
         short aiId = (short)Random.Shared.Next(1, 10000);
@@ -127,7 +129,7 @@ public class ComputeValueTests
             aiId,
             aiBerries: 10,
             enemies: [(enemyId, 10, 1)],
-            pomsByOwner: [(aiId, 1), (enemyId, 1)],
+            pomsByOwner: [(aiId, 5), (enemyId, 5)],
             territories: [(aiId, tileType)]
         );
 
@@ -136,7 +138,7 @@ public class ComputeValueTests
             aiId,
             aiBerries: 10,
             enemies: [(enemyId, 10, 1)],
-            pomsByOwner: [(aiId, 1), (enemyId, 1)],
+            pomsByOwner: [(aiId, 5), (enemyId, 5)],
             territories: [(enemyId, tileType)]
         );
 
@@ -290,5 +292,32 @@ public class ComputeValueTests
             valAiAdv > valEnemyAdv,
             "AI should have a higher score when having a type advantage (e.g., Water vs Fire) compared to a disadvantage."
         );
+    }
+    [Fact]
+    public void ComputeValue_AlmostDeadEnemy_GetsKillBonus()
+    {
+        short aiId = (short)Random.Shared.Next(1, 10000);
+        short enemyId = (short)Random.Shared.Next(1, 10000);
+
+        // State 1: Enemy has 1 pom, AI has 5 poms
+        var state1 = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [(aiId, 5), (enemyId, 1)]
+        );
+
+        // State 2: Enemy has 5 poms, AI has 5 poms
+        var state2 = Helpers.CreateState(
+            aiId,
+            aiBerries: 10,
+            enemies: [(enemyId, 10, 1)],
+            pomsByOwner: [(aiId, 5), (enemyId, 5)]
+        );
+
+        double val1 = state1.ComputeValue(HeuristicWeights.Default);
+        double val2 = state2.ComputeValue(HeuristicWeights.Default);
+
+        Assert.True(val1 > val2, "AI score should be higher when enemy is close to elimination.");
     }
 }

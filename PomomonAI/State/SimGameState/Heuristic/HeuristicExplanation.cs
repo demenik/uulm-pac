@@ -125,6 +125,7 @@ public partial struct SimGameState
             new[] { "Terrain Adv", w.Terrain.ToString(), myFactors.PomTerrainReward.ToString(), bestEnemy.PomTerrainReward.ToString(), getAvgOther(bestEnemy.PomTerrainReward, sumTerrain, EnemyCount).ToString("F1"), effTerrain.ToString("F1"), ((myFactors.PomTerrainReward - effTerrain) * w.Terrain).ToString("F1") },
             new[] { "Type Adv", w.TypeAdv.ToString(), myFactors.TypeAdvantage.ToString(), bestEnemy.TypeAdvantage.ToString(), getAvgOther(bestEnemy.TypeAdvantage, sumTypeAdv, EnemyCount).ToString("F1"), effTypeAdv.ToString("F1"), ((myFactors.TypeAdvantage - effTypeAdv) * w.TypeAdv).ToString("F1") },
             new[] { "Secured Arenas", w.SecuredArena.ToString(), myFactors.SecuredArenas.ToString(), bestEnemy.SecuredArenas.ToString(), getAvgOther(bestEnemy.SecuredArenas, sumSecuredArenas, EnemyCount).ToString("F1"), effSecuredArenas.ToString("F1"), ((myFactors.SecuredArenas - effSecuredArenas) * w.SecuredArena).ToString("F1") },
+            new[] { "Kill Bonus", w.KillBonus.ToString(), "0", bestEnemy.KillBonus.ToString("F1"), "-", "-", $"-{bestEnemy.KillBonus:F1}" },
             new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), bestEnemyScore.ToString("F1"), averageOtherEnemies.ToString("F1"), effectiveEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
             new[] { "Normalized", "-", "-", "-", "-", "-", finalValue.ToString("F4") }
         };
