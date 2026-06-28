@@ -142,7 +142,6 @@ public partial struct SimGameState
         int maxRounds = config?.Match?.MaxRounds ?? 30;
         double baseMultiplier = Math.Min(1.0, (double)CurrentRound / (maxRounds * 0.75));
         double baseArenaWeight = w.Arenas * baseMultiplier;
-        double baseSecuredArenaWeight = w.SecuredArena * baseMultiplier;
 
         myFactors.Score =
             baseArenaWeight * myFactors.Arenas
@@ -153,7 +152,7 @@ public partial struct SimGameState
             + w.Dist * myFactors.PomDistReward
             + w.Terrain * myFactors.PomTerrainReward
             + w.TypeAdv * myFactors.TypeAdvantage
-            + myFactors.SecuredArenas * baseSecuredArenaWeight;
+            + SecuredArenaScore(myFactors.SecuredArenas, w) * baseMultiplier;
 
         double bestEnemyBaseScore = 0.0;
 
@@ -173,7 +172,7 @@ public partial struct SimGameState
                 + w.Dist * enemyFactors[i].PomDistReward
                 + w.Terrain * enemyFactors[i].PomTerrainReward
                 + w.TypeAdv * enemyFactors[i].TypeAdvantage
-                + enemyFactors[i].SecuredArenas * baseSecuredArenaWeight
+                + SecuredArenaScore(enemyFactors[i].SecuredArenas, w) * baseMultiplier
                 - enemyFactors[i].KillBonus;
 
             if (enemyFactors[i].Score > bestEnemyBaseScore)
@@ -181,17 +180,37 @@ public partial struct SimGameState
         }
 
         double safeEnemyScore = Math.Max(0.1, bestEnemyBaseScore);
-        double leadMultiplier = Math.Min(1.0, Math.Max(0.0, myFactors.Score / safeEnemyScore / 2.0));
+        double scoreRatio = myFactors.Score / safeEnemyScore;
+        double leadMultiplier = Math.Max(0.0, Math.Min(1.0, (scoreRatio - 1.5) * 2.0));
         double endgameMultiplier = Math.Min(1.0, baseMultiplier + leadMultiplier * 0.5);
 
-        double extraArenaWeight = w.Arenas * (endgameMultiplier - baseMultiplier);
-        double extraSecuredWeight = w.SecuredArena * (endgameMultiplier - baseMultiplier);
+        double arenaMultiplierDelta = endgameMultiplier - baseMultiplier;
+        double extraArenaWeight = w.Arenas * arenaMultiplierDelta;
 
-        myFactors.Score += myFactors.Arenas * extraArenaWeight + myFactors.SecuredArenas * extraSecuredWeight;
+        myFactors.Score +=
+            myFactors.Arenas * extraArenaWeight
+            + SecuredArenaScore(myFactors.SecuredArenas, w) * arenaMultiplierDelta;
+
         for (int i = 0; i < EnemyCount; i++)
             enemyFactors[i].Score +=
                 enemyFactors[i].Arenas * extraArenaWeight
-                + enemyFactors[i].SecuredArenas * extraSecuredWeight;
+                + SecuredArenaScore(enemyFactors[i].SecuredArenas, w) * arenaMultiplierDelta;
+    }
+
+    /// <summary>
+    /// Computes the raw (un-time-scaled) reward for a player's secured arenas, coupled to the
+    /// sweep progress. The per-arena reward grows quadratically with the fraction of total arenas
+    /// secured, so securing the first arena early is cheap, while securing the last arenas needed
+    /// for the all-arena win condition is highly rewarded. This prevents the AI from abandoning its
+    /// berry economy to rush a single arena in the opening.
+    /// </summary>
+    private static double SecuredArenaScore(int securedArenas, HeuristicWeights w)
+    {
+        if (securedArenas <= 0 || SimGameState.TotalArenas <= 0)
+            return 0.0;
+
+        double sweepProgress = (double)securedArenas / SimGameState.TotalArenas;
+        return w.SecuredArena * securedArenas * sweepProgress * sweepProgress;
     }
 
     private readonly double CalculateFinalValue(
