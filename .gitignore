@@ -7,13 +7,14 @@
 .vscode/
 .idea/
 
+PomomonAI.Tests/TestResults
+CoverageReport/
+
 stats/
-
-.direnv/
-
 benchmark_*
 *.speedscope
 *.speedscope.json
 
+.direnv/
 .DS_Store
 Thumbs.db
