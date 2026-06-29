@@ -84,7 +84,7 @@ public partial class MctsSearchManager
                 boardConfig,
                 50,
                 random,
-                _weights
+                ActiveWeights
             );
 
             // MCTS Backpropagation

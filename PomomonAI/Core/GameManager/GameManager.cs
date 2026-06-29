@@ -14,7 +14,7 @@ public partial class GameManager
     private readonly ClientState _state;
     private readonly ServerConnectionService _network;
     private readonly AIConfig _config;
-    private readonly HeuristicWeights _weights;
+    private readonly HeuristicWeightsProfiles _weights;
     private readonly MctsSearchManager _searchManager;
     private readonly List<MctsSearchStats> _gameStats = new();
     private readonly GameStatisticsTracker _statsTracker;
@@ -50,12 +50,12 @@ public partial class GameManager
         _network = networkService;
         _config = config;
         _statsTracker = statsTracker;
-        _weights = HeuristicWeights.Default; // TODO: load from JSON
+        _weights = HeuristicWeightsProfiles.LoadFromFolder(_config.WeightsFolder);
         SimState = new SimGameState(new SimPlayer[0], new SimPom[0], new SimTerritory[0]);
 
         // Base time limit is 950ms. Scale it with ComplexityFactor (1 to 10).
         int timeLimitMs = _config.ComplexityFactor * 95;
-        _searchManager = new MctsSearchManager(timeLimitMs, weights: _weights);
+        _searchManager = new MctsSearchManager(timeLimitMs, weights: _weights.Balanced);
     }
 
     /// <summary>

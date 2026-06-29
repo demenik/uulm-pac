@@ -46,6 +46,12 @@ public static class ArgumentParser
         )
             config.SessionId = sEnv;
 
+        if (
+            Environment.GetEnvironmentVariable("WEIGHTS_FOLDER") is string weightsEnv
+            && !string.IsNullOrWhiteSpace(weightsEnv)
+        )
+            config.WeightsFolder = weightsEnv;
+
         Parser.Default.ParseArguments(() => config, args).WithParsed(c => config = c);
 
         return config;

@@ -23,6 +23,7 @@ Die KI hält sich exakt an die Vorgaben des Standardkomitees für Umgebungsvaria
 | `SERVER_URL` | String | Die WebSocket-URL des Spielservers. | `ws://localhost:1992` |
 | `NAME` | String | Der Name der KI im Spiel. | `KI-Team-04` |
 | `COMPLEXITY_FACTOR` | Integer | Schwierigkeit der KI (Bereich 1 bis 10. `1` = zufällig, `10` = stärkster Algorithmus). | `10` |
+| `WEIGHTS_FOLDER` | String | Pfad zum Ordner mit Heuristik-Profilen (`balanced.json`, `advantage.json`, `comeback.json`). Über CLI auch als `--weights-folder` nutzbar. | `leer` |
 
 ### Starten mit Docker Compose (Empfohlen)
 

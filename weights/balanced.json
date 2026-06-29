@@ -1,0 +1,15 @@
+{
+  "Arenas": 149.7,
+  "Tiles": 15.2,
+  "Farms": 22.7,
+  "Poms": 46.4,
+  "Starvation": 5.0,
+  "Dist": 39.9,
+  "Terrain": 28.1,
+  "TypeAdv": 6.0,
+  "K": 1000.0,
+  "SecuredArena": 2500.0,
+  "SecuredArenaRadius": 5,
+  "KillBonus": 50.0,
+  "MaxRelevantPoms": 5
+}

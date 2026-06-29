@@ -1,3 +1,6 @@
+using System.Text.Json;
+using PomomonAI.Tools;
+
 namespace PomomonAI.Configuration;
 
 /// <summary>
@@ -48,4 +51,68 @@ public class HeuristicWeights
     /// Default heuristic weights based on hardcoded baseline.
     /// </summary>
     public static HeuristicWeights Default => new HeuristicWeights();
+}
+
+/// <summary>
+/// Holds the three distinct profiles for dynamic mode switching.
+/// </summary>
+public class HeuristicWeightsProfiles
+{
+    /// <summary>
+    /// Weights used when the game is roughly balanced.
+    /// </summary>
+    public HeuristicWeights Balanced { get; set; } = HeuristicWeights.Default;
+
+    /// <summary>
+    /// Weights used when the AI is clearly winning, focusing on safe plays and securing arenas.
+    /// </summary>
+    public HeuristicWeights Advantage { get; set; } = HeuristicWeights.Default;
+
+    /// <summary>
+    /// Weights used when the AI is losing, focusing on high-variance and aggressive plays.
+    /// </summary>
+    public HeuristicWeights Comeback { get; set; } = HeuristicWeights.Default;
+
+    /// <summary>
+    /// Loads the profiles from the given directory. Falls back to default if files are missing.
+    /// </summary>
+    public static HeuristicWeightsProfiles LoadFromFolder(string? folderPath)
+    {
+        var profiles = new HeuristicWeightsProfiles();
+
+        if (string.IsNullOrWhiteSpace(folderPath) || !Directory.Exists(folderPath))
+        {
+            if (!string.IsNullOrWhiteSpace(folderPath))
+                Log.Warning($"Weights folder '{folderPath}' not found. Using default weights.");
+            return profiles;
+        }
+
+        profiles.Balanced =
+            LoadProfile(Path.Combine(folderPath, "balanced.json")) ?? profiles.Balanced;
+        profiles.Advantage =
+            LoadProfile(Path.Combine(folderPath, "advantage.json")) ?? profiles.Advantage;
+        profiles.Comeback =
+            LoadProfile(Path.Combine(folderPath, "comeback.json")) ?? profiles.Comeback;
+
+        Log.Info($"Loaded weights from {folderPath}");
+        return profiles;
+    }
+
+    private static HeuristicWeights? LoadProfile(string filePath)
+    {
+        if (!File.Exists(filePath))
+            return null;
+
+        try
+        {
+            string json = File.ReadAllText(filePath);
+            var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            return JsonSerializer.Deserialize<HeuristicWeights>(json, options);
+        }
+        catch (Exception ex)
+        {
+            Log.Warning($"Failed to load weights from {filePath}: {ex.Message}");
+            return null;
+        }
+    }
 }
