@@ -15,5 +15,6 @@ FROM mcr.microsoft.com/dotnet/runtime:10.0 AS runtime
 WORKDIR /app
 
 COPY --from=build /app/publish .
+COPY weights /weights
 
 ENTRYPOINT [ "dotnet", "PomomonAI.dll" ]
