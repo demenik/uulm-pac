@@ -71,7 +71,7 @@ public class GameStatisticsTrackerTests : IDisposable
         Assert.Contains("True", lines[1]); // GameWon
         Assert.Contains("Dominance", lines[1]); // WinReason
         Assert.Contains("Water", lines[1]); // Most used pom type
-        Assert.Contains("100.00%", lines[1]); // WinRate
+        Assert.Contains("100.00 %", lines[1]); // WinRate
     }
 
     [Fact]
