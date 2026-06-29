@@ -102,7 +102,7 @@ public partial class GameManager
                             _searchManager.SetTimeLimitMs(actualTimeLimitMs);
 
                             // Dynamic Mode Switching
-                            double scoreRatio = SimState.ComputeValue(_weights.Balanced, _state.MatchConfig);
+                            double scoreRatio = SimState.ComputeValue(_weights.Strict, _state.MatchConfig);
                             string selectedMode = "Balanced";
                             if (scoreRatio > 0.3)
                             {

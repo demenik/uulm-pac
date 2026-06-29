@@ -74,6 +74,11 @@ public class HeuristicWeightsProfiles
     public HeuristicWeights Comeback { get; set; } = HeuristicWeights.Default;
 
     /// <summary>
+    /// Weights used exclusively for objective game state evaluation (mode-switching).
+    /// </summary>
+    public HeuristicWeights Strict { get; set; } = HeuristicWeights.Default;
+
+    /// <summary>
     /// Loads the profiles from the given directory. Falls back to default if files are missing.
     /// </summary>
     public static HeuristicWeightsProfiles LoadFromFolder(string? folderPath)
@@ -93,6 +98,23 @@ public class HeuristicWeightsProfiles
             LoadProfile(Path.Combine(folderPath, "advantage.json")) ?? profiles.Advantage;
         profiles.Comeback =
             LoadProfile(Path.Combine(folderPath, "comeback.json")) ?? profiles.Comeback;
+
+        profiles.Strict = new HeuristicWeights
+        {
+            Arenas = profiles.Balanced.Arenas,
+            Tiles = profiles.Balanced.Tiles,
+            Farms = profiles.Balanced.Farms,
+            Poms = profiles.Balanced.Poms,
+            Starvation = profiles.Balanced.Starvation,
+            Dist = 0.0,
+            Terrain = 0.0,
+            TypeAdv = 0.0,
+            K = profiles.Balanced.K,
+            SecuredArena = profiles.Balanced.SecuredArena,
+            SecuredArenaRadius = profiles.Balanced.SecuredArenaRadius,
+            KillBonus = profiles.Balanced.KillBonus,
+            MaxRelevantPoms = profiles.Balanced.MaxRelevantPoms,
+        };
 
         Log.Info($"Loaded weights from {folderPath}");
         return profiles;
