@@ -104,3 +104,5 @@ dotnet test
 ## Lizenz
 
 Dieses Projekt fällt unter die [MIT Lizenz](/LICENSE).
+
+Siehe auch [Lizenzen Dritter](/THIRD-PARTY-NOTICES.md).
