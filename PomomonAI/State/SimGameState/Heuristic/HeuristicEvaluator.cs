@@ -108,8 +108,11 @@ public partial struct SimGameState
             }
         }
 
-        int incomeTile = config?.Economy?.Income?.Tile ?? 1;
-        int incomeFarm = config?.Economy?.Income?.FarmBonus ?? 1;
+        int incomeTile = config?.Economy?.Income?.Tile ?? 10;
+        int incomeFarm = config?.Economy?.Income?.FarmBonus ?? 10;
+
+        double tileScale = Math.Max(0.1, (double)incomeTile / 10.0);
+        double farmScale = Math.Max(0.1, (double)incomeFarm / 10.0);
 
         int myIncome =
             (myFactors.Arenas + myFactors.Farms + myFactors.Tiles) * incomeTile
@@ -144,8 +147,8 @@ public partial struct SimGameState
 
         myFactors.Score =
             baseArenaWeight * myFactors.Arenas
-            + w.Tiles * myFactors.Tiles
-            + w.Farms * myFactors.Farms
+            + (w.Tiles * tileScale) * myFactors.Tiles
+            + (w.Farms * farmScale) * myFactors.Farms
             + w.Poms * myPomRatio
             - w.Starvation * myFactors.MissingBerries
             + w.Dist * myFactors.PomDistReward
@@ -164,8 +167,8 @@ public partial struct SimGameState
 
             enemyFactors[i].Score =
                 baseArenaWeight * enemyFactors[i].Arenas
-                + w.Tiles * enemyFactors[i].Tiles
-                + w.Farms * enemyFactors[i].Farms
+                + (w.Tiles * tileScale) * enemyFactors[i].Tiles
+                + (w.Farms * farmScale) * enemyFactors[i].Farms
                 + w.Poms * enemyPomRatio
                 - w.Starvation * enemyFactors[i].MissingBerries
                 + w.Dist * enemyFactors[i].PomDistReward
