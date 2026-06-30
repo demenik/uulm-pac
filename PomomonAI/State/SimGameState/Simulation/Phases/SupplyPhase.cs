@@ -29,13 +29,7 @@ public partial struct SimGameState
                 if (idx != -1)
                 {
                     territories[idx]++;
-                    if (
-                        TileTypeMap.TryGetValue(
-                            (Territories[i].X, Territories[i].Y),
-                            out var tileType
-                        )
-                        && tileType == TileType.BERRYFARM
-                    )
+                    if (Territories[i].TileType == TileType.BERRYFARM)
                         farms[idx]++;
                 }
             }

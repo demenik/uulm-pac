@@ -92,8 +92,9 @@ public partial struct SimGameState
                 _ => HungerWater,
             };
             if (
-                TileTypeMap.TryGetValue((Poms[i].X, Poms[i].Y), out var pomTileType)
-                && pomTileType == TileType.ARENA
+                TerritoryIndexMap.TryGetValue((Poms[i].X, Poms[i].Y), out var tIdx)
+                && tIdx != -1
+                && Territories[tIdx].TileType == TileType.ARENA
             )
                 hunger += ArenaExtraHunger;
 

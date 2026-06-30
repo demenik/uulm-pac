@@ -33,6 +33,7 @@ public class SupplyPhaseTests
 
         // Tile (0,0) is berry farm
         SimGameState.TileTypeMap[(0, 0)] = TileType.BERRYFARM;
+        state.Territories[0].TileType = TileType.BERRYFARM;
 
         state.AdvancePhase(config, new Random());
 
