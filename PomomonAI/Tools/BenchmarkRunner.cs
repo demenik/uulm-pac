@@ -172,6 +172,7 @@ public static class BenchmarkRunner
         SimGameState.NeighborMap.Clear();
         SimGameState.TerritoryIndexMap.Clear();
         SimGameState.TotalArenas = 2;
+        SimGameState.ArenaIndices = new[] { 0, 1 };
 
         // Create a 5x5 grid
         for (int x = 0; x < 5; x++)

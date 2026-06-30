@@ -128,6 +128,7 @@ public static class Helpers
         if (terrCount > 0)
         {
             SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+            var arenaIndices = new List<int>();
             for (int i = 0; i < terrCount; i++)
             {
                 territoriesArr[i] = new SimTerritory
@@ -138,12 +139,18 @@ public static class Helpers
                     TileType = territories[i].type,
                 };
                 SimGameState.TileTypeMap[(i, 0)] = territories[i].type;
+                if (territories[i].type == TileType.ARENA)
+                    arenaIndices.Add(i);
             }
             state.TerritoryCount = terrCount;
+            SimGameState.TotalArenas = arenaIndices.Count;
+            SimGameState.ArenaIndices = arenaIndices.ToArray();
         }
         else
         {
             SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
+            SimGameState.TotalArenas = 0;
+            SimGameState.ArenaIndices = Array.Empty<int>();
         }
 
         state.Player = new SimPlayer
@@ -181,6 +188,8 @@ public static class Helpers
         SimGameState.TerrainTypeMap.Clear();
         SimGameState.NeighborMap.Clear();
         SimGameState.TerritoryIndexMap.Clear();
+        SimGameState.TotalArenas = 0;
+        SimGameState.ArenaIndices = Array.Empty<int>();
         return state;
     }
 }

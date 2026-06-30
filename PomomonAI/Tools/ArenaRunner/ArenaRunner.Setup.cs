@@ -165,6 +165,14 @@ public static partial class ArenaRunner
             state.TerritoryCount++;
         }
 
+        SimGameState.ArenaIndices = new int[SimGameState.TotalArenas];
+        int arenaArrayIdx = 0;
+        for (int i = 0; i < state.TerritoryCount; i++)
+        {
+            if (state.Territories[i].TileType == TileType.ARENA)
+                SimGameState.ArenaIndices[arenaArrayIdx++] = i;
+        }
+
         return state;
     }
 }

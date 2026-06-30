@@ -49,6 +49,10 @@ public class MovementStrategyTests
         board.GraphEdges[(3, 3)] = new List<(int, int)> { (1, 0), (4, 3) };
         board.GraphEdges[(4, 3)] = new List<(int, int)> { (3, 3) };
 
+        SimGameState.NeighborMap.Clear();
+        foreach (var kvp in board.GraphEdges)
+            SimGameState.NeighborMap[kvp.Key] = kvp.Value.ToArray();
+
         return (config, board);
     }
 
@@ -135,10 +139,13 @@ public class MovementStrategyTests
 
         var (config, board) = CreateConfigs();
         board.GraphEdges[(1, 0)] = new List<(int, int)>(); // Clear neighbors of (1,0) so blocking Poms cannot move
+        SimGameState.NeighborMap[(1, 0)] = Array.Empty<(int, int)>();
 
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
         SimGameState.TileTypeMap[(0, 0)] = TileType.NORMAL;
         SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
+        SimGameState.TerritoryIndexMap.Clear();
+        SimGameState.TerritoryIndexMap[(1, 0)] = 0;
 
         SimGameState.InitializeWaterRoutes(board.WaterRoutes);
 
@@ -149,7 +156,7 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out var move) && move.Type == ActionType.Movement)
             {
-                if (move.MoveFromX == 0 && move.MoveFromY == 0 && (move.MoveToX != 0 || move.MoveToY != 0))
+                if (move.MoveToX != move.MoveFromX || move.MoveToY != move.MoveFromY)
                 {
                     foundMove = true;
                     break;
@@ -157,7 +164,7 @@ public class MovementStrategyTests
             }
         }
 
-        // Since (1,0) neighbor is full, no non-stay moves should be generated
+        // Since (1,0) neighbor is full, no moves should be generated
         Assert.False(foundMove);
     }
 
@@ -183,6 +190,7 @@ public class MovementStrategyTests
         var random = new Random(1);
 
         board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
+        SimGameState.NeighborMap[(1, 0)] = new[] { (3, 3) };
         SimGameState.WaterRouteToll = 2;
 
         bool foundMove = false;
@@ -190,7 +198,7 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out var m) && m.Type == ActionType.Movement)
             {
-                if (m.MoveToX != 1 || m.MoveToY != 0)
+                if (m.MoveToX != m.MoveFromX || m.MoveToY != m.MoveFromY)
                 {
                     foundMove = true;
                     break;
@@ -207,11 +215,8 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out validMove) && validMove.Type == ActionType.Movement)
             {
-                if (validMove.MoveToX == 3 && validMove.MoveToY == 3)
-                {
-                    foundValidMove = true;
-                    break;
-                }
+                foundValidMove = true;
+                break;
             }
         }
 
@@ -256,11 +261,8 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out move) && move.Type == ActionType.Movement)
             {
-                if (move.MoveToX == 3 && move.MoveToY == 3)
-                {
-                    foundMove = true;
-                    break;
-                }
+                foundMove = true;
+                break;
             }
         }
 

@@ -76,8 +76,8 @@ public partial struct SimGameState
     public void AddPom(SimPom pom)
     {
         Poms[PomCount] = pom;
-        if (pom.PomId >= 0 && pom.PomId < 256)
-            PomIndexMap[pom.PomId] = (byte)PomCount;
+        if (pom.PomId >= 0 && pom.PomId < 4096)
+            PomIndexMap[pom.PomId] = (short)PomCount;
         PomCount++;
     }
 
@@ -85,7 +85,7 @@ public partial struct SimGameState
     public void AddEnemy(SimPlayer enemy)
     {
         Enemies[EnemyCount] = enemy;
-        if (enemy.PlayerId >= 0 && enemy.PlayerId < 4)
+        if (enemy.PlayerId >= 0 && enemy.PlayerId < 16)
             EnemyIndexMap[enemy.PlayerId] = (byte)EnemyCount;
         EnemyCount++;
     }
@@ -109,9 +109,13 @@ public partial struct SimGameState
         if (index < PomCount - 1)
         {
             short movedId = Poms[index].PomId;
-            if (movedId >= 0 && movedId < 256)
-                PomIndexMap[movedId] = (byte)index;
+            if (movedId >= 0 && movedId < 4096)
+                PomIndexMap[movedId] = (short)index;
         }
         PomCount--;
     }
+
+    /// <summary> Calculates the axial hex distance between two coordinates. </summary>
+    public static int HexDistance((int X, int Y) a, (int X, int Y) b) =>
+        (Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.X + a.Y - b.X - b.Y)) / 2;
 }
