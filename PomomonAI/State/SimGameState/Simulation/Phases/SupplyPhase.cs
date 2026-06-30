@@ -50,60 +50,140 @@ public partial struct SimGameState
             Enemies[i].OwnedBerries += territories[i + 1] * incomeTile + farms[i + 1] * incomeFarm;
         }
 
-        // 2. Reset hunger and shuffle Pom feeding order
-        Span<int> pomIndices = stackalloc int[PomCount];
+        // 2. Reset hunger and precalculate Pom locations/owners
+        Span<int> pomTerritoryIndices = stackalloc int[PomCount];
+        Span<int> pomPlayerIndices = stackalloc int[PomCount];
+
         for (int i = 0; i < PomCount; i++)
         {
             Poms[i].Fed = false;
-            int swapIdx = random.Next(i + 1);
-            pomIndices[i] = pomIndices[swapIdx];
-            pomIndices[swapIdx] = i;
+
+            if (TerritoryIndexMap.TryGetValue((Poms[i].X, Poms[i].Y), out int tIdx))
+                pomTerritoryIndices[i] = tIdx;
+            else
+                pomTerritoryIndices[i] = -1;
+
+            int pIdx = -1;
+            if (Poms[i].OwnerId == Player.PlayerId) pIdx = 0;
+            else
+            {
+                int eIdx = GetEnemyIndex(Poms[i].OwnerId);
+                if (eIdx != -1) pIdx = eIdx + 1;
+            }
+            pomPlayerIndices[i] = pIdx;
         }
 
-        for (int j = 0; j < PomCount; j++)
+        // 3. Feed Poms Round-Robin per Territory
+        int numPlayers = EnemyCount + 1;
+
+        Span<int> countPerTerritory = stackalloc int[TerritoryCount];
+        Span<int> offsetPerTerritory = stackalloc int[TerritoryCount];
+        Span<int> activeTerritories = stackalloc int[TerritoryCount];
+        Span<int> pomsByTerritory = stackalloc int[PomCount];
+        Span<int> currentBucketCount = stackalloc int[TerritoryCount];
+
+        for (int pIdx = 0; pIdx < numPlayers; pIdx++)
         {
-            int i = pomIndices[j];
-            short ownerId = Poms[i].OwnerId;
-            int idx = -1;
-            if (ownerId == Player.PlayerId) idx = 0;
-            else
-            {
-                int eIdx = GetEnemyIndex(ownerId);
-                if (eIdx != -1)
-                    idx = eIdx + 1;
-            }
+            short pid = pIdx == 0 ? Player.PlayerId : Enemies[pIdx - 1].PlayerId;
+            int berries = pIdx == 0 ? Player.OwnedBerries : Enemies[pIdx - 1].OwnedBerries;
+            if (berries <= 0) continue;
 
-            if (idx == -1) continue;
-
-            int hunger = Poms[i].Type switch
+            // 3.1. Count Poms per territory for this player
+            countPerTerritory.Clear();
+            for (int i = 0; i < PomCount; i++)
             {
-                PomType.WATER => HungerWater,
-                PomType.PLANT => HungerPlant,
-                PomType.FIRE => HungerFire,
-                _ => HungerWater,
-            };
-            if (
-                TileTypeMap.TryGetValue((Poms[i].X, Poms[i].Y), out var pomTileType)
-                && pomTileType == TileType.ARENA
-            )
-                hunger += ArenaExtraHunger;
-
-            if (idx == 0)
-            {
-                if (Player.OwnedBerries >= hunger)
+                if (pomPlayerIndices[i] == pIdx)
                 {
-                    Player.OwnedBerries -= hunger;
-                    Poms[i].Fed = true;
+                    int tIdx = pomTerritoryIndices[i];
+                    if (tIdx != -1) countPerTerritory[tIdx]++;
                 }
             }
-            else
+
+            // 3.2. Calculate offsets for buckets
+            int currentOffset = 0;
+            int activeTerritoryCount = 0;
+
+            for (int t = 0; t < TerritoryCount; t++)
             {
-                if (Enemies[idx - 1].OwnedBerries >= hunger)
+                offsetPerTerritory[t] = currentOffset;
+                currentOffset += countPerTerritory[t];
+
+                if (countPerTerritory[t] > 0)
                 {
-                    Enemies[idx - 1].OwnedBerries -= hunger;
-                    Poms[i].Fed = true;
+                    activeTerritories[activeTerritoryCount++] = t;
                 }
             }
+
+            if (activeTerritoryCount == 0) continue;
+
+            // 3.3. Bucket Pom indices
+            currentBucketCount.Clear();
+            for (int i = 0; i < PomCount; i++)
+            {
+                if (pomPlayerIndices[i] == pIdx)
+                {
+                    int tIdx = pomTerritoryIndices[i];
+                    if (tIdx != -1)
+                    {
+                        int offset = offsetPerTerritory[tIdx] + currentBucketCount[tIdx];
+                        pomsByTerritory[offset] = i;
+                        currentBucketCount[tIdx]++;
+                    }
+                }
+            }
+
+            // 3.4. Shuffle active territories
+            for (int i = 0; i < activeTerritoryCount; i++)
+            {
+                int swap = random.Next(i + 1);
+                int temp = activeTerritories[i];
+                activeTerritories[i] = activeTerritories[swap];
+                activeTerritories[swap] = temp;
+            }
+
+            // 3.5. Round-Robin feeding
+            bool fedAny = true;
+            while (fedAny && berries > 0)
+            {
+                fedAny = false;
+                for (int t = 0; t < activeTerritoryCount; t++)
+                {
+                    int tIdx = activeTerritories[t];
+                    int count = countPerTerritory[tIdx];
+                    if (count == 0) continue;
+
+                    int pickLocalIdx = random.Next(count);
+                    int offset = offsetPerTerritory[tIdx];
+                    int pomIdx = pomsByTerritory[offset + pickLocalIdx];
+                    ref var pom = ref Poms[pomIdx];
+
+                    int hunger = pom.Type switch
+                    {
+                        PomType.WATER => HungerWater,
+                        PomType.PLANT => HungerPlant,
+                        PomType.FIRE => HungerFire,
+                        _ => HungerWater
+                    };
+
+                    if (Territories[tIdx].TileType == TileType.ARENA)
+                        hunger += ArenaExtraHunger;
+
+                    if (berries >= hunger)
+                    {
+                        berries -= hunger;
+                        pom.Fed = true;
+                        fedAny = true;
+
+                        // Remove from bucket by swapping with last unfed element
+                        pomsByTerritory[offset + pickLocalIdx] = pomsByTerritory[offset + count - 1];
+                        countPerTerritory[tIdx] = count - 1;
+                    }
+                }
+            }
+
+            // Write back berries
+            if (pIdx == 0) Player.OwnedBerries = berries;
+            else Enemies[pIdx - 1].OwnedBerries = berries;
         }
     }
 }
