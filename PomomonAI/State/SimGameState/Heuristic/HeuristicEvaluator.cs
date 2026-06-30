@@ -18,6 +18,8 @@ public partial struct SimGameState
         public int PomDistReward;
         public int PomTerrainReward;
         public int TypeAdvantage;
+        public int SecuredArenas;
+        public double KillBonus;
         public double Score;
     }
 
@@ -40,6 +42,14 @@ public partial struct SimGameState
             if (Enemies[i].IsDisqualified)
                 continue;
 
+            if (
+                enemyFactors[i].Poms == 0
+                && enemyFactors[i].Arenas == 0
+                && enemyFactors[i].Tiles == 0
+                && enemyFactors[i].Farms == 0
+            )
+                continue; // eliminated
+
             aliveEnemies++;
             sumEnemyScore += enemyFactors[i].Score;
             if (enemyFactors[i].Score > bestEnemyScore)
@@ -49,7 +59,8 @@ public partial struct SimGameState
         double averageOtherEnemies = aliveEnemies > 1 ? (sumEnemyScore - bestEnemyScore) / (aliveEnemies - 1) : 0.0;
         double effectiveEnemyScore = aliveEnemies > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
 
-        return CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K);
+        bool allEnemiesEliminated = aliveEnemies == 0 && EnemyCount > 0;
+        return CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K, allEnemiesEliminated);
     }
 
     /// <summary>
@@ -121,51 +132,109 @@ public partial struct SimGameState
             );
         }
 
+        CalculateSecuredArenas(ref myFactors, enemyFactors, w);
         CalculatePomFactors(ref myFactors, enemyFactors);
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
 
+        int maxRounds = config?.Match?.MaxRounds ?? 30;
+        double baseMultiplier = Math.Min(1.0, (double)CurrentRound / (maxRounds * 0.75));
+        double baseArenaWeight = w.Arenas * baseMultiplier;
+
         myFactors.Score =
-            w.Arenas * myFactors.Arenas
+            baseArenaWeight * myFactors.Arenas
             + w.Tiles * myFactors.Tiles
             + w.Farms * myFactors.Farms
             + w.Poms * myPomRatio
             - w.Starvation * myFactors.MissingBerries
             + w.Dist * myFactors.PomDistReward
             + w.Terrain * myFactors.PomTerrainReward
-            + w.TypeAdv * myFactors.TypeAdvantage;
+            + w.TypeAdv * myFactors.TypeAdvantage
+            + SecuredArenaScore(myFactors.SecuredArenas, w) * baseMultiplier;
+
+        double bestEnemyBaseScore = 0.0;
 
         for (int i = 0; i < EnemyCount; i++)
         {
             double enemyPomRatio = PomCount > 0 ? (double)enemyFactors[i].Poms / PomCount : 0.0;
 
+            double killProgress = Math.Max(0.0, 1.0 - (double)enemyFactors[i].Poms / w.MaxRelevantPoms);
+            enemyFactors[i].KillBonus = killProgress * killProgress * w.KillBonus;
+
             enemyFactors[i].Score =
-                w.Arenas * enemyFactors[i].Arenas
+                baseArenaWeight * enemyFactors[i].Arenas
                 + w.Tiles * enemyFactors[i].Tiles
                 + w.Farms * enemyFactors[i].Farms
                 + w.Poms * enemyPomRatio
                 - w.Starvation * enemyFactors[i].MissingBerries
                 + w.Dist * enemyFactors[i].PomDistReward
                 + w.Terrain * enemyFactors[i].PomTerrainReward
-                + w.TypeAdv * enemyFactors[i].TypeAdvantage;
+                + w.TypeAdv * enemyFactors[i].TypeAdvantage
+                + SecuredArenaScore(enemyFactors[i].SecuredArenas, w) * baseMultiplier
+                - enemyFactors[i].KillBonus;
+
+            if (enemyFactors[i].Score > bestEnemyBaseScore)
+                bestEnemyBaseScore = enemyFactors[i].Score;
         }
+
+        double safeEnemyScore = Math.Max(0.1, bestEnemyBaseScore);
+        double scoreRatio = myFactors.Score / safeEnemyScore;
+        double leadMultiplier = Math.Max(0.0, Math.Min(1.0, (scoreRatio - 1.5) * 2.0));
+        double endgameMultiplier = Math.Min(1.0, baseMultiplier + leadMultiplier * 0.5);
+
+        double arenaMultiplierDelta = endgameMultiplier - baseMultiplier;
+        double extraArenaWeight = w.Arenas * arenaMultiplierDelta;
+
+        myFactors.Score +=
+            myFactors.Arenas * extraArenaWeight
+            + SecuredArenaScore(myFactors.SecuredArenas, w) * arenaMultiplierDelta;
+
+        for (int i = 0; i < EnemyCount; i++)
+            enemyFactors[i].Score +=
+                enemyFactors[i].Arenas * extraArenaWeight
+                + SecuredArenaScore(enemyFactors[i].SecuredArenas, w) * arenaMultiplierDelta;
+    }
+
+    /// <summary>
+    /// Computes the raw (un-time-scaled) reward for a player's secured arenas, coupled to the
+    /// sweep progress. The per-arena reward grows quadratically with the fraction of total arenas
+    /// secured, so securing the first arena early is cheap, while securing the last arenas needed
+    /// for the all-arena win condition is highly rewarded. This prevents the AI from abandoning its
+    /// berry economy to rush a single arena in the opening.
+    /// </summary>
+    private static double SecuredArenaScore(int securedArenas, HeuristicWeights w)
+    {
+        if (securedArenas <= 0 || SimGameState.TotalArenas <= 0)
+            return 0.0;
+
+        double sweepProgress = (double)securedArenas / SimGameState.TotalArenas;
+        return w.SecuredArena * securedArenas * sweepProgress * sweepProgress;
     }
 
     private readonly double CalculateFinalValue(
         double myScore,
         double bestEnemyScore,
         PlayerFactors myFactors,
-        double k
+        double k,
+        bool allEnemiesEliminated
     )
     {
         if (Player.IsDisqualified)
             return -1.0; // Disqualified/Lost
 
-        if (TotalArenas > 0 && myFactors.Arenas == TotalArenas)
-            return 1.0; // Victory
+        if (
+            myFactors.Poms == 0
+            && myFactors.Arenas == 0
+            && myFactors.Tiles == 0
+            && myFactors.Farms == 0
+        )
+            return -1.0; // eliminated
 
-        if (myFactors.Poms == 0 && myFactors.Arenas == 0 && myFactors.Tiles == 0 && myFactors.Farms == 0)
-            return -1.0; // Eliminated
+        if (allEnemiesEliminated)
+            return 1.0; // Win-Con 1: Only party with Poms + Territories
+
+        if (TotalArenas > 0 && myFactors.Arenas == TotalArenas)
+            return 1.0; // Win-Con 2: All arenas secured
 
         double scoreDifference = myScore - bestEnemyScore;
         return scoreDifference / (k + Math.Abs(scoreDifference));

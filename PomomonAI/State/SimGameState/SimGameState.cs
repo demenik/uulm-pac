@@ -67,6 +67,9 @@ public partial struct SimGameState
     /// <summary> Global static map for zero-allocation fast lookup of territory index by coordinates. </summary>
     public static Dictionary<(int X, int Y), int> TerritoryIndexMap = new();
 
+    /// <summary> Global static array caching the indices of all Arenas in the Territories array. </summary>
+    public static int[] ArenaIndices = Array.Empty<int>();
+
     /// <summary> Global static tile map configured at session join. Zero-allocation fast lookup for territory types. </summary>
     public static Dictionary<(int X, int Y), TileType> TileTypeMap = new();
 
@@ -81,6 +84,9 @@ public partial struct SimGameState
 
     /// <summary> Global static map for shortest distance from each tile to the nearest arena. </summary>
     public static Dictionary<(int X, int Y), int> DistToArenaMap = new();
+
+    /// <summary> Global static map from each tile to the coordinate of the nearest arena. </summary>
+    public static Dictionary<(int X, int Y), (int X, int Y)> ClosestArenaMap = new();
 
     /// <summary>
     /// Creates a new state with externally pre-allocated arrays.

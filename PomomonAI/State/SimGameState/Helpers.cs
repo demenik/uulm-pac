@@ -114,4 +114,8 @@ public partial struct SimGameState
         }
         PomCount--;
     }
+
+    /// <summary> Calculates the axial hex distance between two coordinates. </summary>
+    public static int HexDistance((int X, int Y) a, (int X, int Y) b) =>
+        (Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y) + Math.Abs(a.X + a.Y - b.X - b.Y)) / 2;
 }

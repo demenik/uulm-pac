@@ -32,6 +32,18 @@ public class HeuristicWeights
     /// <summary> Normalization constant for the final score. </summary>
     public double K { get; set; } = 1000.0;
 
+    /// <summary> Weight for a secured arena. </summary>
+    public double SecuredArena { get; set; } = 2500.0;
+
+    /// <summary> Hex-radius to check for enemies to consider an arena secured. </summary>
+    public int SecuredArenaRadius { get; set; } = 5;
+
+    /// <summary> Weight for the killer bonus (eliminating almost dead enemies). </summary>
+    public double KillBonus { get; set; } = 50.0;
+
+    /// <summary> The threshold of Poms below which an enemy is considered "almost dead" and triggers the KillBonus. </summary>
+    public int MaxRelevantPoms { get; set; } = 5;
+
     /// <summary>
     /// Default heuristic weights based on hardcoded baseline.
     /// </summary>

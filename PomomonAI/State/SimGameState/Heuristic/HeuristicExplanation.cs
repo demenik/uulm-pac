@@ -24,6 +24,14 @@ public partial struct SimGameState
         {
             if (Enemies[i].IsDisqualified) continue;
 
+            if (
+                enemyFactors[i].Poms == 0
+                && enemyFactors[i].Arenas == 0
+                && enemyFactors[i].Tiles == 0
+                && enemyFactors[i].Farms == 0
+            )
+                continue; // eliminated
+
             aliveEnemies++;
             sumEnemyScore += enemyFactors[i].Score;
             if (bestEnemyIndex == -1 || enemyFactors[i].Score > bestEnemyScore)
@@ -36,7 +44,8 @@ public partial struct SimGameState
         double averageOtherEnemies = aliveEnemies > 1 ? (sumEnemyScore - bestEnemyScore) / (aliveEnemies - 1) : 0.0;
         double effectiveEnemyScore = aliveEnemies > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
 
-        double finalValue = CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K);
+        bool allEnemiesEliminated = aliveEnemies == 0 && EnemyCount > 0;
+        double finalValue = CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K, allEnemiesEliminated);
         double scoreDifference = myFactors.Score - effectiveEnemyScore;
 
         double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
@@ -49,7 +58,8 @@ public partial struct SimGameState
             sumMissingBerries = 0,
             sumDist = 0,
             sumTerrain = 0,
-            sumTypeAdv = 0;
+            sumTypeAdv = 0,
+            sumSecuredArenas = 0;
         for (int i = 0; i < EnemyCount; i++)
         {
             if (Enemies[i].IsDisqualified)
@@ -63,6 +73,7 @@ public partial struct SimGameState
             sumDist += enemyFactors[i].PomDistReward;
             sumTerrain += enemyFactors[i].PomTerrainReward;
             sumTypeAdv += enemyFactors[i].TypeAdvantage;
+            sumSecuredArenas += enemyFactors[i].SecuredArenas;
         }
 
         static double getEffective(double best, double sum, int count)
@@ -91,6 +102,7 @@ public partial struct SimGameState
         double effDist = getEffective(bestEnemy.PomDistReward, sumDist, aliveEnemies);
         double effTerrain = getEffective(bestEnemy.PomTerrainReward, sumTerrain, aliveEnemies);
         double effTypeAdv = getEffective(bestEnemy.TypeAdvantage, sumTypeAdv, aliveEnemies);
+        double effSecuredArenas = getEffective(bestEnemy.SecuredArenas, sumSecuredArenas, aliveEnemies);
 
         var headers = new[]
         {
@@ -112,6 +124,8 @@ public partial struct SimGameState
             new[] { "Dist to Arena", w.Dist.ToString(), myFactors.PomDistReward.ToString(), bestEnemy.PomDistReward.ToString(), getAvgOther(bestEnemy.PomDistReward, sumDist, EnemyCount).ToString("F1"), effDist.ToString("F1"), ((myFactors.PomDistReward - effDist) * w.Dist).ToString("F1") },
             new[] { "Terrain Adv", w.Terrain.ToString(), myFactors.PomTerrainReward.ToString(), bestEnemy.PomTerrainReward.ToString(), getAvgOther(bestEnemy.PomTerrainReward, sumTerrain, EnemyCount).ToString("F1"), effTerrain.ToString("F1"), ((myFactors.PomTerrainReward - effTerrain) * w.Terrain).ToString("F1") },
             new[] { "Type Adv", w.TypeAdv.ToString(), myFactors.TypeAdvantage.ToString(), bestEnemy.TypeAdvantage.ToString(), getAvgOther(bestEnemy.TypeAdvantage, sumTypeAdv, EnemyCount).ToString("F1"), effTypeAdv.ToString("F1"), ((myFactors.TypeAdvantage - effTypeAdv) * w.TypeAdv).ToString("F1") },
+            new[] { "Secured Arenas", w.SecuredArena.ToString(), myFactors.SecuredArenas.ToString(), bestEnemy.SecuredArenas.ToString(), getAvgOther(bestEnemy.SecuredArenas, sumSecuredArenas, EnemyCount).ToString("F1"), effSecuredArenas.ToString("F1"), ((myFactors.SecuredArenas - effSecuredArenas) * w.SecuredArena).ToString("F1") },
+            new[] { "Kill Bonus", w.KillBonus.ToString(), "0", bestEnemy.KillBonus.ToString("F1"), "-", "-", $"-{bestEnemy.KillBonus:F1}" },
             new[] { "Raw Score", "-", myFactors.Score.ToString("F1"), bestEnemyScore.ToString("F1"), averageOtherEnemies.ToString("F1"), effectiveEnemyScore.ToString("F1"), scoreDifference.ToString("F1") },
             new[] { "Normalized", "-", "-", "-", "-", "-", finalValue.ToString("F4") }
         };

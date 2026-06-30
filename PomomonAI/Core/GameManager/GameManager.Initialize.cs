@@ -71,6 +71,12 @@ public partial class GameManager
         }
         SimState.TerritoryCount = terrIdx;
 
+        SimGameState.ArenaIndices = new int[SimGameState.TotalArenas];
+        int arenaArrayIdx = 0;
+        for (int i = 0; i < SimState.TerritoryCount; i++)
+            if (SimState.Territories[i].TileType == TileType.ARENA)
+                SimGameState.ArenaIndices[arenaArrayIdx++] = i;
+
         _state.BoardConfig.TileMap.Clear();
         foreach (var tile in _state.BoardConfig.Tiles)
         {
@@ -128,29 +134,33 @@ public partial class GameManager
         }
 
         SimGameState.DistToArenaMap.Clear();
-        var queue = new Queue<(int x, int y)>();
+        SimGameState.ClosestArenaMap.Clear();
+        var queue = new Queue<((int x, int y) node, (int x, int y) source)>();
         foreach (var kvp in SimGameState.TileTypeMap)
         {
             if (kvp.Value == TileType.ARENA)
             {
-                queue.Enqueue((kvp.Key.X, kvp.Key.Y));
-                SimGameState.DistToArenaMap[(kvp.Key.X, kvp.Key.Y)] = 0;
+                var coord = (kvp.Key.X, kvp.Key.Y);
+                queue.Enqueue((coord, coord));
+                SimGameState.DistToArenaMap[coord] = 0;
+                SimGameState.ClosestArenaMap[coord] = coord;
             }
         }
 
         while (queue.Count > 0)
         {
             var curr = queue.Dequeue();
-            int currDist = SimGameState.DistToArenaMap[curr];
+            int currDist = SimGameState.DistToArenaMap[curr.node];
 
-            if (SimGameState.NeighborMap.TryGetValue(curr, out var neighbors))
+            if (SimGameState.NeighborMap.TryGetValue(curr.node, out var neighbors))
             {
                 foreach (var n in neighbors)
                 {
                     if (!SimGameState.DistToArenaMap.ContainsKey(n))
                     {
                         SimGameState.DistToArenaMap[n] = currDist + 1;
-                        queue.Enqueue(n);
+                        SimGameState.ClosestArenaMap[n] = curr.source;
+                        queue.Enqueue((n, curr.source));
                     }
                 }
             }

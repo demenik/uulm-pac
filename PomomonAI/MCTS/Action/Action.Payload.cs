@@ -65,6 +65,7 @@ public partial struct Action
                         for (int i = 0; i < state.PomCount && assignedCount < action.MoveCount; i++)
                         {
                             if (!assignedPoms[i] &&
+                                state.Poms[i].OwnerId == state.Player.PlayerId &&
                                 state.Poms[i].X == action.MoveFromX &&
                                 state.Poms[i].Y == action.MoveFromY &&
                                 state.Poms[i].Type == action.MovePomType)

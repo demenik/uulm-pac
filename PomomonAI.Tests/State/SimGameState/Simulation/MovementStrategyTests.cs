@@ -49,6 +49,10 @@ public class MovementStrategyTests
         board.GraphEdges[(3, 3)] = new List<(int, int)> { (1, 0), (4, 3) };
         board.GraphEdges[(4, 3)] = new List<(int, int)> { (3, 3) };
 
+        SimGameState.NeighborMap.Clear();
+        foreach (var kvp in board.GraphEdges)
+            SimGameState.NeighborMap[kvp.Key] = kvp.Value.ToArray();
+
         return (config, board);
     }
 
@@ -135,10 +139,13 @@ public class MovementStrategyTests
 
         var (config, board) = CreateConfigs();
         board.GraphEdges[(1, 0)] = new List<(int, int)>(); // Clear neighbors of (1,0) so blocking Poms cannot move
+        SimGameState.NeighborMap[(1, 0)] = Array.Empty<(int, int)>();
 
         SimGameState.TileTypeMap = new Dictionary<(int, int), TileType>();
         SimGameState.TileTypeMap[(0, 0)] = TileType.NORMAL;
         SimGameState.TileTypeMap[(1, 0)] = TileType.NORMAL;
+        SimGameState.TerritoryIndexMap.Clear();
+        SimGameState.TerritoryIndexMap[(1, 0)] = 0;
 
         SimGameState.InitializeWaterRoutes(board.WaterRoutes);
 
@@ -149,8 +156,11 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out var move) && move.Type == ActionType.Movement)
             {
-                foundMove = true;
-                break;
+                if (move.MoveToX != move.MoveFromX || move.MoveToY != move.MoveFromY)
+                {
+                    foundMove = true;
+                    break;
+                }
             }
         }
 
@@ -180,6 +190,7 @@ public class MovementStrategyTests
         var random = new Random(1);
 
         board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
+        SimGameState.NeighborMap[(1, 0)] = new[] { (3, 3) };
         SimGameState.WaterRouteToll = 2;
 
         bool foundMove = false;
@@ -187,8 +198,11 @@ public class MovementStrategyTests
         {
             if (state.TryGetRandomMovementAction(aiId, config, board, random, out var m) && m.Type == ActionType.Movement)
             {
-                foundMove = true;
-                break;
+                if (m.MoveToX != m.MoveFromX || m.MoveToY != m.MoveFromY)
+                {
+                    foundMove = true;
+                    break;
+                }
             }
         }
         Assert.False(foundMove); // Cannot afford

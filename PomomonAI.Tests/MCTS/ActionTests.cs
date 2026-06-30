@@ -70,6 +70,7 @@ public class ActionTests
         };
 
         var state = new SimGameState(new SimPlayer[0], new SimPom[10], new SimTerritory[0]);
+        state.Player = new SimPlayer { PlayerId = 1 };
         state.AddPom(new SimPom { PomId = mapper.GetOrAdd(pomId1), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });
         state.AddPom(new SimPom { PomId = mapper.GetOrAdd(pomId2), OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });
 
