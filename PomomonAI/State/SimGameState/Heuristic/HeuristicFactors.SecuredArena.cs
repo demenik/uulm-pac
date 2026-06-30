@@ -7,8 +7,7 @@ public partial struct SimGameState
     private readonly void CalculateSecuredArenas(
         ref PlayerFactors myFactors,
         Span<PlayerFactors> enemyFactors,
-        HeuristicWeights w,
-        Span<bool> isArenaSecured
+        HeuristicWeights w
     )
     {
         short aiPlayerId = Player.PlayerId;
@@ -40,7 +39,6 @@ public partial struct SimGameState
 
             if (isSecured)
             {
-                isArenaSecured[terrIdx] = true;
                 if (ownerId == aiPlayerId)
                 {
                     myFactors.SecuredArenas++;

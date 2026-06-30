@@ -50,8 +50,7 @@ public partial struct SimGameState
 
     private readonly void CalculatePomFactors(
         ref PlayerFactors myFactors,
-        Span<PlayerFactors> enemyFactors,
-        Span<bool> isArenaSecured
+        Span<PlayerFactors> enemyFactors
     )
     {
         short aiPlayerId = Player.PlayerId;
