@@ -109,7 +109,7 @@ public partial class GameManager
                                 _searchManager.ActiveWeights = _weights.Advantage;
                                 selectedMode = "Advantage";
                             }
-                            else if (scoreRatio < -0.3)
+                            else if (scoreRatio < -0.15)
                             {
                                 _searchManager.ActiveWeights = _weights.Comeback;
                                 selectedMode = "Comeback";
