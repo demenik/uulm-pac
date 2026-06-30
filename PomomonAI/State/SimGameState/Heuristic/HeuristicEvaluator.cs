@@ -1,0 +1,173 @@
+using PomomonAI.Configuration;
+using PomomonShared.Models;
+
+namespace PomomonAI.State;
+
+public partial struct SimGameState
+{
+    /// <summary>
+    /// Holds the individual evaluation factors for a specific player.
+    /// </summary>
+    private struct PlayerFactors
+    {
+        public int Arenas;
+        public int Tiles;
+        public int Farms;
+        public int Poms;
+        public int MissingBerries;
+        public int PomDistReward;
+        public int PomTerrainReward;
+        public int TypeAdvantage;
+        public double Score;
+    }
+
+    /// <summary>
+    /// Computes a heuristic value for this state from the AI player's perspective.
+    /// Uses zero-allocation logic with span and stackalloc to avoid heap pressure during MCTS.
+    /// </summary>
+    public readonly double ComputeValue(HeuristicWeights w, MatchConfig? config = null)
+    {
+        Span<PlayerFactors> enemyFactors = stackalloc PlayerFactors[EnemyCount];
+        PlayerFactors myFactors = default;
+
+        CalculateAllFactors(ref myFactors, enemyFactors, w, config);
+
+        double bestEnemyScore = 0.0;
+        double sumEnemyScore = 0.0;
+        int aliveEnemies = 0;
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            if (Enemies[i].IsDisqualified)
+                continue;
+
+            aliveEnemies++;
+            sumEnemyScore += enemyFactors[i].Score;
+            if (enemyFactors[i].Score > bestEnemyScore)
+                bestEnemyScore = enemyFactors[i].Score;
+        }
+
+        double averageOtherEnemies = aliveEnemies > 1 ? (sumEnemyScore - bestEnemyScore) / (aliveEnemies - 1) : 0.0;
+        double effectiveEnemyScore = aliveEnemies > 1 ? (bestEnemyScore * 0.7) + (averageOtherEnemies * 0.3) : bestEnemyScore;
+
+        return CalculateFinalValue(myFactors.Score, effectiveEnemyScore, myFactors, w.K);
+    }
+
+    /// <summary>
+    /// Generates a detailed ASCII/Unicode table explaining the current heuristic value.
+    /// Safe for logging, but allocates strings/arrays so it should not be used inside MCTS simulations.
+    /// </summary>
+    private readonly void CalculateAllFactors(
+        ref PlayerFactors myFactors,
+        Span<PlayerFactors> enemyFactors,
+        HeuristicWeights w,
+        MatchConfig? config
+    )
+    {
+        CalculateTerritoryFactors(ref myFactors, enemyFactors);
+
+        Span<int> requiredBerries = stackalloc int[EnemyCount + 1];
+        requiredBerries.Clear();
+
+        for (int i = 0; i < PomCount; i++)
+        {
+            if (Poms[i].Fed)
+                continue;
+
+            int hunger = Poms[i].Type switch
+            {
+                PomType.WATER => HungerWater,
+                PomType.PLANT => HungerPlant,
+                PomType.FIRE => HungerFire,
+                _ => HungerWater,
+            };
+            if (
+                TileTypeMap.TryGetValue((Poms[i].X, Poms[i].Y), out var pomTileType)
+                && pomTileType == TileType.ARENA
+            )
+                hunger += ArenaExtraHunger;
+
+            if (Poms[i].OwnerId == Player.PlayerId)
+                requiredBerries[0] += hunger;
+            else
+            {
+                int idx = GetEnemyIndex(Poms[i].OwnerId);
+                if (idx != -1)
+                    requiredBerries[idx + 1] += hunger;
+            }
+        }
+
+        int incomeTile = config?.Economy?.Income?.Tile ?? 1;
+        int incomeFarm = config?.Economy?.Income?.FarmBonus ?? 1;
+
+        int myIncome =
+            (myFactors.Arenas + myFactors.Farms + myFactors.Tiles) * incomeTile
+            + myFactors.Farms * incomeFarm;
+
+        myFactors.MissingBerries = Math.Max(
+            0,
+            requiredBerries[0] - (Player.OwnedBerries + myIncome)
+        );
+
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            int enemyIncome =
+                (enemyFactors[i].Arenas + enemyFactors[i].Farms + enemyFactors[i].Tiles)
+                    * incomeTile
+                + enemyFactors[i].Farms * incomeFarm;
+
+            enemyFactors[i].MissingBerries = Math.Max(
+                0,
+                requiredBerries[i + 1] - (Enemies[i].OwnedBerries + enemyIncome)
+            );
+        }
+
+        CalculatePomFactors(ref myFactors, enemyFactors);
+
+        double myPomRatio = PomCount > 0 ? (double)myFactors.Poms / PomCount : 0.0;
+
+        myFactors.Score =
+            w.Arenas * myFactors.Arenas
+            + w.Tiles * myFactors.Tiles
+            + w.Farms * myFactors.Farms
+            + w.Poms * myPomRatio
+            - w.Starvation * myFactors.MissingBerries
+            + w.Dist * myFactors.PomDistReward
+            + w.Terrain * myFactors.PomTerrainReward
+            + w.TypeAdv * myFactors.TypeAdvantage;
+
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            double enemyPomRatio = PomCount > 0 ? (double)enemyFactors[i].Poms / PomCount : 0.0;
+
+            enemyFactors[i].Score =
+                w.Arenas * enemyFactors[i].Arenas
+                + w.Tiles * enemyFactors[i].Tiles
+                + w.Farms * enemyFactors[i].Farms
+                + w.Poms * enemyPomRatio
+                - w.Starvation * enemyFactors[i].MissingBerries
+                + w.Dist * enemyFactors[i].PomDistReward
+                + w.Terrain * enemyFactors[i].PomTerrainReward
+                + w.TypeAdv * enemyFactors[i].TypeAdvantage;
+        }
+    }
+
+    private readonly double CalculateFinalValue(
+        double myScore,
+        double bestEnemyScore,
+        PlayerFactors myFactors,
+        double k
+    )
+    {
+        if (Player.IsDisqualified)
+            return -1.0; // Disqualified/Lost
+
+        if (TotalArenas > 0 && myFactors.Arenas == TotalArenas)
+            return 1.0; // Victory
+
+        if (myFactors.Poms == 0 && myFactors.Arenas == 0 && myFactors.Tiles == 0 && myFactors.Farms == 0)
+            return -1.0; // Eliminated
+
+        double scoreDifference = myScore - bestEnemyScore;
+        return scoreDifference / (k + Math.Abs(scoreDifference));
+    }
+}

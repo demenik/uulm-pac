@@ -154,23 +154,18 @@ public static class Helpers
 
         for (int e = 0; e < enemies.Length; e++)
         {
-            enemiesArr[e] = new SimPlayer
-            {
-                PlayerId = enemies[e].playerId,
-                OwnedBerries = enemies[e].berries,
-            };
+            state.AddEnemy(
+                new SimPlayer { PlayerId = enemies[e].playerId, OwnedBerries = enemies[e].berries }
+            );
         }
-        state.EnemyCount = enemies.Length;
 
-        int pomIdx = 0;
         foreach (var (ownerId, count) in pomsByOwner)
         {
-            for (int i = 0; i < count && pomIdx < pomsArr.Length; i++)
-            {
-                pomsArr[pomIdx++] = new SimPom { OwnerId = ownerId };
-            }
+            for (int i = 0; i < count; i++)
+                state.AddPom(
+                    new SimPom { OwnerId = ownerId, PomId = (short)Random.Shared.Next(0, 4000) }
+                );
         }
-        state.PomCount = pomIdx;
 
         return state;
     }
