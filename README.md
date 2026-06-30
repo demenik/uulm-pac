@@ -77,6 +77,37 @@ docker run -d \
   gitlab.uni-ulm.de:5050/softwaregrundprojekt/2025-2026/gruppenprojekt/group-04/ki:dev
 ```
 
+## Heuristik & Gewichte (Weights)
+
+Die KI nutzt den Monte-Carlo-Tree-Search (MCTS) Algorithmus und bewertet Spielzustände anhand einer Heuristik. Diese Heuristik wird durch Gewichte gesteuert.
+
+Es gibt drei Profile (`balanced.json`, `advantage.json`, `comeback.json`), zwischen denen die KI im Spiel dynamisch wechselt, je nachdem, ob sie gerade gewinnt oder verliert.
+
+### Dynamische Skalierung
+Einige Gewichte sind nicht starr, sondern skalieren dynamisch anhand der Werte aus der aktuellen Match-Config des Servers (die Basis für das Tuning ist ein Income von 10).
+- **Tiles & Farms:** Die Gewichtungen für Felder (`Tiles`) und Farmen (`Farms`) werden proportional zum konfigurierten `incomeTile` bzw. `incomeFarm` skaliert. Wenn z.B. das `incomeTile` in der Config auf 20 gesetzt wird, rechnet die KI den `Tiles`-Wert doppelt so stark.
+- **Starvation (Verhungern):** Die Strafe für fehlende Beeren wird pro **fehlender Beere** berechnet. Wenn die Config den Hunger eines Poms von 2 auf 4 anhebt, verdoppelt sich automatisch der Penalty pro Pom, da 4 Beeren fehlen statt 2.
+
+### Die Gewichte
+- **`Arenas`**: Grundwert für jede kontrollierte Arena.
+- **`Tiles`**: Wert für jedes normale Feld (skaliert dynamisch mit Income).
+- **`Farms`**: Wert für jede Farm (skaliert dynamisch mit FarmBonus-Income).
+- **`Poms`**: Belohnung für den prozentualen Anteil an Poms auf dem Feld.
+- **`Starvation`**: Strafe **pro fehlender Beere**. Sollte so gebalanced sein, dass der Score-Verlust für verhungernde Poms auf normalen Feldern den Gewinn übersteigt, die KI aber Poms opfern darf, um eine wichtige Arena einzunehmen (da diese mehr Score gibt).
+- **`Dist`**: Belohnung, wenn Poms nah an (ungesicherten) Arenen oder feindlichen Poms stehen. Zieht die Poms zur Action.
+- **`Terrain`**: Belohnung, wenn Poms auf für sie vorteilhaftem Terrain stehen.
+- **`TypeAdv`**: Belohnung für Typen-Vorteile (Wasser > Feuer, etc.) gegenüber nahen Feinden.
+- **`K`**: Normalisierungs-Konstante (meist `1000.0`). Dämpft die Differenz zwischen dem eigenen Score und dem besten Feind, um extreme Ausschläge abzufedern.
+- **`SecuredArena`**: Extremer Bonus für gesicherte Arenen (ohne Feinde im `SecuredArenaRadius`). Wächst quadratisch mit dem Fortschritt (Sweep-Progress), d.h. die letzte fehlende Arena für den Sieg gibt exponentiell mehr Punkte als die erste.
+- **`SecuredArenaRadius`**: Wie viele Tiles Abstand ein Feind haben muss, damit eine Arena als "gesichert" gilt.
+- **`KillBonus`**: Extra-Punkte, wenn Gegner kurz vor der Eliminierung stehen. Zieht die KI an geschwächte Spieler.
+- **`MaxRelevantPoms`**: Schwellenwert (Anzahl Poms), ab dem ein Gegner als "fast eliminiert" gilt und den `KillBonus` auslöst.
+
+### Tuning-Tipps
+- Wenn die KI zu viele Poms kauft, die am Ende der Runde verhungern: `Starvation`-Wert leicht erhöhen.
+- Wenn die KI zu passiv ist und schwache Gegner nicht ausschaltet: `KillBonus` erhöhen oder `MaxRelevantPoms` anpassen.
+- Wenn die KI ihre Arenen nicht konsequent besetzt/verteidigt: `SecuredArena` erhöhen.
+
 ## Entwicklung
 
 ##### Geteilte Bibliothek (PomomonShared)
