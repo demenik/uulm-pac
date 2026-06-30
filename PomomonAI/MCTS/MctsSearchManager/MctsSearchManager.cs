@@ -27,7 +27,10 @@ public partial class MctsSearchManager
 
     private readonly int? _seed;
 
-    private readonly HeuristicWeights _weights;
+    /// <summary>
+    /// The currently active heuristic weights for this search instance.
+    /// </summary>
+    public HeuristicWeights ActiveWeights { get; set; }
 
     /// <summary>
     /// Initializes a new instance of the MctsSearchManager, pre-allocating MCTS trees for each thread.
@@ -47,7 +50,7 @@ public partial class MctsSearchManager
         HeuristicWeights? weights = null
     )
     {
-        _weights = weights ?? HeuristicWeights.Default;
+        ActiveWeights = weights ?? HeuristicWeights.Default;
         int actualThreadCount = threadCount ?? Environment.ProcessorCount;
 
         // Convert milliseconds to Stopwatch ticks

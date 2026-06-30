@@ -27,7 +27,7 @@ public partial class GameManager
                 if (_state.PlayerId.HasValue)
                 {
                     SimState.ApplyGameState(gameState, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
-                    Log.Debug(SimState.GetValueExplanationTable(_weights));
+                    Log.Debug(SimState.GetValueExplanationTable(_searchManager.ActiveWeights));
                 }
                 break;
             case (MessageType.PHASE_START, PhaseStartData phaseStart):
@@ -100,6 +100,25 @@ public partial class GameManager
                             long remainingTimeMs = phaseStart.ActionEnd - currentTimeMs;
                             int actualTimeLimitMs = (int)Math.Min(baseTimeLimitMs, Math.Max(0, remainingTimeMs - 500));
                             _searchManager.SetTimeLimitMs(actualTimeLimitMs);
+
+                            // Dynamic Mode Switching
+                            double scoreRatio = SimState.ComputeValue(_weights.Strict, _state.MatchConfig);
+                            string selectedMode = "Balanced";
+                            if (scoreRatio > 0.3)
+                            {
+                                _searchManager.ActiveWeights = _weights.Advantage;
+                                selectedMode = "Advantage";
+                            }
+                            else if (scoreRatio < -0.3)
+                            {
+                                _searchManager.ActiveWeights = _weights.Comeback;
+                                selectedMode = "Comeback";
+                            }
+                            else
+                            {
+                                _searchManager.ActiveWeights = _weights.Balanced;
+                            }
+                            Log.Info($"[Game] Mode selected: {selectedMode} (Score: {scoreRatio:F2})");
 
                             var (mctsActions, stats) = _searchManager.Search(
                                 ref SimState,

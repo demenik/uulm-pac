@@ -62,6 +62,16 @@ public class AIConfig
     public string? ArenaRuleset { get; set; }
 
     /// <summary>
+    /// The folder path to load heuristic weight JSONs from.
+    /// </summary>
+    [Option('w', "weights-folder", Required = false, HelpText = "The folder to load heuristic weight profiles from (balanced.json, advantage.json, comeback.json).")]
+#if DEBUG
+    public string WeightsFolder { get; set; } = "./weights";
+#else
+    public string WeightsFolder { get; set; } = "/weights";
+#endif
+
+    /// <summary>
     /// Validates if all mandatory parameters are set and valid.
     /// </summary>
     /// <param name="errorMessage">Returns a detailed error message if validation fails.</param>

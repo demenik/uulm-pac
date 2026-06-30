@@ -49,17 +49,18 @@ public partial struct SimGameState
         int pIdx = random.Next(myPomsCount);
         ref var pom = ref Poms[myPomIndices[pIdx]];
 
-        boardConfig.GraphEdges.TryGetValue((pom.X, pom.Y), out var neighbors);
-        int neighborsCount = neighbors?.Count ?? 0;
+        NeighborMap.TryGetValue((pom.X, pom.Y), out var neighbors);
+        int neighborsCount = neighbors?.Length ?? 0;
 
         Span<(int x, int y)> validNeighbors = stackalloc (int, int)[neighborsCount + 1];
         int validCount = 0;
 
         if (neighbors != null)
         {
-            foreach (var neighbor in neighbors)
+            for (int i = 0; i < neighbors.Length; i++)
             {
-                if (!TileTypeMap.TryGetValue((neighbor.x, neighbor.y), out var tileType))
+                var neighbor = neighbors[i];
+                if (!TileTypeMap.TryGetValue((neighbor.X, neighbor.Y), out var tileType))
                     continue;
 
                 int maxPoms = 5;
@@ -72,20 +73,20 @@ public partial struct SimGameState
                 int myPomsOnTarget = 0;
                 for (int p = 0; p < PomCount; p++)
                 {
-                    if (Poms[p].OwnerId == playerId && Poms[p].X == neighbor.x && Poms[p].Y == neighbor.y)
+                    if (Poms[p].OwnerId == playerId && Poms[p].X == neighbor.X && Poms[p].Y == neighbor.Y)
                         myPomsOnTarget++;
                 }
 
                 if (myPomsOnTarget >= maxPoms)
                     continue;
 
-                bool isWater = WaterRouteMap.Contains(((pom.X, pom.Y), (neighbor.x, neighbor.y)));
+                bool isWater = WaterRouteMap.Contains(((pom.X, pom.Y), (neighbor.X, neighbor.Y)));
 
                 bool routePaid = false;
                 if (
                     isWater
                     && WaterRouteIdMap.TryGetValue(
-                        ((pom.X, pom.Y), (neighbor.x, neighbor.y)),
+                        ((pom.X, pom.Y), (neighbor.X, neighbor.Y)),
                         out int routeId
                     )
                 )
@@ -96,7 +97,7 @@ public partial struct SimGameState
                 if (isWater && !routePaid && remainingBerries < waterRouteToll)
                     continue;
 
-                validNeighbors[validCount++] = (neighbor.x, neighbor.y);
+                validNeighbors[validCount++] = (neighbor.X, neighbor.Y);
             }
         }
 
