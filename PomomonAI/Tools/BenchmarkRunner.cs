@@ -170,14 +170,27 @@ public static class BenchmarkRunner
             File.Delete(traceFileName);
     }
 
+    private static string FindProjectRoot()
+    {
+        string? dir = AppContext.BaseDirectory;
+        while (dir != null)
+        {
+            if (Directory.Exists(Path.Combine(dir, "config")))
+                return dir;
+            dir = Path.GetDirectoryName(dir);
+        }
+        return Directory.GetCurrentDirectory();
+    }
+
     private static SimGameState CreateRealState(
         string scenario,
         out MatchConfig matchConfig,
         out BoardConfig boardConfig
     )
     {
-        string matchConfigPath = Path.Combine("config", "pac-server", "games", "partie_short_duration.json");
-        string boardConfigPath = Path.Combine("config", "pac-server", "boards", "board_3_teams.json");
+        string root = FindProjectRoot();
+        string matchConfigPath = Path.Combine(root, "config", "pac-server", "games", "partie_short_duration.json");
+        string boardConfigPath = Path.Combine(root, "config", "pac-server", "boards", "board_3_teams.json");
 
         var jsonOptions = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
         matchConfig =
