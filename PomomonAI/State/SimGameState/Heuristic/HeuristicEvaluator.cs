@@ -132,7 +132,7 @@ public partial struct SimGameState
             );
         }
 
-        Span<bool> isArenaSecured = stackalloc bool[TerritoryCount];
+        Span<bool> isArenaSecured = stackalloc bool[Territories.Length];
         isArenaSecured.Clear();
         CalculateSecuredArenas(ref myFactors, enemyFactors, w, isArenaSecured);
         CalculatePomFactors(ref myFactors, enemyFactors, isArenaSecured);
