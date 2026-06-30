@@ -58,7 +58,7 @@ public partial struct SimGameState
                             )
                         )
                         {
-                            routePaid = IsWaterRoutePaid(routeId);
+                            routePaid = IsWaterRoutePaid(playerId, routeId);
                         }
 
                         if (isWater && !routePaid && myBerries < waterRouteCost)

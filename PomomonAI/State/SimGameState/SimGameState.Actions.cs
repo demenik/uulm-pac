@@ -134,7 +134,7 @@ public partial struct SimGameState
             )
                 routeId = id;
 
-            if (routeId != -1 && !IsWaterRoutePaid(routeId))
+            if (routeId != -1 && !IsWaterRoutePaid(playerId, routeId))
             {
                 int toll = WaterRouteToll;
                 if (Player.PlayerId == playerId)
@@ -162,7 +162,7 @@ public partial struct SimGameState
                     if (!found)
                         return;
                 }
-                MarkWaterRoutePaid(routeId);
+                MarkWaterRoutePaid(playerId, routeId);
             }
         }
 

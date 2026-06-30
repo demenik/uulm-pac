@@ -19,8 +19,13 @@ public partial struct SimGameState
         for (int i = 0; i < EnemyCount; i++)
             Enemies[i].PassedThisPhase = false;
 
-        PaidWaterRoutes0 = 0;
-        PaidWaterRoutes1 = 0;
+        Player.PaidWaterRoutes0 = 0;
+        Player.PaidWaterRoutes1 = 0;
+        for (int i = 0; i < EnemyCount; i++)
+        {
+            Enemies[i].PaidWaterRoutes0 = 0;
+            Enemies[i].PaidWaterRoutes1 = 0;
+        }
 
         switch (CurrentPhase)
         {

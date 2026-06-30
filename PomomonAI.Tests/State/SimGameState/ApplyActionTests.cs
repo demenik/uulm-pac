@@ -104,7 +104,7 @@ public class ApplyActionTests
         Assert.Equal(4, state.Poms[0].Y);
         Assert.Equal(8, state.Player.OwnedBerries);
         Assert.Equal(2, state.Player.SpentBerries);
-        Assert.True(state.IsWaterRoutePaid(0));
+        Assert.True(state.IsWaterRoutePaid(ownerId, 0));
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public class ApplyActionTests
         {
             new List<Coordinate> { new Coordinate { X = 1, Y = 1 }, new Coordinate { X = 3, Y = 4 } }
         });
-        state.MarkWaterRoutePaid(0);
+        state.MarkWaterRoutePaid(ownerId, 0);
 
         var config = MatchConfig.Default;
         config.Economy.Cost.WaterRoutes = 2;
@@ -153,7 +153,7 @@ public class ApplyActionTests
         var state = CreateEmptyState();
 
         // Ensure index out of bounds doesn't crash but correctly handles fallback
-        bool isPaid = state.IsWaterRoutePaid(128);
+        bool isPaid = state.IsWaterRoutePaid(0, 128);
         Assert.True(isPaid);
     }
 

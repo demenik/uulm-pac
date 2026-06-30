@@ -41,11 +41,7 @@ public partial struct SimGameState
     /// <summary> Maps PomId to index in Poms array. Size 256. </summary>
     public short[] PomIndexMap;
 
-    /// <summary> Bitmask for paid water routes (IDs 0-63). </summary>
-    public ulong PaidWaterRoutes0;
 
-    /// <summary> Bitmask for paid water routes (IDs 64-127). </summary>
-    public ulong PaidWaterRoutes1;
 
     /// <summary> Cached cost for a Water Pomomon, updated at the start of the search. </summary>
     public static int CostWater = 2;
@@ -122,8 +118,6 @@ public partial struct SimGameState
         target.TerritoryCount = TerritoryCount;
         target.CurrentPhase = CurrentPhase;
         target.CurrentRound = CurrentRound;
-        target.PaidWaterRoutes0 = PaidWaterRoutes0;
-        target.PaidWaterRoutes1 = PaidWaterRoutes1;
 
         Enemies.AsSpan(0, EnemyCount).CopyTo(target.Enemies);
         Poms.AsSpan(0, PomCount).CopyTo(target.Poms);

@@ -248,7 +248,7 @@ public class MovementStrategyTests
         // Mark the route as paid
         if (SimGameState.WaterRouteIdMap.TryGetValue(((1, 0), (3, 3)), out int routeId))
         {
-            state.MarkWaterRoutePaid(routeId);
+            state.MarkWaterRoutePaid(aiId, routeId);
         }
 
         board.GraphEdges[(1, 0)] = new List<(int, int)> { (3, 3) };
