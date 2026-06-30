@@ -14,16 +14,22 @@ git clone https://gitlab.uni-ulm.de/softwaregrundprojekt/2025-2026/gruppenprojek
 
 Die KI läuft headless und wird als Docker-Image bereitgestellt.
 
-### Konfiguration (Umgebungsvariablen)
+### CLI Argumente & Umgebungsvariablen
 
-Die KI hält sich exakt an die Vorgaben des Standardkomitees für Umgebungsvariablen:
+Die KI kann sowohl über Kommandozeilenargumente (CLI) als auch über Umgebungsvariablen konfiguriert werden. Wird beides angegeben, haben Kommandozeilenargumente Vorrang.
 
-| Environment Variable | Datentyp | Beschreibung | Standardwert |
-| :--- | :---: | :--- | :--- |
-| `SERVER_URL` | String | Die WebSocket-URL des Spielservers. | `ws://localhost:1992` |
-| `NAME` | String | Der Name der KI im Spiel. | `KI-Team-04` |
-| `COMPLEXITY_FACTOR` | Integer | Schwierigkeit der KI (Bereich 1 bis 10. `1` = zufällig, `10` = stärkster Algorithmus). | `10` |
-| `WEIGHTS_FOLDER` | String | Pfad zum Ordner mit Heuristik-Profilen (`balanced.json`, `advantage.json`, `comeback.json`). Über CLI auch als `--weights-folder` nutzbar. | `leer` |
+| CLI Flag | Environment Variable | Datentyp | Beschreibung | Standardwert |
+| :--- | :--- | :---: | :--- | :--- |
+| `-u`, `--url` | `SERVER_URL` | `String` | Die WebSocket-URL des Spielservers. | `ws://localhost:1992` |
+| `-n`, `--name` | `NAME` | `String` | Der Name der KI im Spiel. | `KI-Team-04` |
+| `-c`, `--complexity` | `COMPLEXITY_FACTOR` | `Integer` | Schwierigkeit der KI (Bereich 1 bis 10. `1` = 95ms Berechnzeit, `10` = volle 950ms). | `10` |
+| `-r`, `--random` | `RANDOM_MODE` | `Boolean` | Wenn gesetzt, nutzt die KI zufällige legale Züge (ignoriert Complexity). | `false` |
+| `-s`, `--session` | `SESSION_ID` | `Guid` | Spezifische Session-ID, der direkt beigetreten werden soll. Falls angegeben, wird die KI nach Ende der Runde terminieren. | *Automatische Auswahl* |
+| `--weights-folder` | `WEIGHTS_FOLDER` | `String` | Pfad zum Ordner mit Heuristik-Profilen (`balanced.json`, `advantage.json`, `comeback.json`). | `-` (Default Werte aus `weights` aus der Repo als Fallback) |
+| `-b`, `--benchmark` | - | `String` | Führt lokale Benchmarks aus (`placement`, `movement`, `fighting`, `all`). | - |
+| `-a`, `--arena` | - | `String` | Startet lokale Arena-Kämpfe (`baseline` oder `weights`). | - |
+| `--arena-board` | - | `String` | Dateipfad zur Board-Konfiguration im Arena-Modus. | `board_3_teams.json` |
+| `--arena-ruleset`| - | `String` | Dateipfad zur Match-Konfiguration im Arena-Modus. | `partie_short_duration.json` |
 
 ### Starten mit Docker Compose (Empfohlen)
 
@@ -100,3 +106,9 @@ dotnet format
 ```bash
 dotnet test
 ```
+
+## Lizenz
+
+Dieses Projekt fällt unter die [MIT Lizenz](/LICENSE).
+
+Siehe auch [Lizenzen Dritter](/THIRD-PARTY-NOTICES.md).

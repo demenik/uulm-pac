@@ -1,0 +1,19 @@
+var searchData=
+[
+  ['canafford_0',['CanAfford',['../structPomomonAI_1_1State_1_1SimPlayer.html#ae441ce12f6452f7c9e7d0cd9c485288e',1,'PomomonAI::State::SimPlayer']]],
+  ['clear_1',['Clear',['../classPomomonAI_1_1State_1_1GuidMapper.html#a25c0c84c5ba37ed0e70647300b096077',1,'PomomonAI::State::GuidMapper']]],
+  ['clearwaterroutes_2',['ClearWaterRoutes',['../structPomomonAI_1_1State_1_1SimGameState.html#a22faafca9f541a19672705a8b9a27e47',1,'PomomonAI::State::SimGameState']]],
+  ['clientstate_3',['ClientState',['../classPomomonAI_1_1Core_1_1ClientState.html',1,'PomomonAI::Core']]],
+  ['clientstatus_4',['ClientStatus',['../namespacePomomonAI_1_1Core.html#a1beb700ba2cffc023900596001182f68',1,'PomomonAI::Core']]],
+  ['commit_5',['Commit',['../classPomomonAI_1_1Tools_1_1GameStatisticsTracker.html#a3c558f471e08e123fc5e180a48af7586',1,'PomomonAI::Tools::GameStatisticsTracker']]],
+  ['completestats_6',['CompleteStats',['../classPomomonAI_1_1Core_1_1GameManager.html#a4e0b8c82f540b75dbcfef98b479262e2',1,'PomomonAI::Core::GameManager']]],
+  ['complexityfactor_7',['ComplexityFactor',['../classPomomonAI_1_1Configuration_1_1AIConfig.html#ad5291533a893b1d0ce8caee8b03605c4',1,'PomomonAI::Configuration::AIConfig']]],
+  ['computevalue_8',['ComputeValue',['../structPomomonAI_1_1State_1_1SimGameState.html#a31c369982c386d6e3d7be51b981566dd',1,'PomomonAI::State::SimGameState']]],
+  ['computevaluetests_9',['ComputeValueTests',['../classPomomonAI_1_1Tests_1_1State_1_1ComputeValueTests.html',1,'PomomonAI::Tests::State']]],
+  ['connecting_10',['Connecting',['../namespacePomomonAI_1_1Core.html#a1beb700ba2cffc023900596001182f68ae321c53b354930ba96f0243e652df458',1,'PomomonAI::Core']]],
+  ['costfire_11',['CostFire',['../structPomomonAI_1_1State_1_1SimGameState.html#adc900668045d89f4976c3655a131d73a',1,'PomomonAI::State::SimGameState']]],
+  ['costplant_12',['CostPlant',['../structPomomonAI_1_1State_1_1SimGameState.html#a8dd61772a9388a435b3aea123809748b',1,'PomomonAI::State::SimGameState']]],
+  ['costwater_13',['CostWater',['../structPomomonAI_1_1State_1_1SimGameState.html#a0d1ddded127ba4a6b6eb42df7e0f328b',1,'PomomonAI::State::SimGameState']]],
+  ['currentphase_14',['CurrentPhase',['../structPomomonAI_1_1State_1_1SimGameState.html#ae3da9d3998bac0006b9c165110bac077',1,'PomomonAI::State::SimGameState']]],
+  ['currentround_15',['CurrentRound',['../structPomomonAI_1_1State_1_1SimGameState.html#a1656c97068fd1c1bef7485df58653c66',1,'PomomonAI::State::SimGameState']]]
+];

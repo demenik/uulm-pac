@@ -1,3 +1,4 @@
+using System.Globalization;
 using PomomonAI.Configuration;
 
 namespace PomomonAI.Tools;
@@ -94,8 +95,8 @@ public partial class GameStatisticsTracker
 
         string winRate =
             TotalGamesPlayed > 0
-                ? $"{((float)TotalGamesWon / TotalGamesPlayed).ToString("P2")}"
-                : "0.00%";
+                ? $"{((float)TotalGamesWon / TotalGamesPlayed).ToString("P2", CultureInfo.InvariantCulture)}"
+                : 0f.ToString("P2", CultureInfo.InvariantCulture);
 
         string mostUsedPomType = "None";
         int max = Math.Max(BoughtWater, Math.Max(BoughtFire, BoughtPlant));

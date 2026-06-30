@@ -100,12 +100,14 @@ public static class BenchmarkRunner
         traceProcess.OutputDataReceived += (s, e) =>
         {
             if (e.Data != null)
-                traceOutput.AppendLine(e.Data);
+                lock (traceOutput)
+                    traceOutput.AppendLine(e.Data);
         };
         traceProcess.ErrorDataReceived += (s, e) =>
         {
             if (e.Data != null)
-                traceOutput.AppendLine(e.Data);
+                lock (traceOutput)
+                    traceOutput.AppendLine(e.Data);
         };
 
         try
@@ -136,7 +138,10 @@ public static class BenchmarkRunner
 
     private static void PrintFormattedTraceOutput(System.Text.StringBuilder traceOutput)
     {
-        string outputStr = traceOutput.ToString().Trim();
+        string outputStr;
+        lock (traceOutput)
+            outputStr = traceOutput.ToString().Trim();
+
         string[] lines = outputStr.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
 
         int maxLength = 0;
