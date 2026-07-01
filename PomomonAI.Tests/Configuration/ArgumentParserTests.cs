@@ -25,8 +25,8 @@ public class ArgumentParserTests : IDisposable
     [Theory]
     [InlineData(new string[] { "--url", "ws://test:1234", "--name", "CLI-KI", "--complexity", "7" }, "ws://test:1234", "CLI-KI", 7, false)]
     [InlineData(new string[] { "-u", "wss://test:1234", "-n", "CLI-KI-2", "-c", "3", "-r" }, "wss://test:1234", "CLI-KI-2", 3, true)]
-    [InlineData(new string[] { "--random" }, "", "KI-Team-04", 10, true)]
-    [InlineData(new string[] { }, "", "KI-Team-04", 10, false)] // Expected Defaults when no args and no env vars
+    [InlineData(new string[] { "--random" }, "wss://pac-server.de:443", "KI-Team-04", 10, true)]
+    [InlineData(new string[] { }, "wss://pac-server.de:443", "KI-Team-04", 10, false)] // Expected Defaults when no args and no env vars
     public void Parse_CliArgs_Success(
         string[] args,
         string expectedUrl,
@@ -109,7 +109,7 @@ public class ArgumentParserTests : IDisposable
         var config3 = ArgumentParser.Parse(args3);
 
         // Assert
-        Assert.Equal("", config1.ServerUrl);
+        Assert.Equal("wss://pac-server.de:443", config1.ServerUrl);
         Assert.Equal("KI-Team-04", config2.Name);
         Assert.Equal(10, config3.ComplexityFactor);
     }
