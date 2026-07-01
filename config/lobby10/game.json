@@ -1,0 +1,90 @@
+{
+    "$schema": "../game.schema.json",
+    "match": {
+        "maxRounds": 10,
+        "maxStrikes": 3,
+        "pomsToCaptureTile": {
+            "ARENA": 5,
+            "BERRYFARM": 5,
+            "NORMAL": 5,
+            "STARTFIELD": 5
+        },
+        "pomFleeChance": 0.1,
+        "maxPoms": {
+            "ARENA": 30,
+            "BERRYFARM": 30,
+            "NORMAL": 20,
+            "STARTFIELD": 20
+        },
+        "arenaExtraHunger": 2
+    },
+    "durations": {
+        "end": 50,
+        "endAnimation": 1,
+        "fighting": 1500,
+        "fightingAnimation": 1,
+        "lobby": 10000,
+        "move": 1500,
+        "moveAnimation": 1,
+        "place": 1500,
+        "placeAnimation": 1,
+        "supply": 50,
+        "supplyAnimation": 1
+    },
+    "economy": {
+        "start": {
+            "berries": 50,
+            "poms": {
+                "WATER": 5,
+                "FIRE": 5,
+                "PLANT": 5
+            }
+        },
+        "income": {
+            "tile": 10,
+            "farmBonus": 10
+        },
+        "cost": {
+            "waterRoutes": 2
+        }
+    },
+    "poms": {
+        "FIRE": {
+            "cost": 4,
+            "hunger": 3,
+            "energy": 6,
+            "strength": 7
+        },
+        "PLANT": {
+            "cost": 3,
+            "hunger": 2,
+            "energy": 5,
+            "strength": 6
+        },
+        "WATER": {
+            "cost": 2,
+            "hunger": 1,
+            "energy": 4,
+            "strength": 5
+        }
+    },
+    "battles": {
+        "calculationConstants": {
+            "efficiency": {
+                "advantage": 1.25,
+                "disadvantage": 0.85
+            },
+            "terrain": {
+                "unique": 1.3,
+                "shared": 1.15
+            },
+            "defenderBonus": 1.1,
+            "dominanceFactor": 0.7,
+            "winnerFactor": 0.6,
+            "loserFactor": 0.75,
+            "battleIntensity": 0.6
+        }
+    },
+    "blastOffRound": 5,
+    "kidnappingFactor": 0.1
+}
