@@ -20,9 +20,14 @@ public partial class GameManager
             _state.PlayerId
         );
 
-    private static bool IsRunningInDocker() =>
-        Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
-        || File.Exists("/.dockerenv");
+    private static bool IsRunningInDocker()
+    {
+        if (Environment.GetEnvironmentVariable("POMOMON_FORCE_STATS_ENABLED") == "true")
+            return false;
+
+        return Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
+            || File.Exists("/.dockerenv");
+    }
 
     /// <summary>
     /// Saves the accumulated MCTS statistics to a CSV file.

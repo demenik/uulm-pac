@@ -11,9 +11,14 @@ public partial class GameStatisticsTracker
 {
     private readonly string _filePath;
 
-    private static bool IsRunningInDocker() =>
-        Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
-        || File.Exists("/.dockerenv");
+    private static bool IsRunningInDocker()
+    {
+        if (Environment.GetEnvironmentVariable("POMOMON_FORCE_STATS_ENABLED") == "true")
+            return false;
+
+        return Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
+            || File.Exists("/.dockerenv");
+    }
 
     // Session-level stats
     /// <summary> Gets the total number of games played. </summary>
