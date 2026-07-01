@@ -195,7 +195,9 @@ public class GameManagerTests
         if (Directory.Exists(statsDir))
             Directory.Delete(statsDir, true);
 
+        Environment.SetEnvironmentVariable("POMOMON_FORCE_STATS_ENABLED", "true");
         manager.SaveStatistics();
+        Environment.SetEnvironmentVariable("POMOMON_FORCE_STATS_ENABLED", null);
 
         Assert.True(Directory.Exists(statsDir));
         var files = Directory.GetFiles(statsDir, "mcts_stats_*.csv");

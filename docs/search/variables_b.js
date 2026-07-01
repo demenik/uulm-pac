@@ -1,7 +1,7 @@
 var searchData=
 [
-  ['paidwaterroutes0_0',['PaidWaterRoutes0',['../structPomomonAI_1_1State_1_1SimGameState.html#abb0f6df944fc84c788acc5d62849fa00',1,'PomomonAI::State::SimGameState']]],
-  ['paidwaterroutes1_1',['PaidWaterRoutes1',['../structPomomonAI_1_1State_1_1SimGameState.html#a1de6ed3033634e7a6beffc611102ee3a',1,'PomomonAI::State::SimGameState']]],
+  ['paidwaterroutes0_0',['PaidWaterRoutes0',['../structPomomonAI_1_1State_1_1SimPlayer.html#add7de4409ecfbf515115cbaea821e847',1,'PomomonAI::State::SimPlayer']]],
+  ['paidwaterroutes1_1',['PaidWaterRoutes1',['../structPomomonAI_1_1State_1_1SimPlayer.html#af451eedeebd34694afe1017ab74b7a7b',1,'PomomonAI::State::SimPlayer']]],
   ['parentindex_2',['ParentIndex',['../structPomomonAI_1_1MCTS_1_1MctsNode.html#a5abc872f2e07c5870c252e274efafb62',1,'PomomonAI::MCTS::MctsNode']]],
   ['passedthisphase_3',['PassedThisPhase',['../structPomomonAI_1_1State_1_1SimPlayer.html#acbb81cdd776bd8fa14649f0090d453c3',1,'PomomonAI::State::SimPlayer']]],
   ['placefirecount_4',['PlaceFireCount',['../structPomomonAI_1_1MCTS_1_1Action.html#a7021e8238a30c239a2fbe174455f4467',1,'PomomonAI::MCTS::Action']]],

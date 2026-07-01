@@ -4,7 +4,8 @@ var annotated_dup =
       [ "Tests", "namespacePomomonAI_1_1Tests.html", [
         [ "Configuration", "namespacePomomonAI_1_1Tests_1_1Configuration.html", [
           [ "AIConfigTests", "classPomomonAI_1_1Tests_1_1Configuration_1_1AIConfigTests.html", null ],
-          [ "ArgumentParserTests", "classPomomonAI_1_1Tests_1_1Configuration_1_1ArgumentParserTests.html", null ]
+          [ "ArgumentParserTests", "classPomomonAI_1_1Tests_1_1Configuration_1_1ArgumentParserTests.html", null ],
+          [ "HeuristicWeightsProfileTests", "classPomomonAI_1_1Tests_1_1Configuration_1_1HeuristicWeightsProfileTests.html", null ]
         ] ],
         [ "Core", "namespacePomomonAI_1_1Tests_1_1Core.html", [
           [ "Game", "namespacePomomonAI_1_1Tests_1_1Core_1_1Game.html", [
@@ -53,7 +54,8 @@ var annotated_dup =
       ] ],
       [ "Configuration", "namespacePomomonAI_1_1Configuration.html", [
         [ "AIConfig", "classPomomonAI_1_1Configuration_1_1AIConfig.html", "classPomomonAI_1_1Configuration_1_1AIConfig" ],
-        [ "HeuristicWeights", "classPomomonAI_1_1Configuration_1_1HeuristicWeights.html", "classPomomonAI_1_1Configuration_1_1HeuristicWeights" ]
+        [ "HeuristicWeights", "classPomomonAI_1_1Configuration_1_1HeuristicWeights.html", "classPomomonAI_1_1Configuration_1_1HeuristicWeights" ],
+        [ "HeuristicWeightsProfiles", "classPomomonAI_1_1Configuration_1_1HeuristicWeightsProfiles.html", "classPomomonAI_1_1Configuration_1_1HeuristicWeightsProfiles" ]
       ] ],
       [ "Core", "namespacePomomonAI_1_1Core.html", [
         [ "ClientState", "classPomomonAI_1_1Core_1_1ClientState.html", "classPomomonAI_1_1Core_1_1ClientState" ],

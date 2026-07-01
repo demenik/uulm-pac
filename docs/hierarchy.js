@@ -17,12 +17,14 @@ var hierarchy =
     [ "PomomonAI.State.GuidMapper", "classPomomonAI_1_1State_1_1GuidMapper.html", null ],
     [ "PomomonAI.Tests.State.GuidMapperTests", "classPomomonAI_1_1Tests_1_1State_1_1GuidMapperTests.html", null ],
     [ "PomomonAI.Configuration.HeuristicWeights", "classPomomonAI_1_1Configuration_1_1HeuristicWeights.html", null ],
+    [ "PomomonAI.Configuration.HeuristicWeightsProfiles", "classPomomonAI_1_1Configuration_1_1HeuristicWeightsProfiles.html", null ],
     [ "IAsyncDisposable", null, [
       [ "PomomonAI.Tests.TestServerEnvironment", "classPomomonAI_1_1Tests_1_1TestServerEnvironment.html", null ],
       [ "PomomonAI.Tests.TestSessionEnvironment", "classPomomonAI_1_1Tests_1_1TestSessionEnvironment.html", null ]
     ] ],
     [ "IDisposable", null, [
       [ "PomomonAI.Tests.Configuration.ArgumentParserTests", "classPomomonAI_1_1Tests_1_1Configuration_1_1ArgumentParserTests.html", null ],
+      [ "PomomonAI.Tests.Configuration.HeuristicWeightsProfileTests", "classPomomonAI_1_1Tests_1_1Configuration_1_1HeuristicWeightsProfileTests.html", null ],
       [ "PomomonAI.Tests.Tools.GameStatisticsTrackerTests", "classPomomonAI_1_1Tests_1_1Tools_1_1GameStatisticsTrackerTests.html", null ]
     ] ],
     [ "IEquatable", null, [

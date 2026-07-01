@@ -11,22 +11,48 @@ public partial struct SimGameState
     public static Dictionary<((int X, int Y), (int X, int Y)), int> WaterRouteIdMap = new();
 
     /// <summary> Checks if the water route is already paid this phase. </summary>
-    public readonly bool IsWaterRoutePaid(int routeId)
+    public readonly bool IsWaterRoutePaid(short playerId, int routeId)
     {
-        if (routeId < 64)
-            return (PaidWaterRoutes0 & (1UL << routeId)) != 0;
-        else if (routeId < 128)
-            return (PaidWaterRoutes1 & (1UL << (routeId - 64))) != 0;
-        return true;
+        if (Player.PlayerId == playerId)
+        {
+            if (routeId < 64)
+                return (Player.PaidWaterRoutes0 & (1UL << routeId)) != 0;
+            return (Player.PaidWaterRoutes1 & (1UL << (routeId - 64))) != 0;
+        }
+        else
+        {
+            int idx = GetEnemyIndex(playerId);
+            if (idx != -1)
+            {
+                if (routeId < 64)
+                    return (Enemies[idx].PaidWaterRoutes0 & (1UL << routeId)) != 0;
+                return (Enemies[idx].PaidWaterRoutes1 & (1UL << (routeId - 64))) != 0;
+            }
+            return true;
+        }
     }
 
     /// <summary> Marks a water route as paid. </summary>
-    public void MarkWaterRoutePaid(int routeId)
+    public void MarkWaterRoutePaid(short playerId, int routeId)
     {
-        if (routeId < 64)
-            PaidWaterRoutes0 |= (1UL << routeId);
-        else if (routeId < 128)
-            PaidWaterRoutes1 |= (1UL << (routeId - 64));
+        if (Player.PlayerId == playerId)
+        {
+            if (routeId < 64)
+                Player.PaidWaterRoutes0 |= (1UL << routeId);
+            else
+                Player.PaidWaterRoutes1 |= (1UL << (routeId - 64));
+        }
+        else
+        {
+            int idx = GetEnemyIndex(playerId);
+            if (idx != -1)
+            {
+                if (routeId < 64)
+                    Enemies[idx].PaidWaterRoutes0 |= (1UL << routeId);
+                else
+                    Enemies[idx].PaidWaterRoutes1 |= (1UL << (routeId - 64));
+            }
+        }
     }
 
     /// <summary>

@@ -9,5 +9,6 @@ var classPomomonAI_1_1Configuration_1_1AIConfig =
     [ "Name", "classPomomonAI_1_1Configuration_1_1AIConfig.html#adfbd4ed4699cf8ae251de2d02bda93ad", null ],
     [ "RandomMode", "classPomomonAI_1_1Configuration_1_1AIConfig.html#af9a75d3bd2566ced94db3c47a790dc2e", null ],
     [ "ServerUrl", "classPomomonAI_1_1Configuration_1_1AIConfig.html#a9951a3e7a7af0065c831c529150f22c5", null ],
-    [ "SessionId", "classPomomonAI_1_1Configuration_1_1AIConfig.html#a1525bd17c2824ae0705642a1c904e76c", null ]
+    [ "SessionId", "classPomomonAI_1_1Configuration_1_1AIConfig.html#a1525bd17c2824ae0705642a1c904e76c", null ],
+    [ "WeightsFolder", "classPomomonAI_1_1Configuration_1_1AIConfig.html#a9a9fe5bbb43b9f6ca8e8766965cf0d86", null ]
 ];

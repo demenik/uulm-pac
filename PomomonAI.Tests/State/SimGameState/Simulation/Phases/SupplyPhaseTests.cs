@@ -33,6 +33,7 @@ public class SupplyPhaseTests
 
         // Tile (0,0) is berry farm
         SimGameState.TileTypeMap[(0, 0)] = TileType.BERRYFARM;
+        state.Territories[0].TileType = TileType.BERRYFARM;
 
         state.AdvancePhase(config, new Random());
 
@@ -77,6 +78,7 @@ public class SupplyPhaseTests
         int tileIncome = config.Economy.Income.Tile;
 
         SimGameState.TileTypeMap[(0, 0)] = TileType.ARENA; // Player 1 territory is arena
+        state.Territories[0].TileType = TileType.ARENA;
 
         state.Player.OwnedBerries = 10;
         state.AddPom(new SimPom { PomId = 100, OwnerId = 1, X = 0, Y = 0, Type = PomType.WATER });

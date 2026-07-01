@@ -80,15 +80,15 @@ public class StateApplyTests
         state.AddPom(new SimPom { ActedThisPhase = true });
         state.AddPom(new SimPom { ActedThisPhase = true });
 
-        state.PaidWaterRoutes0 = ulong.MaxValue;
-        state.PaidWaterRoutes1 = ulong.MaxValue;
+        state.Player.PaidWaterRoutes0 = ulong.MaxValue;
+        state.Player.PaidWaterRoutes1 = ulong.MaxValue;
 
         state.AdvancePhase(MatchConfig.Default, new Random());
 
         Assert.False(state.Poms[0].ActedThisPhase);
         Assert.False(state.Poms[1].ActedThisPhase);
-        Assert.Equal(0ul, state.PaidWaterRoutes0);
-        Assert.Equal(0ul, state.PaidWaterRoutes1);
+        Assert.Equal(0ul, state.Player.PaidWaterRoutes0);
+        Assert.Equal(0ul, state.Player.PaidWaterRoutes1);
     }
 
     [Fact]

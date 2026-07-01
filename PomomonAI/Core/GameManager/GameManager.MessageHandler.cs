@@ -26,8 +26,17 @@ public partial class GameManager
             case (MessageType.GAMESTATE, GameStateData gameState):
                 if (_state.PlayerId.HasValue)
                 {
-                    SimState.ApplyGameState(gameState, Mapper.GetOrAdd(_state.PlayerId.Value), Mapper);
-                    Log.Debug(SimState.GetValueExplanationTable(_searchManager.ActiveWeights));
+                    SimState.ApplyGameState(
+                        gameState,
+                        Mapper.GetOrAdd(_state.PlayerId.Value),
+                        Mapper
+                    );
+                    Log.Debug(
+                        SimState.GetValueExplanationTable(
+                            _searchManager.ActiveWeights,
+                            _state.MatchConfig
+                        )
+                    );
                 }
                 break;
             case (MessageType.PHASE_START, PhaseStartData phaseStart):
@@ -109,7 +118,7 @@ public partial class GameManager
                                 _searchManager.ActiveWeights = _weights.Advantage;
                                 selectedMode = "Advantage";
                             }
-                            else if (scoreRatio < -0.3)
+                            else if (scoreRatio < -0.15)
                             {
                                 _searchManager.ActiveWeights = _weights.Comeback;
                                 selectedMode = "Comeback";

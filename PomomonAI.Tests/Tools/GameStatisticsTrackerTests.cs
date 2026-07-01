@@ -12,6 +12,7 @@ public class GameStatisticsTrackerTests : IDisposable
 
     public GameStatisticsTrackerTests()
     {
+        Environment.SetEnvironmentVariable("POMOMON_FORCE_STATS_ENABLED", "true");
         _config = new AIConfig { ComplexityFactor = 1 };
         _originalDir = Directory.GetCurrentDirectory();
         _testDir = Path.Combine(Path.GetTempPath(), "PomomonAI_TrackerTests_" + Guid.NewGuid());
@@ -21,6 +22,7 @@ public class GameStatisticsTrackerTests : IDisposable
 
     public void Dispose()
     {
+        Environment.SetEnvironmentVariable("POMOMON_FORCE_STATS_ENABLED", null);
         Directory.SetCurrentDirectory(_originalDir);
 
         if (Directory.Exists(_testDir))

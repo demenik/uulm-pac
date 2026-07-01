@@ -8,10 +8,10 @@ namespace PomomonAI.Configuration;
 public class AIConfig
 {
     /// <summary>
-    /// The full WebSocket URL of the game server (e.g., ws://localhost:1992).
+    /// The full WebSocket URL of the game server (e.g., wss://pac-server.de:443).
     /// </summary>
-    [Option('u', "url", Required = false, HelpText = "The full WebSocket URL of the game server (e.g., ws://localhost:1992).")]
-    public string ServerUrl { get; set; } = string.Empty;
+    [Option('u', "url", Required = false, HelpText = "The full WebSocket URL of the game server (e.g., wss://pac-server.de:443).")]
+    public string ServerUrl { get; set; } = "wss://pac-server.de:443";
 
     /// <summary>
     /// The display name of the AI. Default is "KI-Team-04".
