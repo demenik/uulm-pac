@@ -110,9 +110,6 @@ public class IngameClass
         var assignments = DistributeStartTerritories();
         DistributeStartResources(assignments);
 
-        Board.TeamZPosition = MovementPhase.GetRandomWaterPosition(_session, _random);
-        MovementPhase.CheckTeamZActivation(this, _session, _random);
-
         await TransitionToPhase(PhaseType.SUPPLY_PHASE);
     }
 
@@ -296,7 +293,6 @@ public class IngameClass
             }
 
             CurrentRound++;
-            MovementPhase.CheckTeamZActivation(this, _session, _random);
         }
 
         await TransitionToPhase(nextPhase);
