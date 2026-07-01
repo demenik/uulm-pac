@@ -9,7 +9,11 @@ namespace PomomonAI.Tools;
 /// </summary>
 public partial class GameStatisticsTracker
 {
-    private string _filePath;
+    private readonly string _filePath;
+
+    private static bool IsRunningInDocker() =>
+        Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
+        || File.Exists("/.dockerenv");
 
     // Session-level stats
     /// <summary> Gets the total number of games played. </summary>
@@ -67,6 +71,12 @@ public partial class GameStatisticsTracker
     /// </summary>
     public GameStatisticsTracker(AIConfig config)
     {
+        if (IsRunningInDocker())
+        {
+            _filePath = string.Empty;
+            return;
+        }
+
         string dir = Path.Combine(Directory.GetCurrentDirectory(), "stats");
         Directory.CreateDirectory(dir);
         _filePath = Path.Combine(dir, $"game_stats_C{config.ComplexityFactor}_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
@@ -112,16 +122,19 @@ public partial class GameStatisticsTracker
 
         string timestamp = DateTime.Now.ToString("s");
 
-        try
+        if (!string.IsNullOrEmpty(_filePath))
         {
-            using var writer = new StreamWriter(_filePath, true);
-            writer.WriteLine(
-                $"{timestamp},{GameWon},{WinReason},\"{UsedWeights.Replace("\"", "\"\"")}\",{RoundsPlayed},{MaxRounds},{winRate},{FightsWon},{FightsLost},{BoughtPoms},{FledPoms},{LostPoms},{GeneratedBerries},{mostUsedPomType},{AvgCalcTimeMs.ToString(System.Globalization.CultureInfo.InvariantCulture)},{AvgMctsDepth.ToString(System.Globalization.CultureInfo.InvariantCulture)},{AvgMctsScore.ToString(System.Globalization.CultureInfo.InvariantCulture)},{TotalOpponents},{AiOpponents}"
-            );
-        }
-        catch (Exception ex)
-        {
-            Log.Warning($"[GameStatisticsTracker] Failed to write to {_filePath}: {ex.Message}");
+            try
+            {
+                using var writer = new StreamWriter(_filePath, true);
+                writer.WriteLine(
+                    $"{timestamp},{GameWon},{WinReason},\"{UsedWeights.Replace("\"", "\"\"")}\",{RoundsPlayed},{MaxRounds},{winRate},{FightsWon},{FightsLost},{BoughtPoms},{FledPoms},{LostPoms},{GeneratedBerries},{mostUsedPomType},{AvgCalcTimeMs.ToString(System.Globalization.CultureInfo.InvariantCulture)},{AvgMctsDepth.ToString(System.Globalization.CultureInfo.InvariantCulture)},{AvgMctsScore.ToString(System.Globalization.CultureInfo.InvariantCulture)},{TotalOpponents},{AiOpponents}"
+                );
+            }
+            catch (Exception ex)
+            {
+                Log.Warning($"[GameStatisticsTracker] Failed to write to {_filePath}: {ex.Message}");
+            }
         }
 
         ResetMatchStats();

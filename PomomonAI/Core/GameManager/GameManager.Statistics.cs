@@ -20,6 +20,10 @@ public partial class GameManager
             _state.PlayerId
         );
 
+    private static bool IsRunningInDocker() =>
+        Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
+        || File.Exists("/.dockerenv");
+
     /// <summary>
     /// Saves the accumulated MCTS statistics to a CSV file.
     /// </summary>
@@ -27,7 +31,7 @@ public partial class GameManager
     {
         try
         {
-            if (_gameStats.Count == 0)
+            if (_gameStats.Count == 0 || IsRunningInDocker())
                 return;
 
             string dir = Path.Combine(Directory.GetCurrentDirectory(), "stats");
