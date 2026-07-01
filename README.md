@@ -20,7 +20,7 @@ Die KI kann sowohl über Kommandozeilenargumente (CLI) als auch über Umgebungsv
 
 | CLI Flag | Environment Variable | Datentyp | Beschreibung | Standardwert |
 | :--- | :--- | :---: | :--- | :--- |
-| `-u`, `--url` | `SERVER_URL` | `String` | Die WebSocket-URL des Spielservers. | `ws://localhost:1992` |
+| `-u`, `--url` | `SERVER_URL` | `String` | Die WebSocket-URL des Spielservers. | `wss://pac-server.de:443` |
 | `-n`, `--name` | `NAME` | `String` | Der Name der KI im Spiel. | `KI-Team-04` |
 | `-c`, `--complexity` | `COMPLEXITY_FACTOR` | `Integer` | Schwierigkeit der KI (Bereich 1 bis 10. `1` = 95ms Berechnzeit, `10` = volle 950ms). | `10` |
 | `-r`, `--random` | `RANDOM_MODE` | `Boolean` | Wenn gesetzt, nutzt die KI zufällige legale Züge (ignoriert Complexity). | `false` |
