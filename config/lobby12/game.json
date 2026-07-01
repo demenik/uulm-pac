@@ -19,17 +19,17 @@
         "arenaExtraHunger": 7
     },
     "durations": {
-        "end": 50,
-        "endAnimation": 1,
-        "fighting": 1500,
-        "fightingAnimation": 1,
+        "end": 4000,
+        "endAnimation": 2000,
+        "fighting": 12000,
+        "fightingAnimation": 2000,
         "lobby": 10000,
-        "move": 1500,
-        "moveAnimation": 1,
-        "place": 1500,
-        "placeAnimation": 1,
-        "supply": 50,
-        "supplyAnimation": 1
+        "move": 12000,
+        "moveAnimation": 2000,
+        "place": 12000,
+        "placeAnimation": 2000,
+        "supply": 4000,
+        "supplyAnimation": 2000
     },
     "economy": {
         "start": {
