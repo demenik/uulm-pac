@@ -1,0 +1,89 @@
+{
+  "match": {
+    "maxRounds": 20,
+    "maxStrikes": 3,
+    "pomsToCaptureTile": {
+      "NORMAL": 5,
+      "BERRYFARM": 7,
+      "ARENA": 7,
+      "STARTFIELD": 5
+    },
+    "pomFleeChance": 0.1,
+    "maxPoms": {
+      "NORMAL": 100,
+      "BERRYFARM": 101,
+      "ARENA": 101,
+      "STARTFIELD": 100
+    },
+    "arenaExtraHunger": 2
+  },
+  "durations": {
+    "lobby": 10000,
+    "supply": 6000,
+    "supplyAnimation": 5000,
+    "place": 25000,
+    "placeAnimation": 5000,
+    "move": 25000,
+    "moveAnimation": 5000,
+    "fighting": 25000,
+    "fightingAnimation": 5000,
+    "end": 6000,
+    "endAnimation": 5000
+  },
+  "economy": {
+    "start": {
+      "berries": 20,
+      "poms": {
+        "WATER": 2,
+        "FIRE": 2,
+        "PLANT": 2
+      }
+    },
+    "income": {
+      "tile": 50,
+      "farmBonus": 60
+    },
+    "cost": {
+      "waterRoutes": 3
+    }
+  },
+  "poms": {
+    "WATER": {
+      "cost": 2,
+      "hunger": 5,
+      "energy": 4,
+      "strength": 5
+    },
+    "PLANT": {
+      "cost": 3,
+      "hunger": 5,
+      "energy": 5,
+      "strength": 6
+    },
+    "FIRE": {
+      "cost": 4,
+      "hunger": 5,
+      "energy": 6,
+      "strength": 7
+    }
+  },
+  "battles": {
+    "calculationConstants": {
+      "efficiency": {
+        "advantage": 1.25,
+        "disadvantage": 0.85
+      },
+      "terrain": {
+        "unique": 1.3,
+        "shared": 1.15
+      },
+      "defenderBonus": 1.1,
+      "dominanceFactor": 0.7,
+      "winnerFactor": 0.6,
+      "loserFactor": 0.75,
+      "battleIntensity": 0.9
+    }
+  },
+  "blastOffRound": 1,
+  "kidnappingFactor": 0.1
+}

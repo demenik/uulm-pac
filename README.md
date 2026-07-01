@@ -87,9 +87,10 @@ Es gibt drei Profile (`balanced.json`, `advantage.json`, `comeback.json`), zwisc
 Einige Gewichte sind nicht starr, sondern skalieren dynamisch anhand der Werte aus der aktuellen Match-Config des Servers (die Basis für das Tuning ist ein Income von 10).
 - **Tiles & Farms:** Die Gewichtungen für Felder (`Tiles`) und Farmen (`Farms`) werden proportional zum konfigurierten `incomeTile` bzw. `incomeFarm` skaliert. Wenn z.B. das `incomeTile` in der Config auf 20 gesetzt wird, rechnet die KI den `Tiles`-Wert doppelt so stark.
 - **Starvation (Verhungern):** Die Strafe für fehlende Beeren wird pro **fehlender Beere** berechnet. Wenn die Config den Hunger eines Poms von 2 auf 4 anhebt, verdoppelt sich automatisch der Penalty pro Pom, da 4 Beeren fehlen statt 2.
+- **Arenen (Lategame-Dominanz):** Der Wert von Arenen skaliert quadratisch mit dem Anteil der gehaltenen Arenen (`1.0 + (eigene_Arenen / Gesamt_Arenen) * baseMultiplier`). Da der Bonus mit dem `baseMultiplier` (Rundenfortschritt) multipliziert wird, ist er in den ersten Runden fast null (um suizidale Arena-Rushes in Runde 1 zu verhindern) und wächst zum Late-Game hin (Runde 15+) auf das volle Ausmaß heran.
 
 ### Die Gewichte
-- **`Arenas`**: Grundwert für jede kontrollierte Arena.
+- **`Arenas`**: Grundwert für jede kontrollierte Arena. Skaliert dynamisch nach oben, je mehr Anteile aller Arenen auf dem Feld der Spieler hält, und gewinnt zum Late-Game hin an Bedeutung. Forciert die Win-Condition ("Most Arenas Controlled") sanft, ohne harte Sprünge ("Horizon-Effekt") zu verursachen.
 - **`Tiles`**: Wert für jedes normale Feld (skaliert dynamisch mit Income).
 - **`Farms`**: Wert für jede Farm (skaliert dynamisch mit FarmBonus-Income).
 - **`Poms`**: Belohnung für den prozentualen Anteil an Poms auf dem Feld.

@@ -91,11 +91,18 @@ public partial struct SimGameState
                 PomType.FIRE => HungerFire,
                 _ => HungerWater,
             };
-            if (
-                TerritoryIndexMap.TryGetValue((Poms[i].X, Poms[i].Y), out var tIdx)
-                && tIdx != -1
-                && Territories[tIdx].TileType == TileType.ARENA
-            )
+
+            bool isArena = false;
+            for (int a = 0; a < TotalArenas; a++)
+            {
+                int aIdx = ArenaIndices[a];
+                if (Territories[aIdx].X == Poms[i].X && Territories[aIdx].Y == Poms[i].Y)
+                {
+                    isArena = true;
+                    break;
+                }
+            }
+            if (isArena)
                 hunger += ArenaExtraHunger;
 
             if (Poms[i].OwnerId == Player.PlayerId)
@@ -145,8 +152,11 @@ public partial struct SimGameState
         double baseMultiplier = Math.Min(1.0, (double)CurrentRound / (maxRounds * 0.75));
         double baseArenaWeight = w.Arenas * baseMultiplier;
 
+        double myArenaMultiplier =
+            1.0 + ((double)myFactors.Arenas / Math.Max(1, TotalArenas)) * baseMultiplier;
+
         myFactors.Score =
-            baseArenaWeight * myFactors.Arenas
+            (baseArenaWeight * myArenaMultiplier) * myFactors.Arenas
             + (w.Tiles * tileScale) * myFactors.Tiles
             + (w.Farms * farmScale) * myFactors.Farms
             + w.Poms * myPomRatio
@@ -157,6 +167,7 @@ public partial struct SimGameState
             + SecuredArenaScore(myFactors.SecuredArenas, w) * baseMultiplier;
 
         double bestEnemyBaseScore = 0.0;
+        Span<double> enemyArenaMultipliers = stackalloc double[EnemyCount];
 
         for (int i = 0; i < EnemyCount; i++)
         {
@@ -165,8 +176,12 @@ public partial struct SimGameState
             double killProgress = Math.Max(0.0, 1.0 - (double)enemyFactors[i].Poms / w.MaxRelevantPoms);
             enemyFactors[i].KillBonus = killProgress * killProgress * w.KillBonus;
 
+            double enemyArenaMultiplier =
+                1.0 + ((double)enemyFactors[i].Arenas / Math.Max(1, TotalArenas)) * baseMultiplier;
+            enemyArenaMultipliers[i] = enemyArenaMultiplier;
+
             enemyFactors[i].Score =
-                baseArenaWeight * enemyFactors[i].Arenas
+                (baseArenaWeight * enemyArenaMultiplier) * enemyFactors[i].Arenas
                 + (w.Tiles * tileScale) * enemyFactors[i].Tiles
                 + (w.Farms * farmScale) * enemyFactors[i].Farms
                 + w.Poms * enemyPomRatio
@@ -190,13 +205,17 @@ public partial struct SimGameState
         double extraArenaWeight = w.Arenas * arenaMultiplierDelta;
 
         myFactors.Score +=
-            myFactors.Arenas * extraArenaWeight
+            (myFactors.Arenas * extraArenaWeight) * myArenaMultiplier
             + SecuredArenaScore(myFactors.SecuredArenas, w) * arenaMultiplierDelta;
 
         for (int i = 0; i < EnemyCount; i++)
+        {
+            double enemyArenaMultiplier = enemyArenaMultipliers[i];
+
             enemyFactors[i].Score +=
-                enemyFactors[i].Arenas * extraArenaWeight
+                (enemyFactors[i].Arenas * extraArenaWeight) * enemyArenaMultiplier
                 + SecuredArenaScore(enemyFactors[i].SecuredArenas, w) * arenaMultiplierDelta;
+        }
     }
 
     /// <summary>
