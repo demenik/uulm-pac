@@ -49,8 +49,8 @@ var NAVTREE =
 var NAVTREEINDEX =
 [
 "annotated.html",
-"classPomomonAI_1_1Tools_1_1GameStatisticsTracker.html#a844134b4c61b7ff3463fc96474e694ef",
-"structPomomonAI_1_1State_1_1SimGameState.html#ae3da9d3998bac0006b9c165110bac077"
+"classPomomonAI_1_1Tools_1_1GameStatisticsTracker.html#a22818db5bbe80dad422e1f4f7fac8e53",
+"structPomomonAI_1_1State_1_1SimGameState.html#aa0964fabcb47459cdeeb272befa5fe81"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronization';

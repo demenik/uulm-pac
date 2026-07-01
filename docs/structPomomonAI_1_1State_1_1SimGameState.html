@@ -149,12 +149,12 @@ readonly string&#160;</td><td class="memItemRight"><b>GetValueExplanationTable</
 <tr class="memitem:a7224e0a36312062b939dfab7c96056ec" id="r_a7224e0a36312062b939dfab7c96056ec"><td class="memItemLeft"><a id="a7224e0a36312062b939dfab7c96056ec" name="a7224e0a36312062b939dfab7c96056ec"></a>
 void&#160;</td><td class="memItemRight"><b>UpdateTerritoryOwnership</b> (int x, int y, MatchConfig config)</td></tr>
 <tr class="memdesc:a7224e0a36312062b939dfab7c96056ec"><td class="mdescLeft">&#160;</td><td class="mdescRight">Updates territory ownership dynamically based on Pom counts. Used internally by <a class="el" href="namespacePomomonAI_1_1MCTS.html">MCTS</a>. <br /></td></tr>
-<tr class="memitem:a3cda70dbcddac83ab3d464c73d4f42ab" id="r_a3cda70dbcddac83ab3d464c73d4f42ab"><td class="memItemLeft"><a id="a3cda70dbcddac83ab3d464c73d4f42ab" name="a3cda70dbcddac83ab3d464c73d4f42ab"></a>
-readonly bool&#160;</td><td class="memItemRight"><b>IsWaterRoutePaid</b> (int routeId)</td></tr>
-<tr class="memdesc:a3cda70dbcddac83ab3d464c73d4f42ab"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if the water route is already paid this phase. <br /></td></tr>
-<tr class="memitem:a477651c567808ebb22f4ce7414b9efc0" id="r_a477651c567808ebb22f4ce7414b9efc0"><td class="memItemLeft"><a id="a477651c567808ebb22f4ce7414b9efc0" name="a477651c567808ebb22f4ce7414b9efc0"></a>
-void&#160;</td><td class="memItemRight"><b>MarkWaterRoutePaid</b> (int routeId)</td></tr>
-<tr class="memdesc:a477651c567808ebb22f4ce7414b9efc0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Marks a water route as paid. <br /></td></tr>
+<tr class="memitem:ac3af4aa691c2dff183e9528c329390b2" id="r_ac3af4aa691c2dff183e9528c329390b2"><td class="memItemLeft"><a id="ac3af4aa691c2dff183e9528c329390b2" name="ac3af4aa691c2dff183e9528c329390b2"></a>
+readonly bool&#160;</td><td class="memItemRight"><b>IsWaterRoutePaid</b> (short playerId, int routeId)</td></tr>
+<tr class="memdesc:ac3af4aa691c2dff183e9528c329390b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Checks if the water route is already paid this phase. <br /></td></tr>
+<tr class="memitem:ade72d2030691bc0aaa1ab39a0cd01064" id="r_ade72d2030691bc0aaa1ab39a0cd01064"><td class="memItemLeft"><a id="ade72d2030691bc0aaa1ab39a0cd01064" name="ade72d2030691bc0aaa1ab39a0cd01064"></a>
+void&#160;</td><td class="memItemRight"><b>MarkWaterRoutePaid</b> (short playerId, int routeId)</td></tr>
+<tr class="memdesc:ade72d2030691bc0aaa1ab39a0cd01064"><td class="mdescLeft">&#160;</td><td class="mdescRight">Marks a water route as paid. <br /></td></tr>
 <tr class="memitem:a1771e951de0cba54f8b38ac2dedcde61" id="r_a1771e951de0cba54f8b38ac2dedcde61"><td class="memItemLeft">void&#160;</td><td class="memItemRight"><a class="el" href="#a1771e951de0cba54f8b38ac2dedcde61">AdvancePhase</a> (MatchConfig config, Random random)</td></tr>
 <tr class="memdesc:a1771e951de0cba54f8b38ac2dedcde61"><td class="mdescLeft">&#160;</td><td class="mdescRight">Advances the game phase to the next logical phase in <a class="el" href="namespacePomomonAI_1_1MCTS.html">MCTS</a> Rollout. Handles Supply and End phase mechanics automatically.  <br /></td></tr>
 <tr class="memitem:a5bd0c33f0427ffa8f36a8fca05f7bbb7" id="r_a5bd0c33f0427ffa8f36a8fca05f7bbb7"><td class="memItemLeft">readonly bool&#160;</td><td class="memItemRight"><a class="el" href="#a5bd0c33f0427ffa8f36a8fca05f7bbb7">TryGetRandomFightAction</a> (short playerId, Random random, out <a class="el" href="structPomomonAI_1_1MCTS_1_1Action.html">MCTS.Action</a> action)</td></tr>
@@ -189,6 +189,9 @@ void&#160;</td><td class="memItemRight"><b>ApplyPlayerInfo</b> (PlayerInfoData p
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-methods" class="groupheader"><a id="pub-static-methods" name="pub-static-methods"></a>
 Static Public Member Functions</h2></td></tr>
+<tr class="memitem:ac58a55e4c37b21014ad0b6d62abc6ade" id="r_ac58a55e4c37b21014ad0b6d62abc6ade"><td class="memItemLeft"><a id="ac58a55e4c37b21014ad0b6d62abc6ade" name="ac58a55e4c37b21014ad0b6d62abc6ade"></a>
+static int&#160;</td><td class="memItemRight"><b>HexDistance</b> ((int X, int Y) a,(int X, int Y) b)</td></tr>
+<tr class="memdesc:ac58a55e4c37b21014ad0b6d62abc6ade"><td class="mdescLeft">&#160;</td><td class="mdescRight">Calculates the axial hex distance between two coordinates. <br /></td></tr>
 <tr class="memitem:ad61931358ba2c22474175d553f681f1b" id="r_ad61931358ba2c22474175d553f681f1b"><td class="memItemLeft"><a id="ad61931358ba2c22474175d553f681f1b" name="ad61931358ba2c22474175d553f681f1b"></a>
 static void&#160;</td><td class="memItemRight"><b>InitializeWaterRoutes</b> (List&lt; List&lt; Coordinate &gt; &gt;? waterRoutes)</td></tr>
 <tr class="memdesc:ad61931358ba2c22474175d553f681f1b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Initializes the static water route connectivity matrix. <br /></td></tr>
@@ -231,15 +234,12 @@ byte[]&#160;</td><td class="memItemRight"><b>EnemyIndexMap</b></td></tr>
 <tr class="memitem:a006c819a0dcafbce8c68c05194b42b7b" id="r_a006c819a0dcafbce8c68c05194b42b7b"><td class="memItemLeft"><a id="a006c819a0dcafbce8c68c05194b42b7b" name="a006c819a0dcafbce8c68c05194b42b7b"></a>
 short[]&#160;</td><td class="memItemRight"><b>PomIndexMap</b></td></tr>
 <tr class="memdesc:a006c819a0dcafbce8c68c05194b42b7b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maps PomId to index in Poms array. Size 256. <br /></td></tr>
-<tr class="memitem:abb0f6df944fc84c788acc5d62849fa00" id="r_abb0f6df944fc84c788acc5d62849fa00"><td class="memItemLeft"><a id="abb0f6df944fc84c788acc5d62849fa00" name="abb0f6df944fc84c788acc5d62849fa00"></a>
-ulong&#160;</td><td class="memItemRight"><b>PaidWaterRoutes0</b></td></tr>
-<tr class="memdesc:abb0f6df944fc84c788acc5d62849fa00"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bitmask for paid water routes (IDs 0-63). <br /></td></tr>
-<tr class="memitem:a1de6ed3033634e7a6beffc611102ee3a" id="r_a1de6ed3033634e7a6beffc611102ee3a"><td class="memItemLeft"><a id="a1de6ed3033634e7a6beffc611102ee3a" name="a1de6ed3033634e7a6beffc611102ee3a"></a>
-ulong&#160;</td><td class="memItemRight"><b>PaidWaterRoutes1</b></td></tr>
-<tr class="memdesc:a1de6ed3033634e7a6beffc611102ee3a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Bitmask for paid water routes (IDs 64-127). <br /></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 id="header-pub-static-attribs" class="groupheader"><a id="pub-static-attribs" name="pub-static-attribs"></a>
 Static Public Attributes</h2></td></tr>
+<tr class="memitem:a6f6cd1fbbc571fc3c1eb80734d3c3d98" id="r_a6f6cd1fbbc571fc3c1eb80734d3c3d98"><td class="memItemLeft"><a id="a6f6cd1fbbc571fc3c1eb80734d3c3d98" name="a6f6cd1fbbc571fc3c1eb80734d3c3d98"></a>
+const int&#160;</td><td class="memItemRight"><b>MaxDistReward</b> = 10</td></tr>
+<tr class="memdesc:a6f6cd1fbbc571fc3c1eb80734d3c3d98"><td class="mdescLeft">&#160;</td><td class="mdescRight">Maximum distance reward for a pom (achieved when directly on an arena). <br /></td></tr>
 <tr class="memitem:a0d1ddded127ba4a6b6eb42df7e0f328b" id="r_a0d1ddded127ba4a6b6eb42df7e0f328b"><td class="memItemLeft"><a id="a0d1ddded127ba4a6b6eb42df7e0f328b" name="a0d1ddded127ba4a6b6eb42df7e0f328b"></a>
 static int&#160;</td><td class="memItemRight"><b>CostWater</b> = 2</td></tr>
 <tr class="memdesc:a0d1ddded127ba4a6b6eb42df7e0f328b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Cached cost for a Water Pomomon, updated at the start of the search. <br /></td></tr>
@@ -267,6 +267,9 @@ static int&#160;</td><td class="memItemRight"><b>ArenaExtraHunger</b> = 2</td></
 <tr class="memitem:a1786ea51f3788d9775a1d43f4108ddc9" id="r_a1786ea51f3788d9775a1d43f4108ddc9"><td class="memItemLeft"><a id="a1786ea51f3788d9775a1d43f4108ddc9" name="a1786ea51f3788d9775a1d43f4108ddc9"></a>
 static Dictionary&lt;(int X, int Y), int &gt;&#160;</td><td class="memItemRight"><b>TerritoryIndexMap</b> = new()</td></tr>
 <tr class="memdesc:a1786ea51f3788d9775a1d43f4108ddc9"><td class="mdescLeft">&#160;</td><td class="mdescRight">Global static map for zero-allocation fast lookup of territory index by coordinates. <br /></td></tr>
+<tr class="memitem:a4bd5bc9c686e1e606fd4d630184c45f2" id="r_a4bd5bc9c686e1e606fd4d630184c45f2"><td class="memItemLeft"><a id="a4bd5bc9c686e1e606fd4d630184c45f2" name="a4bd5bc9c686e1e606fd4d630184c45f2"></a>
+static int[]&#160;</td><td class="memItemRight"><b>ArenaIndices</b> = Array.Empty&lt;int&gt;()</td></tr>
+<tr class="memdesc:a4bd5bc9c686e1e606fd4d630184c45f2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Global static array caching the indices of all Arenas in the Territories array. <br /></td></tr>
 <tr class="memitem:aaf1dba04085e728d7bda37b3c8759bb0" id="r_aaf1dba04085e728d7bda37b3c8759bb0"><td class="memItemLeft"><a id="aaf1dba04085e728d7bda37b3c8759bb0" name="aaf1dba04085e728d7bda37b3c8759bb0"></a>
 static Dictionary&lt;(int X, int Y), TileType &gt;&#160;</td><td class="memItemRight"><b>TileTypeMap</b> = new()</td></tr>
 <tr class="memdesc:aaf1dba04085e728d7bda37b3c8759bb0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Global static tile map configured at session join. Zero-allocation fast lookup for territory types. <br /></td></tr>
@@ -282,6 +285,9 @@ static int&#160;</td><td class="memItemRight"><b>TotalArenas</b> = 0</td></tr>
 <tr class="memitem:a80fd099797bd528f46bd56aa4ed88996" id="r_a80fd099797bd528f46bd56aa4ed88996"><td class="memItemLeft"><a id="a80fd099797bd528f46bd56aa4ed88996" name="a80fd099797bd528f46bd56aa4ed88996"></a>
 static Dictionary&lt;(int X, int Y), int &gt;&#160;</td><td class="memItemRight"><b>DistToArenaMap</b> = new()</td></tr>
 <tr class="memdesc:a80fd099797bd528f46bd56aa4ed88996"><td class="mdescLeft">&#160;</td><td class="mdescRight">Global static map for shortest distance from each tile to the nearest arena. <br /></td></tr>
+<tr class="memitem:ae717c62ab6ec2d7f9a8afee03737cc8f" id="r_ae717c62ab6ec2d7f9a8afee03737cc8f"><td class="memItemLeft"><a id="ae717c62ab6ec2d7f9a8afee03737cc8f" name="ae717c62ab6ec2d7f9a8afee03737cc8f"></a>
+static Dictionary&lt;(int X, int Y),(int X, int Y)&gt;&#160;</td><td class="memItemRight"><b>ClosestArenaMap</b> = new()</td></tr>
+<tr class="memdesc:ae717c62ab6ec2d7f9a8afee03737cc8f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Global static map from each tile to the coordinate of the nearest arena. <br /></td></tr>
 <tr class="memitem:a12ae77d78e58fdc9ccfd9529c301f0e6" id="r_a12ae77d78e58fdc9ccfd9529c301f0e6"><td class="memItemLeft"><a id="a12ae77d78e58fdc9ccfd9529c301f0e6" name="a12ae77d78e58fdc9ccfd9529c301f0e6"></a>
 static HashSet&lt;((int X, int Y),(int X, int Y))&gt;&#160;</td><td class="memItemRight"><b>WaterRouteMap</b> = new()</td></tr>
 <tr class="memdesc:a12ae77d78e58fdc9ccfd9529c301f0e6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Global static water route connectivity matrix configured at session join. <br /></td></tr>
@@ -707,6 +713,7 @@ static Dictionary&lt;((int X, int Y),(int X, int Y)), int &gt;&#160;</td><td cla
 </div>
 <hr/>The documentation for this struct was generated from the following files:<ul>
 <li>PomomonAI/State/SimGameState/Expansion/<b>FightMoves.cs</b></li>
+<li>PomomonAI/State/SimGameState/Heuristic/<b>HeuristicFactors.cs</b></li>
 <li>PomomonAI/State/SimGameState/<b>SimGameState.cs</b></li>
 <li>PomomonAI/State/SimGameState/<b>SimGameState.WaterRoutes.cs</b></li>
 <li>PomomonAI/State/SimGameState/Simulation/<b>Helpers.cs</b></li>
@@ -717,7 +724,7 @@ static Dictionary&lt;((int X, int Y),(int X, int Y)), int &gt;&#160;</td><td cla
 <li>PomomonAI/State/SimGameState/<b>Helpers.cs</b></li>
 <li>PomomonAI/State/SimGameState/Heuristic/<b>HeuristicEvaluator.cs</b></li>
 <li>PomomonAI/State/SimGameState/Heuristic/<b>HeuristicExplanation.cs</b></li>
-<li>PomomonAI/State/SimGameState/Heuristic/<b>HeuristicFactors.cs</b></li>
+<li>PomomonAI/State/SimGameState/Heuristic/<b>HeuristicFactors.SecuredArena.cs</b></li>
 <li>PomomonAI/State/SimGameState/<b>SimGameState.Actions.cs</b></li>
 <li>PomomonAI/State/SimGameState/<b>SimGameState.Territory.cs</b></li>
 <li>PomomonAI/State/SimGameState/Simulation/Phases/<b>EndPhase.cs</b></li>
