@@ -1,8 +1,8 @@
 services:
   pomomon-ai:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ..
+      dockerfile: ai/Dockerfile
     image: pomomon-ai:local
     environment:
       SERVER_URL: "wss://pac-server.de:443"

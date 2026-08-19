@@ -14,3 +14,5 @@ flake.lock
 
 *.md
 
+# Mounted as a volume at runtime, not baked into the server image
+server/config/

@@ -35,9 +35,11 @@ the Server, the headless AI Client, and the C# library shared between them.
 | [`ai/`](ai/README.md) | AI Client | Headless client that plays autonomously via Monte-Carlo Tree Search (MCTS) and a tunable heuristic. |
 | [`shared/`](shared/README.md) | Shared Library | DTOs, network protocol messages, config models, and game primitives used by both the server and the C# clients. |
 
-Each component keeps its own original README, license, Dockerfile, CI config, and (German)
-documentation exactly as submitted for the course, see the links above for component-specific
-setup and usage instructions.
+Each component keeps its own original README, license, and (German) documentation exactly as
+submitted for the course, see the links above for component-specific usage instructions. The
+build wiring (`.csproj` project references, `Dockerfile`s, `docker-compose.yml`) has been
+adjusted from the original, separate-repo setup so the server and AI client build against
+`shared/` directly, see below.
 
 ## Tech Stack
 
@@ -46,20 +48,29 @@ setup and usage instructions.
 - **Docker** images for the server and AI client, built and pushed via GitLab CI/CD
 - **Doxygen** for generated API documentation (checked into each component's `docs/`)
 - **Nix flakes** for reproducible dev shells
-- Shared game/protocol models via **PomomonShared**, distributed as a private NuGet package
-  through the university's GitLab package registry
+- Shared game/protocol models via **PomomonShared** (`shared/`), originally distributed as a
+  private NuGet package through the university's GitLab package registry, now consumed as a
+  local project reference in both `server/` and `ai/`
 
 ## Building From This Archive
 
-The server and AI client depend on the `PomomonShared` NuGet package from the university's
-private GitLab package registry (configured in each component's `nuget.config`), rather than on
-a local project reference to `shared/`. That registry is not publicly reachable, so
-`dotnet restore` / `dotnet build` will fail outside the university network unless you have
-access to it, republish the package yourself, or rewire the project references to build against
-`shared/` directly. The `shared/` component also references a course-wide protocol wiki as a
-git submodule (`standard-wiki/`) hosted on the same private GitLab instance, which likewise
-won't resolve for external clones. This repo is primarily intended as a showcase of the code and
-its history rather than a ready-to-build public project.
+During the course, `server/` and `ai/` consumed `shared/` as a versioned NuGet package from the
+university's private GitLab registry, since all three were separate repositories. For this
+archive, both `.csproj` files were switched to a local `ProjectReference` against
+`shared/PomomonShared/PomomonShared.csproj`, and the `Dockerfile`s and `docker-compose.yml`
+files were updated to build with the monorepo root as their Docker build context, so the whole
+thing builds and runs standalone:
+
+```bash
+dotnet build server/PomomonServer.slnx   # or: dotnet build ai/PomomonAI.slnx
+dotnet test server/PomomonServer.slnx    # or: dotnet test ai/PomomonAI.slnx
+docker compose -f server/docker-compose.yml up --build
+docker compose -f ai/docker-compose.yml up --build
+```
+
+The `shared/` component still references a course-wide protocol wiki as a git submodule
+(`standard-wiki/`) hosted on the same private GitLab instance; that submodule won't resolve for
+external clones, but it's only wiki documentation and not required to build any component.
 
 ## Team
 
