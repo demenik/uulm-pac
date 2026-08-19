@@ -1,0 +1,102 @@
+using System.Text.Json.Serialization;
+
+namespace PomomonShared.Models;
+
+/// <summary>
+/// Represents a single field on the game board with specific coordinates, terrain, and type.
+/// </summary>
+public class Tile
+{
+    /// <summary>
+    /// Gets or sets the X-coordinate of the tile.
+    /// </summary>
+    [JsonRequired]
+    [JsonPropertyName("x")]
+    public required int X { get; set; }
+
+    /// <summary>
+    /// Gets or sets the Y-coordinate of the tile.
+    /// </summary>
+    [JsonRequired]
+    [JsonPropertyName("y")]
+    public required int Y { get; set; }
+
+    /// <summary>
+    /// Gets or sets the terrain category of the tile.
+    /// </summary>
+    [JsonRequired]
+    [JsonPropertyName("terrain")]
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public required TerrainType Terrain { get; set; }
+
+    /// <summary>
+    /// Gets or sets the functional type of the tile (e.g., Arena, Farm).
+    /// </summary>
+    [JsonRequired]
+    [JsonPropertyName("type")]
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public required TileType Type { get; set; }
+}
+
+/// <summary>
+/// Defines the possible terrain categories for tiles.
+/// </summary>
+public enum TerrainType
+{
+    /// <summary>
+    /// Savanna terrain.
+    /// </summary>
+    SAVANNA,
+
+    /// <summary>
+    /// Glacier terrain.
+    /// </summary>
+    GLACIER,
+
+    /// <summary>
+    /// Forest terrain.
+    /// </summary>
+    FOREST,
+
+    /// <summary>
+    /// Canyon terrain.
+    /// </summary>
+    CANYON,
+
+    /// <summary>
+    /// Volcanic soil terrain.
+    /// </summary>
+    VOLCANICSOIL,
+
+    /// <summary>
+    /// Swamp terrain.
+    /// </summary>
+    SWAMP,
+}
+
+/// <summary>
+/// Defines the functional roles a tile can take in the game.
+/// </summary>
+public enum TileType
+{
+    /// <summary>
+    /// A normal tile with no special function.
+    /// </summary>
+    NORMAL,
+
+    /// <summary>
+    /// A starting tile where players begin.
+    /// </summary>
+    STARTFIELD,
+
+    /// <summary>
+    /// An arena tile for battles.
+    /// </summary>
+    ARENA,
+
+    /// <summary>
+    /// A berry farm tile for gathering resources.
+    /// </summary>
+    BERRYFARM,
+}
+
