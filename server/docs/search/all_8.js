@@ -1,0 +1,21 @@
+var searchData=
+[
+  ['id_0',['Id',['../classPomomonServer_1_1Network_1_1Session.html#aa539fcdabbc4e670da1674f9ff42ffe5',1,'PomomonServer::Network::Session']]],
+  ['info_1',['info',['../classPomomonServer_1_1Network_1_1SessionManager.html#a1d63f0196bca488a8e034fbf406392f6',1,'PomomonServer::Network::SessionManager']]],
+  ['ingame_2',['Ingame',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html#a5501c8a928fedf28ac7333c77bd7eb11',1,'PomomonServer::Ingame::IngamePhase']]],
+  ['ingameclass_3',['IngameClass',['../classPomomonServer_1_1Ingame_1_1IngameClass.html',1,'PomomonServer.Ingame.IngameClass'],['../classPomomonServer_1_1Ingame_1_1IngameClass.html#afb46f55253aeab674ab736132aecb7e2',1,'PomomonServer.Ingame.IngameClass.IngameClass()']]],
+  ['ingameclasstests_4',['IngameClassTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1IngameClassTests.html',1,'PomomonServer::Tests::Ingame']]],
+  ['ingamephase_5',['IngamePhase',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html',1,'PomomonServer.Ingame.IngamePhase'],['../classPomomonServer_1_1Ingame_1_1IngamePhase.html#a36df1629f7069eec6a4fa69b64c9f5ed',1,'PomomonServer.Ingame.IngamePhase.IngamePhase()']]],
+  ['ingamephasebranchtests_6',['IngamePhaseBranchTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1IngamePhaseBranchTests.html',1,'PomomonServer::Tests::Ingame']]],
+  ['ingameplayer_7',['IngamePlayer',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html',1,'PomomonServer.Ingame.IngamePlayer'],['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#a308dcd405577fd2c5adc95934ac44ba3',1,'PomomonServer.Ingame.IngamePlayer.IngamePlayer()']]],
+  ['ingameplayertests_8',['IngamePlayerTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1IngamePlayerTests.html',1,'PomomonServer::Tests::Ingame']]],
+  ['ingamestatisticstests_9',['IngameStatisticsTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1IngameStatisticsTests.html',1,'PomomonServer::Tests::Ingame']]],
+  ['invalidmessage_10',['InvalidMessage',['../classPomomonServer_1_1Network_1_1InvalidMessageException.html#a19b2a6a18e5562a9840ed94e90687c19',1,'PomomonServer::Network::InvalidMessageException']]],
+  ['invalidmessageexception_11',['InvalidMessageException',['../classPomomonServer_1_1Network_1_1InvalidMessageException.html',1,'PomomonServer.Network.InvalidMessageException'],['../classPomomonServer_1_1Network_1_1InvalidMessageException.html#a749f38fef97d73feca729271c206e4b0',1,'PomomonServer.Network.InvalidMessageException.InvalidMessageException()']]],
+  ['isavailable_12',['IsAvailable',['../classPomomonServer_1_1Services_1_1ChatService.html#aabb344c8f65950872e1ecde08e68ab4b',1,'PomomonServer::Services::ChatService']]],
+  ['iseliminated_13',['IsEliminated',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#a49e52ac6688e18b19527951a9b6c8bad',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['isgamerunning_14',['IsGameRunning',['../classPomomonServer_1_1Network_1_1Session.html#a33cd4619f34a5b2df0d8eeb5ca0e353e',1,'PomomonServer::Network::Session']]],
+  ['iskicked_15',['IsKicked',['../classPomomonServer_1_1Network_1_1SessionManager.html#a533680b49657ba4ca1f0a3f5c7ce0ccf',1,'PomomonServer::Network::SessionManager']]],
+  ['ispaused_16',['IsPaused',['../classPomomonServer_1_1Ingame_1_1PauseManager.html#aa00b02c7be6f82d430c9ba1ce6ab0a66',1,'PomomonServer::Ingame::PauseManager']]],
+  ['isready_17',['IsReady',['../classPomomonServer_1_1Lobby_1_1LobbyPlayer.html#a954fc087abb39f39fa9b14fec4bcb5e6',1,'PomomonServer::Lobby::LobbyPlayer']]]
+];

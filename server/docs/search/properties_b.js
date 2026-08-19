@@ -1,0 +1,6 @@
+var searchData=
+[
+  ['teams_0',['Teams',['../classPomomonServer_1_1Ingame_1_1States_1_1TerritoryState.html#aa636ba26a1cdf6a04b125f4a9e11f210',1,'PomomonServer::Ingame::States::TerritoryState']]],
+  ['totalcount_1',['TotalCount',['../classPomomonServer_1_1Ingame_1_1States_1_1PlayerTeamState.html#ad82f826f3849ae3891f9eff62b4dbd2b',1,'PomomonServer::Ingame::States::PlayerTeamState']]],
+  ['type_2',['Type',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html#a5cb78125728bd29128d4211fd8c71d5f',1,'PomomonServer.Ingame.IngamePhase.Type'],['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html#a9e22307a5e4082b775d9f407bc807356',1,'PomomonServer.Ingame.Phases.EndPhase.Type'],['../classPomomonServer_1_1Ingame_1_1FightingPhase.html#a3c147f0d6d72d1c298b5d4eba071bf95',1,'PomomonServer.Ingame.FightingPhase.Type'],['../classPomomonServer_1_1Ingame_1_1MovementPhase.html#a7e196df7c7704fb567b5b82625e28385',1,'PomomonServer.Ingame.MovementPhase.Type'],['../classPomomonServer_1_1Ingame_1_1PlacementPhase.html#ae4198e171d363707f9d1beded06b6aee',1,'PomomonServer.Ingame.PlacementPhase.Type'],['../classPomomonServer_1_1Ingame_1_1SupplyPhase.html#ae1b18207c40ffb7c88dd166bad18e209',1,'PomomonServer.Ingame.SupplyPhase.Type']]]
+];

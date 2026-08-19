@@ -1,0 +1,66 @@
+services:
+  pomomon-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: pomomon-server:local
+    ports:
+      - "1992:1992"
+    volumes:
+      - ./config:/config:ro
+    environment:
+      PORT: 1992
+      CHAT_URL: "http://chat:3000/api"
+      # Needs to be changed after chat server has started with actual bot token
+      BOT_TOKEN: "CHANGE_ME"
+    depends_on:
+      chat:
+        condition: service_started
+  chat:
+    image: ghcr.io/valentinkolb/chat:latest
+    platform: linux/amd64
+    container_name: chat_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_started
+      valkey:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      APP_NAME: "Pomomon Chat"
+      DATABASE_URL: postgres://chat:password@postgres:5432/chat
+      REDIS_URL: redis://valkey:6379
+      INITIAL_ADMIN_USERNAME: admin
+      INITIAL_ADMIN_PASSWORD: CHANGE_ME_ADMIN_PASSWORD
+    networks:
+      - default
+    expose:
+      - "3000"
+    ports:
+      - "3000:3000"
+  postgres:
+    image: postgres:17-alpine
+    container_name: chat_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: chat
+      POSTGRES_USER: chat
+      POSTGRES_PASSWORD: password
+    volumes:
+      - postgres_data_chat:/var/lib/postgresql/data
+    networks:
+      - default
+  valkey:
+    image: valkey/valkey:8-alpine
+    container_name: chat_valkey
+    restart: unless-stopped
+    command: valkey-server --save 60 1 --loglevel warning --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - valkey_data_chat:/data
+    networks:
+      - default
+volumes:
+  postgres_data_chat:
+  valkey_data_chat:

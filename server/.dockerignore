@@ -1,0 +1,16 @@
+**/bin/
+**/obj/
+
+.git/
+.vs/
+.vscode/
+.idea/
+
+.envrc
+.direnv/
+flake.nix
+flake.lock
+
+*.md
+
+config/

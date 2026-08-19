@@ -1,0 +1,23 @@
+var searchData=
+[
+  ['teams_0',['Teams',['../classPomomonServer_1_1Ingame_1_1States_1_1TerritoryState.html#aa636ba26a1cdf6a04b125f4a9e11f210',1,'PomomonServer::Ingame::States::TerritoryState']]],
+  ['territories_1',['Territories',['../classPomomonServer_1_1Ingame_1_1States_1_1BoardState.html#a0d270fb688ff8313da9de3e7a8b3ff42',1,'PomomonServer::Ingame::States::BoardState']]],
+  ['territorystate_2',['TerritoryState',['../classPomomonServer_1_1Ingame_1_1States_1_1TerritoryState.html',1,'PomomonServer::Ingame::States']]],
+  ['territorystatetests_3',['TerritoryStateTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1States_1_1TerritoryStateTests.html',1,'PomomonServer::Tests::Ingame::States']]],
+  ['testablesession_4',['TestableSession',['../classPomomonServer_1_1Tests_1_1Ingame_1_1TestableSession.html',1,'PomomonServer::Tests::Ingame']]],
+  ['tiebreakertests_5',['TieBreakerTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1TieBreakerTests.html',1,'PomomonServer::Tests::Ingame']]],
+  ['totalcount_6',['TotalCount',['../classPomomonServer_1_1Ingame_1_1States_1_1PlayerTeamState.html#ad82f826f3849ae3891f9eff62b4dbd2b',1,'PomomonServer::Ingame::States::PlayerTeamState']]],
+  ['trackboughtpoms_7',['TrackBoughtPoms',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#a407fbdf24ac0a3603e3b253ff3da1a6e',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['trackfledpoms_8',['TrackFledPoms',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#a0a96efc169af84d5863cf72ab23d58ed',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['trackgainedtile_9',['TrackGainedTile',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#a50639957672e8ddfb503cf68a961b3f2',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['tracklostfight_10',['TrackLostFight',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#af4e14391fb2ee60a4ec5f46e00e04d32',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['tracklostpoms_11',['TrackLostPoms',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#ad95526b8c78d231fd1ee5e028f5f9a94',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['tracklosttile_12',['TrackLostTile',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#aad4cf3a050126ed6465c9aaeb9d44f8d',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['trackswim_13',['TrackSwim',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#aa007105968b92ef14b343dcd17d23173',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['trackwonfight_14',['TrackWonFight',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#acd5bc1686871580d83c3f8b99892ebb6',1,'PomomonServer::Ingame::IngamePlayer']]],
+  ['transitiontophase_15',['TransitionToPhase',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#a23522122c5d84653c887db424389baba',1,'PomomonServer::Ingame::IngameClass']]],
+  ['triggerplayermessage_16',['TriggerPlayerMessage',['../classPomomonServer_1_1Tests_1_1Ingame_1_1TestableSession.html#a8386d99308a1d6b38c7d3bf6ee92e41d',1,'PomomonServer::Tests::Ingame::TestableSession']]],
+  ['tryjoinsessionasync_17',['TryJoinSessionAsync',['../classPomomonServer_1_1Network_1_1SessionManager.html#a97829c185e79ff4e8e7406709bf0bde7',1,'PomomonServer::Network::SessionManager']]],
+  ['tryreconnectasync_18',['TryReconnectAsync',['../classPomomonServer_1_1Network_1_1SessionManager.html#a5fd640daac9e0defe327284c5b829db9',1,'PomomonServer::Network::SessionManager']]],
+  ['type_19',['Type',['../classPomomonServer_1_1Ingame_1_1IngamePhase.html#a5cb78125728bd29128d4211fd8c71d5f',1,'PomomonServer.Ingame.IngamePhase.Type'],['../classPomomonServer_1_1Ingame_1_1Phases_1_1EndPhase.html#a9e22307a5e4082b775d9f407bc807356',1,'PomomonServer.Ingame.Phases.EndPhase.Type'],['../classPomomonServer_1_1Ingame_1_1FightingPhase.html#a3c147f0d6d72d1c298b5d4eba071bf95',1,'PomomonServer.Ingame.FightingPhase.Type'],['../classPomomonServer_1_1Ingame_1_1MovementPhase.html#a7e196df7c7704fb567b5b82625e28385',1,'PomomonServer.Ingame.MovementPhase.Type'],['../classPomomonServer_1_1Ingame_1_1PlacementPhase.html#ae4198e171d363707f9d1beded06b6aee',1,'PomomonServer.Ingame.PlacementPhase.Type'],['../classPomomonServer_1_1Ingame_1_1SupplyPhase.html#ae1b18207c40ffb7c88dd166bad18e209',1,'PomomonServer.Ingame.SupplyPhase.Type']]]
+];

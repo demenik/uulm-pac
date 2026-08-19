@@ -1,0 +1,27 @@
+var searchData=
+[
+  ['cancelphasetimer_0',['CancelPhaseTimer',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#a949f6e677e8d25a6631e1a28c9fda5f8',1,'PomomonServer::Ingame::IngameClass']]],
+  ['chatintegrationtests_1',['ChatIntegrationTests',['../classPomomonServer_1_1Tests_1_1Network_1_1ChatIntegrationTests.html',1,'PomomonServer::Tests::Network']]],
+  ['chatroomid_2',['ChatRoomId',['../classPomomonServer_1_1Network_1_1Session.html#ace8ab8de64b6bb94b0c8e1361425b4b9',1,'PomomonServer::Network::Session']]],
+  ['chatservice_3',['ChatService',['../classPomomonServer_1_1Services_1_1ChatService.html',1,'PomomonServer.Services.ChatService'],['../classPomomonServer_1_1Services_1_1ChatService.html#a0f58904ffc42dd6f4251e5212e201d1b',1,'PomomonServer.Services.ChatService.ChatService()']]],
+  ['chatservicetests_4',['ChatServiceTests',['../classPomomonServer_1_1Tests_1_1Services_1_1ChatServiceTests.html',1,'PomomonServer::Tests::Services']]],
+  ['chaturl_5',['ChatUrl',['../classPomomonServer_1_1Network_1_1Session.html#aa39053d6b9b13c6c2789509ff6862376',1,'PomomonServer.Network.Session.ChatUrl'],['../classPomomonServer_1_1Services_1_1ChatService.html#ad7de803bb2442a70c64861b618e02a56',1,'PomomonServer.Services.ChatService.ChatUrl']]],
+  ['clearconfigs_6',['ClearConfigs',['../classPomomonServer_1_1Services_1_1ConfigService.html#a0334c10c68b71b36638c18162db4d5a3',1,'PomomonServer::Services::ConfigService']]],
+  ['client_7',['Client',['../classPomomonServer_1_1Ingame_1_1IngamePlayer.html#a72935bc77b3bca8355eace1986e11f3b',1,'PomomonServer.Ingame.IngamePlayer.Client'],['../classPomomonServer_1_1Lobby_1_1LobbyPlayer.html#a36dc1bb9b37daea903438c0d2d88663e',1,'PomomonServer.Lobby.LobbyPlayer.Client']]],
+  ['clientdisconnectedhandler_8',['ClientDisconnectedHandler',['../namespacePomomonServer_1_1Network.html#affdb90cd1768be482630e1c5365704a4',1,'PomomonServer::Network']]],
+  ['combatevaluatortests_9',['CombatEvaluatorTests',['../classPomomonServer_1_1Tests_1_1Ingame_1_1Phases_1_1CombatEvaluatorTests.html',1,'PomomonServer::Tests::Ingame::Phases']]],
+  ['combatoutcome_10',['CombatOutcome',['../namespacePomomonServer_1_1Ingame_1_1Phases.html#ade7eb7f3ec750bb65b86592f0bbb31ef',1,'PomomonServer::Ingame::Phases']]],
+  ['completehandshakeasync_11',['CompleteHandshakeAsync',['../classPomomonServer_1_1Network_1_1ConnectedClient.html#a9c2447d3465c1282b7e0966e209427b1',1,'PomomonServer::Network::ConnectedClient']]],
+  ['configpair_12',['ConfigPair',['../namespacePomomonServer_1_1Services.html#a77b5b81401ab465c6b5cddf90da605bc',1,'PomomonServer::Services']]],
+  ['configservice_13',['ConfigService',['../classPomomonServer_1_1Services_1_1ConfigService.html',1,'PomomonServer::Services']]],
+  ['configservicefulltests_14',['ConfigServiceFullTests',['../classPomomonServer_1_1Tests_1_1Services_1_1Config_1_1ConfigServiceFullTests.html',1,'PomomonServer::Tests::Services::Config']]],
+  ['connectedclient_15',['ConnectedClient',['../classPomomonServer_1_1Network_1_1ConnectedClient.html',1,'PomomonServer.Network.ConnectedClient'],['../classPomomonServer_1_1Network_1_1ConnectedClient.html#a35d195853d0afe94eabfbf9e63a97bc4',1,'PomomonServer.Network.ConnectedClient.ConnectedClient()']]],
+  ['connectedclienttests_16',['ConnectedClientTests',['../classPomomonServer_1_1Tests_1_1Network_1_1ConnectedClientTests.html',1,'PomomonServer::Tests::Network']]],
+  ['connectedplayerscount_17',['ConnectedPlayersCount',['../classPomomonServer_1_1Network_1_1Session.html#af1479600b31472b7ac7a4331f7a55f62',1,'PomomonServer::Network::Session']]],
+  ['connectionhandshakeservice_18',['ConnectionHandshakeService',['../classPomomonServer_1_1Network_1_1ConnectionHandshakeService.html',1,'PomomonServer.Network.ConnectionHandshakeService'],['../classPomomonServer_1_1Network_1_1ConnectionHandshakeService.html#a6b73470ed8df3eb4f11b14c555c0ccd3',1,'PomomonServer.Network.ConnectionHandshakeService.ConnectionHandshakeService()']]],
+  ['connectionhandshakeservicetests_19',['ConnectionHandshakeServiceTests',['../classPomomonServer_1_1Tests_1_1Network_1_1ConnectionHandshakeServiceTests.html',1,'PomomonServer::Tests::Network']]],
+  ['createchatroomasync_20',['CreateChatroomAsync',['../classPomomonServer_1_1Services_1_1ChatService.html#a4bc59f44ef9c6def714daffdafb96125',1,'PomomonServer::Services::ChatService']]],
+  ['createphaseinstance_21',['CreatePhaseInstance',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#a83a7c3ffda6974d6640bc3dc5aabbc85',1,'PomomonServer::Ingame::IngameClass']]],
+  ['currentphase_22',['CurrentPhase',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#a92022d9a0a84c14620c97d0085418b9e',1,'PomomonServer::Ingame::IngameClass']]],
+  ['currentround_23',['CurrentRound',['../classPomomonServer_1_1Ingame_1_1IngameClass.html#a6360251afd793e89e66de88843f39540',1,'PomomonServer::Ingame::IngameClass']]]
+];

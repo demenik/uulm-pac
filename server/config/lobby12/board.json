@@ -1,0 +1,439 @@
+{
+    "$schema": "../board.schema.json",
+    "tiles": [
+        {
+            "x": 0,
+            "y": 0,
+            "terrain": "SAVANNA",
+            "type": "NORMAL"
+        },
+        {
+            "x": -1,
+            "y": 0,
+            "terrain": "VOLCANICSOIL",
+            "type": "NORMAL"
+        },
+        {
+            "x": -2,
+            "y": 1,
+            "terrain": "SWAMP",
+            "type": "NORMAL"
+        },
+        {
+            "x": -1,
+            "y": 1,
+            "terrain": "CANYON",
+            "type": "NORMAL"
+        },
+        {
+            "x": 1,
+            "y": -1,
+            "terrain": "SWAMP",
+            "type": "STARTFIELD"
+        },
+        {
+            "x": 0,
+            "y": -1,
+            "terrain": "CANYON",
+            "type": "NORMAL"
+        },
+        {
+            "x": 0,
+            "y": -2,
+            "terrain": "SWAMP",
+            "type": "NORMAL"
+        },
+        {
+            "x": 0,
+            "y": 1,
+            "terrain": "FOREST",
+            "type": "NORMAL"
+        },
+        {
+            "x": 1,
+            "y": 0,
+            "terrain": "VOLCANICSOIL",
+            "type": "ARENA"
+        },
+        {
+            "x": 2,
+            "y": 0,
+            "terrain": "SAVANNA",
+            "type": "BERRYFARM"
+        },
+        {
+            "x": 1,
+            "y": -5,
+            "terrain": "GLACIER",
+            "type": "NORMAL"
+        },
+        {
+            "x": 2,
+            "y": -6,
+            "terrain": "SWAMP",
+            "type": "NORMAL"
+        },
+        {
+            "x": 2,
+            "y": -5,
+            "terrain": "SAVANNA",
+            "type": "NORMAL"
+        },
+        {
+            "x": 1,
+            "y": -6,
+            "terrain": "FOREST",
+            "type": "NORMAL"
+        },
+        {
+            "x": 3,
+            "y": -5,
+            "terrain": "CANYON",
+            "type": "STARTFIELD"
+        },
+        {
+            "x": 0,
+            "y": -5,
+            "terrain": "SAVANNA",
+            "type": "NORMAL"
+        },
+        {
+            "x": -1,
+            "y": -5,
+            "terrain": "SWAMP",
+            "type": "NORMAL"
+        },
+        {
+            "x": 3,
+            "y": -6,
+            "terrain": "GLACIER",
+            "type": "NORMAL"
+        },
+        {
+            "x": 3,
+            "y": -7,
+            "terrain": "CANYON",
+            "type": "ARENA"
+        },
+        {
+            "x": 4,
+            "y": -7,
+            "terrain": "FOREST",
+            "type": "BERRYFARM"
+        },
+        {
+            "x": -2,
+            "y": 4,
+            "terrain": "FOREST",
+            "type": "NORMAL"
+        },
+        {
+            "x": -3,
+            "y": 4,
+            "terrain": "CANYON",
+            "type": "NORMAL"
+        },
+        {
+            "x": -1,
+            "y": 4,
+            "terrain": "CANYON",
+            "type": "STARTFIELD"
+        },
+        {
+            "x": 0,
+            "y": 4,
+            "terrain": "FOREST",
+            "type": "NORMAL"
+        },
+        {
+            "x": -3,
+            "y": 5,
+            "terrain": "SAVANNA",
+            "type": "NORMAL"
+        },
+        {
+            "x": -2,
+            "y": 5,
+            "terrain": "SWAMP",
+            "type": "ARENA"
+        },
+        {
+            "x": -4,
+            "y": 5,
+            "terrain": "VOLCANICSOIL",
+            "type": "NORMAL"
+        },
+        {
+            "x": -4,
+            "y": 4,
+            "terrain": "SAVANNA",
+            "type": "NORMAL"
+        },
+        {
+            "x": -5,
+            "y": 4,
+            "terrain": "GLACIER",
+            "type": "BERRYFARM"
+        },
+        {
+            "x": -1,
+            "y": 5,
+            "terrain": "GLACIER",
+            "type": "NORMAL"
+        },
+        {
+            "x": -1,
+            "y": 8,
+            "terrain": "SWAMP",
+            "type": "BERRYFARM"
+        },
+        {
+            "x": -2,
+            "y": 9,
+            "terrain": "GLACIER",
+            "type": "NORMAL"
+        },
+        {
+            "x": -1,
+            "y": 9,
+            "terrain": "FOREST",
+            "type": "NORMAL"
+        },
+        {
+            "x": -2,
+            "y": 10,
+            "terrain": "CANYON",
+            "type": "STARTFIELD"
+        },
+        {
+            "x": -2,
+            "y": 11,
+            "terrain": "SWAMP",
+            "type": "NORMAL"
+        },
+        {
+            "x": -3,
+            "y": 11,
+            "terrain": "FOREST",
+            "type": "NORMAL"
+        },
+        {
+            "x": -2,
+            "y": 8,
+            "terrain": "CANYON",
+            "type": "NORMAL"
+        },
+        {
+            "x": -3,
+            "y": 8,
+            "terrain": "FOREST",
+            "type": "ARENA"
+        },
+        {
+            "x": -4,
+            "y": 9,
+            "terrain": "VOLCANICSOIL",
+            "type": "NORMAL"
+        },
+        {
+            "x": -5,
+            "y": 10,
+            "terrain": "GLACIER",
+            "type": "NORMAL"
+        },
+        {
+            "x": -6,
+            "y": 8,
+            "terrain": "GLACIER",
+            "type": "NORMAL"
+        },
+        {
+            "x": -7,
+            "y": 8,
+            "terrain": "SWAMP",
+            "type": "NORMAL"
+        },
+        {
+            "x": -8,
+            "y": 8,
+            "terrain": "SAVANNA",
+            "type": "NORMAL"
+        },
+        {
+            "x": -9,
+            "y": 8,
+            "terrain": "CANYON",
+            "type": "ARENA"
+        },
+        {
+            "x": -7,
+            "y": 9,
+            "terrain": "FOREST",
+            "type": "NORMAL"
+        },
+        {
+            "x": -8,
+            "y": 9,
+            "terrain": "VOLCANICSOIL",
+            "type": "NORMAL"
+        },
+        {
+            "x": -8,
+            "y": 10,
+            "terrain": "GLACIER",
+            "type": "BERRYFARM"
+        },
+        {
+            "x": -9,
+            "y": 11,
+            "terrain": "VOLCANICSOIL",
+            "type": "STARTFIELD"
+        },
+        {
+            "x": -7,
+            "y": 7,
+            "terrain": "CANYON",
+            "type": "NORMAL"
+        },
+        {
+            "x": -8,
+            "y": 7,
+            "terrain": "VOLCANICSOIL",
+            "type": "NORMAL"
+        }
+    ],
+    "waterRoutes": [
+        [
+            {
+                "x": -2,
+                "y": 1
+            },
+            {
+                "x": -2,
+                "y": 2
+            },
+            {
+                "x": -2,
+                "y": 3
+            },
+            {
+                "x": -2,
+                "y": 4
+            }
+        ],
+        [
+            {
+                "x": 0,
+                "y": -2
+            },
+            {
+                "x": 0,
+                "y": -3
+            },
+            {
+                "x": 0,
+                "y": -4
+            },
+            {
+                "x": 0,
+                "y": -5
+            }
+        ],
+        [
+            {
+                "x": -1,
+                "y": 5
+            },
+            {
+                "x": -1,
+                "y": 6
+            },
+            {
+                "x": -1,
+                "y": 7
+            },
+            {
+                "x": -1,
+                "y": 8
+            }
+        ],
+        [
+            {
+                "x": -4,
+                "y": 5
+            },
+            {
+                "x": -5,
+                "y": 6
+            },
+            {
+                "x": -6,
+                "y": 7
+            },
+            {
+                "x": -6,
+                "y": 8
+            }
+        ],
+        [
+            {
+                "x": -4,
+                "y": 9
+            },
+            {
+                "x": -5,
+                "y": 9
+            },
+            {
+                "x": -5,
+                "y": 8
+            },
+            {
+                "x": -6,
+                "y": 8
+            }
+        ],
+        [
+            {
+                "x": 3,
+                "y": -5
+            },
+            {
+                "x": 3,
+                "y": -4
+            },
+            {
+                "x": 3,
+                "y": -3
+            },
+            {
+                "x": 3,
+                "y": -2
+            },
+            {
+                "x": 3,
+                "y": -1
+            },
+            {
+                "x": 3,
+                "y": 0
+            },
+            {
+                "x": 2,
+                "y": 1
+            },
+            {
+                "x": 1,
+                "y": 2
+            },
+            {
+                "x": 0,
+                "y": 3
+            },
+            {
+                "x": 0,
+                "y": 4
+            }
+        ]
+    ]
+}
