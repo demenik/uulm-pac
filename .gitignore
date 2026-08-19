@@ -1,0 +1,7 @@
+.vscode/
+.idea/
+*.DS_Store
+
+# .NET build artifacts (subprojects also ignore these individually)
+bin/
+obj/
