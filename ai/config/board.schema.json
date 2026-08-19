@@ -1,0 +1,56 @@
+{
+    "type": ["object", "null"],
+    "properties": {
+        "tiles": {
+            "type": "array",
+            "items": {
+                "type": ["object", "null"],
+                "properties": {
+                    "x": {
+                        "type": ["string", "integer"],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "y": {
+                        "type": ["string", "integer"],
+                        "pattern": "^-?(?:0|[1-9]\\d*)$"
+                    },
+                    "terrain": {
+                        "enum": [
+                            "SAVANNA",
+                            "GLACIER",
+                            "FOREST",
+                            "CANYON",
+                            "VOLCANICSOIL",
+                            "SWAMP"
+                        ]
+                    },
+                    "type": {
+                        "enum": ["NORMAL", "STARTFIELD", "ARENA", "BERRYFARM"]
+                    }
+                },
+                "required": ["x", "y", "terrain", "type"]
+            }
+        },
+        "waterRoutes": {
+            "type": "array",
+            "items": {
+                "type": ["array", "null"],
+                "items": {
+                    "type": ["object", "null"],
+                    "properties": {
+                        "x": {
+                            "type": ["string", "integer"],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                        },
+                        "y": {
+                            "type": ["string", "integer"],
+                            "pattern": "^-?(?:0|[1-9]\\d*)$"
+                        }
+                    },
+                    "required": ["x", "y"]
+                }
+            }
+        }
+    },
+    "required": ["tiles", "waterRoutes"]
+}

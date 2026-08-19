@@ -1,0 +1,88 @@
+{
+    "$schema": "../../game.schema.json",
+    "battles": {
+        "calculationConstants": {
+            "battleIntensity": 0.9,
+            "defenderBonus": 1.15,
+            "dominanceFactor": 0.7,
+            "efficiency": {
+                "advantage": 1.25,
+                "disadvantage": 0.85
+            },
+            "loserFactor": 0.8,
+            "terrain": {
+                "shared": 1.15,
+                "unique": 1.3
+            },
+            "winnerFactor": 0.6
+        }
+    },
+    "blastOffRound": 5,
+    "durations": {
+        "end": 20000,
+        "endAnimation": 5000,
+        "fighting": 20000,
+        "fightingAnimation": 5000,
+        "lobby": 30000,
+        "move": 20000,
+        "moveAnimation": 5000,
+        "place": 20000,
+        "placeAnimation": 5000,
+        "supply": 20000,
+        "supplyAnimation": 5000
+    },
+    "economy": {
+        "cost": {
+            "waterRoutes": 2
+        },
+        "income": {
+            "farmBonus": 10,
+            "tile": 10
+        },
+        "start": {
+            "berries": 50,
+            "poms": {
+                "FIRE": 5,
+                "PLANT": 5,
+                "WATER": 5
+            }
+        }
+    },
+    "kidnappingFactor": 0.1,
+    "match": {
+        "arenaExtraHunger": 5,
+        "maxPoms": {
+            "ARENA": 100,
+            "BERRYFARM": 100,
+            "NORMAL": 100
+        },
+        "maxRounds": 50,
+        "maxStrikes": 10,
+        "pomFleeChance": 0.1,
+        "pomsToCaptureTile": {
+            "ARENA": 15,
+            "BERRYFARM": 15,
+            "NORMAL": 15
+        }
+    },
+    "poms": {
+        "FIRE": {
+            "cost": 3,
+            "energy": 6,
+            "hunger": 2,
+            "strength": 4
+        },
+        "PLANT": {
+            "cost": 3,
+            "energy": 5,
+            "hunger": 2,
+            "strength": 5
+        },
+        "WATER": {
+            "cost": 3,
+            "energy": 4,
+            "hunger": 2,
+            "strength": 6
+        }
+    }
+}
